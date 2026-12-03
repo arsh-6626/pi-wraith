@@ -55,6 +55,10 @@ packages/wraith/bin/wraith hunt <repo> --lab --budget 900 --report
 packages/wraith/bin/wraith hunt <repo> --authorized "owner:@me" --report
 packages/wraith/bin/wraith status <run-id>
 packages/wraith/bin/wraith dispose <run-id> --status fixed --note "patched in 1.2.3"
+packages/wraith/bin/wraith targets <repo|url>      # yield triage before spending a run
+packages/wraith/bin/wraith chain <run-id>          # P5 escalations
+packages/wraith/bin/wraith corpus                  # fix-acceptance, days-to-fix
+packages/wraith/bin/wraith hunt <repo> --mcp-url http://host:port/mcp   # live HTTP endpoint
 ```
 
 Deliverables land in `.wraith/runs/<id>/`:
@@ -64,6 +68,8 @@ surface.json     trust-boundary graph, taint paths, findings
 attempts.jsonl   every strategy, outcome, duration (the persistence log)
 trials.jsonl     every payload trial and its grade
 proof.json       P0..P5 evidence with artifact hashes
+chains.json      P5 chains; only "proven" when every edge is evidenced
+triage.json      target-yield assessment (boundary signals, by-design disclaimers)
 poc/<plan>/      standalone repro (run.sh, poc.py, vendored target + stubs)
 advisory.md      CVE-style advisory incl. boundary argument
 cve.json         CVE Services 5.0 record
@@ -112,9 +118,10 @@ scripts/sync-engine.sh  re-vendor the engine
 
 ## Status
 
-v0.1 — white-box MCP/agent targets, stdio transport, P0–P4 proven end-to-end on
-the bundled lab server. Next: HTTP/SSE, P5 chain templates, disposition corpus,
-target-yield scoring. See `packages/wraith/engine/docs/ROADMAP.md`.
+v0.2 — stdio and Streamable-HTTP MCP transports; P0–P5 proven end-to-end
+(P4 on a real repo, P5 persistence on the lab and over HTTP); target-yield
+triage; disposition corpus. Next: customer deployments (gray-box), RAG and
+agent-framework adapters. See `packages/wraith/engine/docs/ROADMAP.md`.
 
 ## Attribution
 
