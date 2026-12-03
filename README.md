@@ -39,6 +39,21 @@ repo     taint     live    tools       trials    P0..P5   CVE packet
 
 ## Run it
 
+Interactive loop — the pi agent **is** the attacker brain:
+
+```text
+wraith_scope <target>        static paths + live tool schemas + triage
+wraith_try   <plan>          one authored trial -> P0..P5, CVSS, evidence, run id
+wraith_chain <run-id>        P5 escalations
+wraith_report <run-id>       advisory + CVE JSON + disclosure email
+```
+
+Headless, with an engine-side planner:
+
+```bash
+packages/wraith/bin/wraith hunt <repo> --brain llm --report
+```
+
 ```bash
 # from this repo, source build of pi with WRAITH loaded
 ./wraith
