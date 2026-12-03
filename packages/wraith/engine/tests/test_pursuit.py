@@ -129,3 +129,25 @@ class TestEvidenceCausality(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TestExhaustionReport(unittest.TestCase):
+    """A run that reaches no proof still gets a deliverable, not silence."""
+
+    def test_finish_writes_negative_report(self):
+        tmp = Path(tempfile.mkdtemp(prefix="wraith-neg-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        os.environ["WRAITH_SANDBOX"] = str(tmp / "sandbox")
+        try:
+            st = State(run_id="neg1", root=str(tmp), origin=str(tmp),
+                       budget={"seconds": 1}, stage="attack", status="exhausted",
+                       level="P3", blockers=["allowlist rejects every command"])
+            run_dir = tmp / "run"
+            run_dir.mkdir(parents=True)
+            p = Pursuit(st, run_dir)
+            p._finish()
+            adv = (run_dir / "advisory.md").read_text(encoding="utf-8")
+            self.assertIn("Exhaustion report", adv)
+            self.assertIn("allowlist rejects every command", adv)
+        finally:
+            os.environ.pop("WRAITH_SANDBOX", None)

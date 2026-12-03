@@ -471,6 +471,14 @@ class Pursuit:
                     pass
         write_json(self.run_dir / "proof.json", self.proofs)
         self.save()
+        if not self.proofs:
+            # a negative result is still a deliverable: write the exhaustion
+            # report with every strategy tried and the concrete next actions
+            try:
+                from . import report as reportmod
+                reportmod.build(self.run_dir)
+            except Exception as e:  # noqa: BLE001 - never fail the run on reporting
+                jsonl(self.run_dir / "errors.jsonl", [{"t": now(), "stage": "report", "error": repr(e)}])
 
     def summary(self) -> dict:
         attempts = read_jsonl(self.attempt_path)
