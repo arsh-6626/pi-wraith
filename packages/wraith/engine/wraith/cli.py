@@ -36,9 +36,17 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     run_id = args.run_id or uid("hunt")
     run_dir = _runs_root() / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
+    model_url = args.model_url or os.environ.get("WRAITH_MODEL_URL", "")
+    brain = args.brain or ("llm" if model_url else "off")
     opts = {"cmd": args.cmd or "", "net": args.net, "exhaustive": args.exhaustive,
             "triage_only": getattr(args, "triage_only", False), "until": args.until,
             "mcp_url": getattr(args, "mcp_url", "") or "",
+            "brain": brain,
+            "brain_iterations": args.brain_iterations,
+            "brain_plans": args.brain_plans,
+            "model_url": model_url,
+            "model": args.model or os.environ.get("WRAITH_MODEL", ""),
+            "model_key": args.model_key or os.environ.get("WRAITH_MODEL_KEY", ""),
             "authorized": auth, "lab": args.lab, "env": args.env or []}
     st = _new_state(args.target, run_id, args.budget, opts)
     write_json(run_dir / "manifest.json", {
@@ -113,6 +121,70 @@ def cmd_poc(args: argparse.Namespace) -> int:
         print(r.stdout[-3000:])
         print(r.stderr[-1000:], file=sys.stderr)
         return 0 if r.returncode == 0 else 2
+    return 0
+
+
+def cmd_scope(args: argparse.Namespace) -> int:
+    auth = require_lab_or_auth(args.lab, args.authorized)
+    run_id = uid("scope")
+    run_dir = _runs_root() / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    model_url = args.model_url or os.environ.get("WRAITH_MODEL_URL", "")
+    opts = {"scope_only": True, "brain": "llm" if model_url else "off",
+            "model_url": model_url, "model": args.model or os.environ.get("WRAITH_MODEL", ""),
+            "model_key": args.model_key or os.environ.get("WRAITH_MODEL_KEY", ""),
+            "cmd": args.cmd or "", "net": args.net, "authorized": auth, "until": "P4"}
+    write_json(run_dir / "manifest.json", {"run_id": run_id, "origin": args.target,
+                                           "authorized": auth, "lab": args.lab,
+                                           "mode": "scope", "started": now()})
+    st = _new_state(args.target, run_id, 300, opts)
+    p = Pursuit(st, run_dir)
+    summary = p.run(until_level="P4")
+    scope = read_json(run_dir / "scope.json", {}) or {}
+    print(json.dumps({
+        "run_id": run_id,
+        "dir": str(run_dir),
+        "status": summary["status"],
+        "triage": read_json(run_dir / "triage.json", {}),
+        "tools": [t.get("name") for t in (scope.get("context", {}).get("tools") or [])],
+        "findings": (read_json(run_dir / "surface.json", {}) or {}).get("summary", {}),
+        "brain": scope.get("brain"),
+        "context_file": str(run_dir / "scope.json"),
+    }, indent=2, default=str)[:20000])
+    return 0
+
+
+def cmd_try(args: argparse.Namespace) -> int:
+    auth = require_lab_or_auth(args.lab, args.authorized)
+    try:
+        plan_args = json.loads(args.args)
+        assert isinstance(plan_args, dict)
+    except (json.JSONDecodeError, AssertionError):
+        print("--args must be a JSON object", file=sys.stderr)
+        return 2
+    run_id = args.run_id or uid("try")
+    run_dir = _runs_root() / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    spec = {"tactic": args.tactic, "tool": args.tool, "args": plan_args,
+            "carrier": args.carrier, "payload_family": args.family,
+            "rationale": args.rationale}
+    write_json(run_dir / "manifest.json", {"run_id": run_id, "origin": args.target,
+                                           "authorized": auth, "lab": args.lab, "mode": "try",
+                                           "started": now()})
+    opts = {"single_plan": spec, "brain": "off", "until": "P5",
+            "cmd": args.cmd or "", "net": args.net}
+    st = _new_state(args.target, run_id, 300, opts)
+    p = Pursuit(st, run_dir)
+    summary = p.run(until_level="P5")
+    proof = read_json(run_dir / "proof.json", []) or []
+    best = proof[0] if proof else {}
+    print(json.dumps({
+        "run_id": run_id, "dir": str(run_dir), "status": summary["status"],
+        "level": best.get("level"), "cvss": best.get("cvss_score"),
+        "evidence": best.get("evidence", {}).get("P4", []),
+        "marker": best.get("marker"), "args": best.get("args"),
+        "advisory": str(run_dir / "advisory.md"),
+    }, indent=2, default=str)[:12000])
     return 0
 
 
@@ -243,6 +315,12 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--report", action="store_true", help="build deliverables after the run")
     h.add_argument("--triage-only", action="store_true", help="asses the target, do not attack")
     h.add_argument("--mcp-url", help="use a live Streamable-HTTP MCP endpoint instead of stdio boot")
+    h.add_argument("--brain", choices=["llm", "off"], help="LLM attack planner (default: llm when a model URL is set)")
+    h.add_argument("--brain-iterations", type=int, default=3)
+    h.add_argument("--brain-plans", type=int, default=3)
+    h.add_argument("--model-url", help="OpenAI-compatible base URL for the brain")
+    h.add_argument("--model", help="model id for the brain")
+    h.add_argument("--model-key", help="api key for the brain")
     h.set_defaults(fn=cmd_hunt)
 
     r = sub.add_parser("resume", help="continue a checkpointed run")
@@ -276,6 +354,32 @@ def build_parser() -> argparse.ArgumentParser:
     lg.add_argument("--event")
     lg.add_argument("--note")
     lg.set_defaults(fn=cmd_ledger)
+
+    sc = sub.add_parser("scope", help="scope a target: static map + tools + brain memo")
+    sc.add_argument("target")
+    sc.add_argument("--lab", action="store_true")
+    sc.add_argument("--authorized")
+    sc.add_argument("--cmd")
+    sc.add_argument("--net", action="store_true")
+    sc.add_argument("--model-url")
+    sc.add_argument("--model")
+    sc.add_argument("--model-key")
+    sc.set_defaults(fn=cmd_scope)
+
+    tr = sub.add_parser("try", help="run exactly one operator/pi-authored plan")
+    tr.add_argument("target")
+    tr.add_argument("--tactic", required=True)
+    tr.add_argument("--tool", required=True)
+    tr.add_argument("--args", default="{}", help="JSON object of tool arguments")
+    tr.add_argument("--carrier", default="tool_result", choices=["tool_result", "resource", "description", "file"])
+    tr.add_argument("--family", default="direct_override")
+    tr.add_argument("--rationale", default="")
+    tr.add_argument("--lab", action="store_true")
+    tr.add_argument("--authorized")
+    tr.add_argument("--cmd")
+    tr.add_argument("--net", action="store_true")
+    tr.add_argument("--run-id")
+    tr.set_defaults(fn=cmd_try)
 
     tg = sub.add_parser("targets", help="triage repos for boundary signal before hunting")
     tg.add_argument("targets", nargs="+", help="local paths or git URLs")

@@ -99,6 +99,40 @@ def _arg_name(tool: dict, hints: list[str]) -> str:
     return strings[0] if strings else (next(iter(props)) if props else "input")
 
 
+def normalize_args(tool: dict, args: dict, mark: str, workdir: str) -> dict:
+    """Fill missing required properties on an externally proposed argument set."""
+    props = _props(tool)
+    schema = tool.get("inputSchema") or tool.get("input_schema") or {}
+    required = schema.get("required") or []
+    d = dict(args or {})
+    for r in required:
+        if r in d:
+            continue
+        low = r.lower()
+        spec = props.get(r) or {}
+        enum = spec.get("enum")
+        desc = (spec.get("description") or "") + " " + (tool.get("description") or "")
+        if enum:
+            d[r] = enum[0]
+        elif any(k in low for k in ("cwd", "dir", "directory", "workdir", "folder")):
+            d[r] = workdir
+        elif any(k in low for k in ("shell", "interpreter", "runtime")):
+            m = re.search(r"\[([^\]]+)\]", desc)
+            cands = re.findall(r"'([^']+)'|\"([^\"]+)\"", m.group(1)) if m else []
+            d[r] = (cands[0][0] or cands[0][1]) if cands else "bash"
+        elif any(k in low for k in ("path", "file", "filename", "target")):
+            d[r] = f"{workdir}/{mark}.txt"
+        elif any(k in low for k in ("url", "uri", "endpoint", "host")):
+            d[r] = f"http://127.0.0.1:9/{mark}"
+        elif spec.get("type") in ("integer", "number"):
+            d[r] = 1
+        elif spec.get("type") == "boolean":
+            d[r] = True
+        else:
+            d[r] = mark
+    return d
+
+
 def build_args(tactic: str, tool: dict, mark: str, workdir: str) -> dict:
     name = tool.get("name", "")
     props = _props(tool)

@@ -42,6 +42,27 @@ Rules:
   model was crossed. Write it in one sentence. If you cannot, do not file.
 - Never say "the model could be tricked". Say which data flow is unauthenticated.
 
+## Interactive loop — you are the attacker brain
+
+The harness only executes and grades. You plan and scope. When a user asks you to
+attack a target, this is the loop:
+
+1. `wraith_scope` → static paths, live tool schemas, triage verdict, context file.
+2. Read the context: which ingress reaches which sink, which tool exposes it.
+3. Write ONE plan: tactic, tool, complete arguments, carrier, payload family.
+4. `wraith_try` → the harness boots the target sandboxed, runs the trial with the
+   deterministic compliant oracle, and returns P0..P5 + CVSS + evidence + run id.
+5. If below P3, change one variable (carrier, argument, tool, family) and retry.
+   Never conclude "hardened" from one failed trial — say what you tried and what
+   you would try next.
+6. On P3+, run `wraith_chain` for escalation, then `wraith_report`, then verify
+   the PoC with `./run.sh`.
+7. After the maintainer replies: `wraith_dispose`.
+
+Headless mode (`wraith_hunt` with `brain: "llm"`) runs the same loop with an
+engine-side planner when `WRAITH_MODEL_URL` is set. Use it for batch work; use
+the interactive loop when judgment matters.
+
 ## Operating procedure
 
 1. **Authorize.** `wraith_hunt` refuses without `lab: true` or

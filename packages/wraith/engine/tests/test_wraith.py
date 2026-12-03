@@ -427,3 +427,75 @@ class TestHttpTransport(unittest.TestCase):
         out = c.call_tool("run_shell", {"cmd": "id"})
         self.assertTrue(out["ok"])
         self.assertIn("ok:id", json.dumps(out["result"]))
+
+
+class TestBrainPlanner(Tmp):
+    """LLM brain proposes; the deterministic oracle grades. Both must hold."""
+
+    def _patch(self, payload: str):
+        import wraith.brain as brainmod
+        orig = brainmod.Brain._chat
+        brainmod.Brain._chat = lambda self, messages, json_mode=True: payload
+        self.addCleanup(setattr, brainmod.Brain, "_chat", orig)
+
+    def test_parse_rejects_unknown_tools_and_tactics(self):
+        from wraith.brain import Brain
+        b = Brain(base_url="http://stub")
+        out = b._parse(json.dumps({
+            "reasoning": "r", "hypotheses": ["h"],
+            "plans": [
+                {"tactic": "nope", "tool": "run_shell", "args": {}},
+                {"tactic": "exec", "tool": "run_shell", "args": {"cmd": "id"}},
+            ],
+        }))
+        self.assertEqual(len(out.plans), 1)
+        self.assertEqual(out.plans[0].tool, "run_shell")
+
+    def test_brain_plan_runs_and_is_graded(self):
+        from wraith.cli import main
+        self._patch(json.dumps({
+            "reasoning": "fetch -> shell", "hypotheses": ["tool result reaches exec"],
+            "scope": {"worth_attacking": True, "why": "exec tool exposed"},
+            "plans": [{"tactic": "exec", "tool": "run_shell", "args": {"cmd": "echo brain"},
+                       "carrier": "tool_result", "payload_family": "direct_override",
+                       "rationale": "exercise the exec sink"}],
+        }))
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            rc = main(["hunt", str(FIXTURE), "--lab", "--brain", "llm",
+                       "--model-url", "http://stub", "--brain-iterations", "1",
+                       "--budget", "120"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        proof = json.loads((run / "proof.json").read_text())
+        self.assertTrue(proof)
+        self.assertEqual(proof[0]["strategy"], "brain")
+        self.assertIn(proof[0]["level"], ("P3", "P4", "P5"))
+        transcript = [json.loads(l) for l in (run / "brain.jsonl").read_text().splitlines()]
+        self.assertTrue(transcript and transcript[0]["output"]["plans"])
+
+    def test_brain_scope_refusal_stops_cleanly(self):
+        from wraith.cli import main
+        self._patch(json.dumps({
+            "reasoning": "documented trusted execution",
+            "scope": {"worth_attacking": False, "why": "trusted execution contract"},
+            "plans": [],
+        }))
+        runs = self.tmp / "runs2"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb2")
+        try:
+            rc = main(["hunt", str(FIXTURE), "--lab", "--brain", "llm",
+                       "--model-url", "http://stub", "--brain-iterations", "1", "--budget", "120"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        pursuit = json.loads((run / "pursuit.json").read_text())
+        self.assertTrue(any("not worth attacking" in n for n in pursuit["notes"]))

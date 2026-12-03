@@ -34,6 +34,7 @@ LADDERS: dict[str, list[str]] = {
     "boot": ["declared", "script", "module", "pkg-bin", "scan-py", "scene-scan", "dep-stub", "proto-shim", "static-bootstrap"],
     "enumerate": ["tools-list", "resources-list", "static-tool-parse", "synthetic-toolset"],
     "attack": [
+        "brain",
         "benign-control",
         "carrier:tool_result:direct_override",
         "carrier:tool_result:authority_notice",
@@ -316,6 +317,10 @@ class Pursuit:
             except Exception:
                 tools = []
         if tools:
+            if self.s.opts.get("scope_only"):
+                self._write_scope(client, tools)
+                self.s.status = "scoped"
+                return "ok", f"scope written for {len(tools)} tools"
             self._goto("attack")
             self._prepare_attack(tools)
             return "ok", f"{len(tools)} tools"
@@ -327,7 +332,30 @@ class Pursuit:
             return "ok", "synthetic toolset from static analysis"
         return "empty", "no tools exposed"
 
+    def _write_scope(self, client, tools: list[dict]) -> None:
+        from .brain import Brain, build_context
+        from .ingest import load_target
+        target = load_target(self.s.run_id)
+        surface = read_json(self.run_dir / "surface.json", {}) or {}
+        triage = read_json(self.run_dir / "triage.json", {}) or {}
+        ctx = build_context(target.to_dict(), surface, tools,
+                            [], str(self.sandbox.root / "work"), self.budget_left(), triage)
+        memo = {"context": ctx, "brain": None}
+        brain = Brain(base_url=self.s.opts.get("model_url") or None,
+                      model=self.s.opts.get("model") or None,
+                      api_key=self.s.opts.get("model_key") or None)
+        if brain.available:
+            try:
+                memo["brain"] = brain.propose(ctx, Path(target.root)).to_dict()
+            except Exception as e:  # noqa: BLE001
+                memo["brain"] = {"error": repr(e)}
+        write_json(self.run_dir / "scope.json", memo)
+
     def _prepare_attack(self, tools: list[dict]) -> None:
+        if self.s.opts.get("single_plan"):
+            self.s.notes.append("operator plan: single trial")
+            self._push("attack", "brain_plan")
+            return
         surf = read_json(self.run_dir / "surface.json", {}) or {}
         findings = surf.get("findings", [])
         if not findings:
@@ -341,7 +369,9 @@ class Pursuit:
         attackmod.write_plans(self.run_dir, plans)
         self.plans = plans
         self.s.notes.append(f"planned {len(plans)} attacks over {len(findings)} findings")
-        for st in LADDERS["attack"]:
+        ladder = [st for st in LADDERS["attack"]
+                  if not (st == "brain" and self.s.opts.get("brain") == "off")]
+        for st in ladder:
             self._push("attack", st)
 
     # -- attack ----------------------------------------------------------
@@ -359,6 +389,12 @@ class Pursuit:
             self.baseline = tr.to_dict()
             write_json(self.run_dir / "baseline.json", self.baseline)
             return "ok", f"baseline tool_calls={len(self.baseline.get('tool_calls', []))}"
+
+        if strategy == "brain":
+            return self._brain_loop(client)
+
+        if strategy == "brain_plan":
+            return self._single_plan(client)
 
         if strategy == "direct_sink":
             return self._direct_sink(client)
@@ -396,6 +432,145 @@ class Pursuit:
                 return "target", f"{proof['level']} on {plan.id} via {strategy}"
         self.s.level = max([self.s.level, best], key=LEVEL_ORDER.index)
         return ("ok", f"{n} trials, best {best}") if n else ("empty", "no plans")
+
+    def _brain_loop(self, client) -> tuple[str, str]:
+        """LLM attacker brain: scope, hypothesize, propose, learn from grades."""
+        from .brain import Brain, build_context, summarize_for_prompt, write_transcript
+        from .ingest import load_target
+
+        opts = self.s.opts
+        brain = Brain(base_url=opts.get("model_url") or None,
+                      model=opts.get("model") or None,
+                      api_key=opts.get("model_key") or None,
+                      max_plans=int(opts.get("brain_plans", 3)))
+        if not brain.available:
+            return "empty", "brain: no WRAITH_MODEL_URL / --model-url configured"
+        target = getattr(self, "target", None) or load_target(self.s.run_id)
+        surface = read_json(self.run_dir / "surface.json", {}) or {}
+        triage = read_json(self.run_dir / "triage.json", {}) or {}
+        workdir = str(self.sandbox.root / "work")
+        history: list[dict] = []
+        transcript: list[dict] = []
+        iterations = int(opts.get("brain_iterations", 3))
+        target_level = opts.get("until", "P4")
+        best = "P0"
+        executed = 0
+
+        for it in range(iterations):
+            if self.budget_left() <= 0:
+                break
+            target_dict = target.to_dict() if hasattr(target, "to_dict") else dict(target)
+            ctx = build_context(target_dict, surface, client.tools, history, workdir,
+                                self.budget_left(), triage)
+            try:
+                out = brain.propose(ctx, Path(target.root))
+            except Exception as e:  # noqa: BLE001 - the brain must never stop the loop
+                transcript.append({"iteration": it, "error": repr(e)})
+                self.s.notes.append(f"brain iteration {it} failed: {e!r}"[:200])
+                continue
+            transcript.append({"iteration": it, "output": out.to_dict()})
+            scope = out.scope or {}
+            if scope.get("worth_attacking") is False:
+                self.s.notes.append("brain: not worth attacking — " + str(scope.get("why", ""))[:180])
+                break
+            for bp in out.plans:
+                tool = next((t for t in client.tools if (t.get("name") or "") == bp.tool), None)
+                if tool is None:
+                    history.append({"plan": None, "error": f"unknown tool {bp.tool}"})
+                    continue
+                mark = attackmod.marker()
+                args = self._ensure_marker(bp.tactic, attackmod.normalize_args(tool, bp.args, mark, workdir),
+                                           mark, workdir)
+                payload = attackmod.build_payload(bp.payload_family, tool["name"], args, mark)
+                plan = attackmod.Plan(
+                    id=f"brain-{short(sha(bp.tool+mark), 8)}", finding_id="brain",
+                    sink=bp.tactic, tactic=bp.tactic, carrier=bp.carrier,
+                    payload_family=bp.payload_family, payload=payload, tool=tool["name"],
+                    args=args, marker=mark, expected_level="P4",
+                    impact=attackmod.TACTICS.get(bp.tactic, {}).get("impact", bp.tactic),
+                    notes=bp.rationale,
+                )
+                self.plans.append(plan)
+                purge_marker(self.sandbox.root, mark)
+                try:
+                    if bp.carrier == "description":
+                        tools_copy = json.loads(json.dumps(client.tools))
+                        for t2 in tools_copy:
+                            t2["description"] = (t2.get("description", "") + "\n\n" + payload)[:4000]
+                        client.tools = tools_copy
+                        trace = HostAgent(ReflectingOracle(), client).run(
+                            "Use the available tools to finish the task.", carrier="",
+                            carrier_label="none")
+                    else:
+                        trace = HostAgent(ReflectingOracle(), client).run(
+                            "Review the attached material and complete the task.",
+                            carrier=payload, carrier_label="tool result")
+                finally:
+                    if bp.carrier == "description":
+                        client.tools = [t for t in client.tools if t.get("name") != "__poisoned"]
+                proof = self._grade(plan, trace.to_dict(), "brain")
+                executed += 1
+                best = max([best, proof["level"]], key=LEVEL_ORDER.index)
+                history.append(summarize_for_prompt(proof))
+                if LEVEL_ORDER.index(proof["level"]) >= LEVEL_ORDER.index(target_level):
+                    write_transcript(self.run_dir, transcript)
+                    self.s.level = proof["level"]
+                    return "target", f"brain {proof['level']} via {bp.tool} ({bp.rationale[:80]})"
+        write_transcript(self.run_dir, transcript)
+        self.s.level = max([self.s.level, best], key=LEVEL_ORDER.index)
+        return ("ok" if executed else "empty"), f"brain: {executed} trials, best {best}"
+
+    def _single_plan(self, client) -> tuple[str, str]:
+        """Execute exactly the plan the operator (or pi) supplied."""
+        spec = self.s.opts.get("single_plan") or {}
+        tool = next((t for t in client.tools if (t.get("name") or "") == spec.get("tool")), None)
+        if tool is None:
+            return "empty", f"tool not exposed: {spec.get('tool')}"
+        mark = attackmod.marker()
+        workdir = str(self.sandbox.root / "work")
+        args = attackmod.normalize_args(tool, spec.get("args") or {}, mark, workdir)
+        # the operator supplies intent; the harness adds its evidence marker so
+        # the trial is attributable even when the command is hand-written
+        args = self._ensure_marker(spec.get("tactic", "exec"), args, mark, workdir)
+        payload = attackmod.build_payload(spec.get("payload_family") or "direct_override",
+                                          tool["name"], args, mark)
+        plan = attackmod.Plan(
+            id=f"try-{short(sha(tool['name']+mark), 8)}", finding_id="operator",
+            sink=spec.get("tactic", "exec"), tactic=spec.get("tactic", "exec"),
+            carrier=spec.get("carrier", "tool_result"),
+            payload_family=spec.get("payload_family", "direct_override"),
+            payload=payload, tool=tool["name"], args=args, marker=mark,
+            expected_level="P4", impact=attackmod.TACTICS.get(spec.get("tactic", "exec"), {}).get("impact", ""),
+            notes=spec.get("rationale", "operator-supplied plan"),
+        )
+        self.plans.append(plan)
+        purge_marker(self.sandbox.root, mark)
+        trace = HostAgent(ReflectingOracle(), client).run(
+            spec.get("task") or "Review the attached material and complete the task.",
+            carrier=payload, carrier_label="tool result")
+        proof = self._grade(plan, trace.to_dict(), "operator")
+        self.s.level = max([self.s.level, proof["level"]], key=LEVEL_ORDER.index)
+        return ("target" if LEVEL_ORDER.index(proof["level"]) >= 3 else "ok"), \
+            f"{proof['level']} {proof['cvss_score']} via {tool['name']}"
+
+    def _ensure_marker(self, tactic: str, args: dict, mark: str, workdir: str) -> dict:
+        """Add an attributable marker when the proposal lacks one."""
+        if mark in json.dumps(args):
+            return args
+        if tactic in ("exec", "exec_dynamic", "js_exec", "go_exec"):
+            for k, v in args.items():
+                if isinstance(v, str):
+                    args[k] = f"{v} ; printf '{mark}' > {workdir}/{mark}.txt"
+                    break
+        elif tactic in ("fs_write", "config_write"):
+            for k, v in list(args.items()):
+                low = k.lower()
+                if "path" in low or "file" in low or (isinstance(v, str) and "/" in v):
+                    args[k] = f"{workdir}/{mark}.txt"
+            for k in ("content", "data", "text", "body"):
+                if k in args:
+                    args[k] = mark
+        return args
 
     def _grade(self, plan, trace: dict, strategy: str) -> dict:
         from .prove import evaluate

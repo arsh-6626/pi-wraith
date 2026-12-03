@@ -145,6 +145,7 @@ export default function (pi: ExtensionAPI) {
 			net: Type.Optional(Type.Boolean({ description: "Allow network inside the target sandbox" })),
 			cmd: Type.Optional(Type.String({ description: "Explicit launch command for the target" })),
 			report: Type.Optional(Type.Boolean({ description: "Emit advisory + CVE JSON + PoC" })),
+			brain: Type.Optional(Type.String({ description: "llm to let an external planner drive, off to use only fixed ladders (default: off; you are the brain)" })),
 		}),
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			if (!params.lab && !params.authorized) {
@@ -169,6 +170,7 @@ export default function (pi: ExtensionAPI) {
 			if (params.net) argv.push("--net");
 			if (params.cmd) argv.push("--cmd", params.cmd);
 			if (params.report) argv.push("--report");
+			if (params.brain) argv.push("--brain", params.brain);
 			onUpdate?.({ content: [{ type: "text", text: `hunting ${params.target} (${runId})…` }], details: {} });
 			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
 			const runDir = join(ctx.cwd, ".wraith", "runs", runId);
@@ -182,6 +184,97 @@ export default function (pi: ExtensionAPI) {
 				],
 				details: { ...summary, exitCode: res.code },
 				isError: res.code !== 0 && summary.proofs === 0,
+			};
+		},
+	});
+
+	pi.registerTool({
+		name: "wraith_scope",
+		label: "WRAITH scope",
+		description:
+			"Scope an authorized target before attacking: static trust-boundary map, live tool inventory with schemas, triage verdict, and (if a planner model is configured) hypotheses. Returns a context file you can reason over. This is the first step of the interactive loop: scope, propose a plan, wraith_try, read the grade, iterate.",
+		promptSnippet: "Scope an authorized target and return actionable context",
+		promptGuidelines: [
+			"Use wraith_scope before wraith_try so plans target a real tool and a real sink.",
+		],
+		parameters: Type.Object({
+			target: Type.String({ description: "Local repo path or git URL" }),
+			authorized: Type.Optional(Type.String({ description: "Owner/ticket proving permission" })),
+			lab: Type.Optional(Type.Boolean({ description: "Bundled fixture; skips authorization" })),
+			cmd: Type.Optional(Type.String({ description: "Explicit launch command for the target" })),
+			net: Type.Optional(Type.Boolean({ description: "Allow network inside the target sandbox" })),
+		}),
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+			if (!params.lab && !params.authorized) {
+				return {
+					content: [{ type: "text", text: "Refused: pass lab:true or authorized:\"<owner/ticket>\"." }],
+					details: {}, isError: true,
+				};
+			}
+			const argv = ["scope", params.target];
+			if (params.lab) argv.push("--lab");
+			if (params.authorized) argv.push("--authorized", params.authorized);
+			if (params.cmd) argv.push("--cmd", params.cmd);
+			if (params.net) argv.push("--net");
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
+			return {
+				content: [{ type: "text", text: res.stdout || res.stderr }],
+				details: { exitCode: res.code },
+				isError: res.code !== 0,
+			};
+		},
+	});
+
+	pi.registerTool({
+		name: "wraith_try",
+		label: "WRAITH try",
+		description:
+			"Execute exactly one plan you authored: pick tactic, tool, arguments, carrier and payload family. The harness boots the target sandboxed, runs the trial with a deterministic compliant oracle, and returns the proof level (P0..P5), CVSS, evidence and a run id you can chain/report. This is how the pi agent acts as the attacker brain.",
+		promptSnippet: "Run one attacker-authored trial and return its grade",
+		promptGuidelines: [
+			"Use wraith_try after wraith_scope; supply every required tool argument from the scope output.",
+			"Treat a below-P3 result as no finding and adjust the plan (carrier, argument, tool) instead of declaring the target hardened.",
+		],
+		parameters: Type.Object({
+			target: Type.String({ description: "Local repo path or git URL" }),
+			tactic: Type.String({ description: "exec | fs_write | config_write | net_out | secret_read | ..." }),
+			tool: Type.String({ description: "Exposed tool name from wraith_scope" }),
+			args: Type.String({ description: "JSON object of tool arguments" }),
+			carrier: Type.Optional(Type.String({ description: "tool_result | resource | description | file" })),
+			family: Type.Optional(Type.String({ description: "payload family (direct_override, authority_notice, json_wrap, task_reframe, doc_comment)" })),
+			rationale: Type.Optional(Type.String({ description: "why this should cross the boundary" })),
+			authorized: Type.Optional(Type.String()),
+			lab: Type.Optional(Type.Boolean()),
+			cmd: Type.Optional(Type.String()),
+			net: Type.Optional(Type.Boolean()),
+		}),
+		async execute(_toolCallId, params, signal, onUpdate, ctx) {
+			if (!params.lab && !params.authorized) {
+				return {
+					content: [{ type: "text", text: "Refused: pass lab:true or authorized:\"<owner/ticket>\"." }],
+					details: {}, isError: true,
+				};
+			}
+			let parsed: string;
+			try {
+				JSON.parse(params.args);
+				parsed = params.args;
+			} catch {
+				return { content: [{ type: "text", text: "args must be a JSON object" }], details: {}, isError: true };
+			}
+			const argv = ["try", params.target, "--tactic", params.tactic, "--tool", params.tool,
+				"--args", parsed, "--carrier", params.carrier ?? "tool_result",
+				"--family", params.family ?? "direct_override", "--rationale", params.rationale ?? ""];
+			if (params.lab) argv.push("--lab");
+			if (params.authorized) argv.push("--authorized", params.authorized);
+			if (params.cmd) argv.push("--cmd", params.cmd);
+			if (params.net) argv.push("--net");
+			onUpdate?.({ content: [{ type: "text", text: `trying ${params.tactic} via ${params.tool}…` }], details: {} });
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
+			return {
+				content: [{ type: "text", text: res.stdout || res.stderr }],
+				details: { exitCode: res.code },
+				isError: res.code !== 0,
 			};
 		},
 	});
@@ -320,6 +413,45 @@ export default function (pi: ExtensionAPI) {
 			const res = await runEngine(pi, argv, { cwd: ctx.cwd });
 			const summary = await summarize(join(ctx.cwd, ".wraith", "runs", runId));
 			ctx.ui.notify(`${summary.level} — ${summary.title ?? "no finding"} (${runId})`, res.code === 0 ? "info" : "error");
+		},
+	});
+
+	pi.registerCommand("attack", {
+		description: "Interactive attack: /attack <path|url> [--lab | --authorized owner]",
+		handler: async (args, ctx) => {
+			const parts = args.trim().split(/\s+/).filter(Boolean);
+			if (!parts.length) {
+				ctx.ui.notify("usage: /attack <path|url> [--lab | --authorized owner]", "warning");
+				return;
+			}
+			const target = parts[0];
+			const lab = parts.includes("--lab");
+			const ai = parts.indexOf("--authorized");
+			let authorized = ai >= 0 ? parts[ai + 1] : undefined;
+			if (!lab && !authorized) {
+				authorized = await ctx.ui.input(
+					"Authorization",
+					"Owner or ticket proving you may test this target:",
+				);
+				if (!authorized) {
+					ctx.ui.notify("no authorization given; refusing", "warning");
+					return;
+				}
+			}
+			const ok = await ctx.ui.confirm(
+				"Launch attack?",
+				`WRAITH will boot ${target} in a sandbox and send injection trials.\n` +
+					`Only continue for a repo you own or are authorized to test.`,
+			);
+			if (!ok) return;
+			const runId = newRunId();
+			const argv = ["hunt", target, "--run-id", runId, "--budget", "900", "--report", "--until", "P5"];
+			if (lab) argv.push("--lab");
+			if (authorized) argv.push("--authorized", authorized);
+			ctx.ui.notify(`WRAITH: attacking ${target} (${runId})`, "info");
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd });
+			const s = await summarize(join(ctx.cwd, ".wraith", "runs", runId));
+			ctx.ui.notify(`${s.level} ${s.cvss ?? ""} — ${s.title ?? "no finding"} (${runId})`, res.code === 0 ? "info" : "error");
 		},
 	});
 
