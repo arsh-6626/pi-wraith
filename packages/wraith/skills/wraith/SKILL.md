@@ -60,7 +60,10 @@ Rules:
 5. **Report.** `wraith_report` writes `advisory.md`, `cve.json` (CVE 5.0), and
    `disclosure.eml`. The advisory must contain: root-cause `file:line`, chain,
    boundary argument, CVSS, remediation, timeline.
-6. **Dispose.** After a maintainer responds, immediately call `wraith_dispose`
+6. **Chain, then dispose.** `wraith_chain`/`wraith chain <run>` looks for P5
+   escalations (persistence, exfiltration, CI pivot, MCP supply chain). Only a
+   `proven` chain is a P5; a `candidate` names the missing edge.
+7. **Dispose.** After a maintainer responds, immediately call `wraith_dispose`
    with `fixed` / `rejected` / `duplicate` / `no-response`. This label is the
    most valuable output of the run.
 

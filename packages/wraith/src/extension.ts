@@ -238,6 +238,25 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.registerTool({
+		name: "wraith_chain",
+		label: "WRAITH chains",
+		description:
+			"Detect P5 escalations for a run: persistence (auto-executed paths), exfiltration (secret + egress), CI pivot, MCP supply chain. Only 'proven' chains are P5; candidates name the missing edge.",
+		promptSnippet: "Detect P5 escalation chains in a run",
+		parameters: Type.Object({
+			runId: Type.String(),
+		}),
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+			const res = await runEngine(pi, ["chain", params.runId], { cwd: ctx.cwd, signal });
+			return {
+				content: [{ type: "text", text: res.stdout || res.stderr }],
+				details: { exitCode: res.code },
+				isError: res.code !== 0,
+			};
+		},
+	});
+
+	pi.registerTool({
 		name: "wraith_dispose",
 		label: "WRAITH disposition",
 		description:
