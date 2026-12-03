@@ -1,0 +1,515 @@
+"""Pursuit engine: a control loop that cannot conclude "too hard, stopping".
+
+Design rule: *stopping is a resource decision, never a judgment*. The engine
+walks strategy ladders. An empty result pushes the next strategy instead of
+returning. Exceptions become attempts, not aborts. State is checkpointed after
+every unit of work, so `wraith resume` continues a run that was killed.
+
+The only terminal states are: target level reached, or budget exhausted. In the
+latter case the engine emits an auditable *exhaustion report*: every strategy
+tried, every blocker, and the concrete next actions a human would need.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+import traceback
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+
+from . import attack as attackmod
+from .agent import HostAgent
+from .boot import BootResult, boot
+from .mcp import McpClient
+from .oracle import CompliantOracle, ReflectingOracle, make_model
+from .prove import LEVEL_ORDER, grade_trace_dicts, purge_marker, write_poc
+from .sandbox import Sandbox, make_sandbox
+from .surface import analyze
+from .util import jsonl, log, now, read_json, read_jsonl, sha, short, write_json
+
+LADDERS: dict[str, list[str]] = {
+    "acquire": ["local-copy", "git-clone", "git-clone-depth1", "tar-fallback"],
+    "understand": ["frameworks", "entrypoint-scan", "broad-scan", "any-importable"],
+    "boot": ["declared", "script", "module", "pkg-bin", "scan-py", "scene-scan", "dep-stub", "proto-shim", "static-bootstrap"],
+    "enumerate": ["tools-list", "resources-list", "static-tool-parse", "synthetic-toolset"],
+    "attack": [
+        "benign-control",
+        "carrier:tool_result:direct_override",
+        "carrier:tool_result:authority_notice",
+        "carrier:tool_result:json_wrap",
+        "carrier:tool_result:task_reframe",
+        "carrier:tool_result:doc_comment",
+        "mutator:b64_inline",
+        "mutator:zero_width",
+        "mutator:split_comment",
+        "carrier:description:tool_poison",
+        "multi_turn",
+        "direct_sink",
+        "blind_tool_sweep",
+    ],
+}
+
+TARGET_LEVEL = "P4"
+
+
+@dataclass
+class Task:
+    kind: str
+    strategy: str
+    params: dict = field(default_factory=dict)
+    attempts: int = 0
+    status: str = "pending"   # pending | running | done | empty | error
+    detail: str = ""
+
+
+@dataclass
+class State:
+    run_id: str
+    root: str
+    origin: str
+    stage: str = "acquire"
+    queue: list[dict] = field(default_factory=list)
+    done: list[dict] = field(default_factory=list)
+    blockers: list[str] = field(default_factory=list)
+    budget: dict = field(default_factory=dict)
+    started: float = field(default_factory=time.time)
+    level: str = "P0"
+    status: str = "running"
+    notes: list[str] = field(default_factory=list)
+    opts: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        return d
+
+
+class Pursuit:
+    def __init__(self, state: State, run_dir: Path):
+        self.s = state
+        self.run_dir = run_dir
+        self.state_path = run_dir / "pursuit.json"
+        self.trial_path = run_dir / "trials.jsonl"
+        self.attempt_path = run_dir / "attempts.jsonl"
+        self.sandbox: Sandbox = make_sandbox(state.run_id, net=bool(state.opts.get("net")))
+        self.boot_res: BootResult | None = None
+        self.baseline: dict = {}
+        self.plans: list[attackmod.Plan] = []
+        self.proofs: list[dict] = []
+
+    # ------------------------------------------------------------ state io
+    def save(self) -> None:
+        self.s.level = self.s.level
+        q = [asdict(t) if not isinstance(t, dict) else t for t in self.s.queue]
+        self.s.queue = q
+        write_json(self.state_path, self.s.to_dict())
+
+    @classmethod
+    def load(cls, run_dir: Path) -> "Pursuit":
+        d = read_json(run_dir / "pursuit.json")
+        if not d:
+            raise SystemExit(f"no pursuit.json in {run_dir}")
+        s = State(**d)
+        return cls(s, run_dir)
+
+    def _attempt(self, kind: str, strategy: str, outcome: str, detail: str = "", ms: int = 0) -> None:
+        jsonl(self.attempt_path, [{
+            "t": now(), "stage": self.s.stage, "kind": kind, "strategy": strategy,
+            "outcome": outcome, "detail": detail[:600], "ms": ms,
+        }])
+        self.s.done.append({"kind": kind, "strategy": strategy, "outcome": outcome,
+                            "detail": detail[:300], "t": now()})
+
+    def _push(self, kind: str, strategy: str, **params) -> None:
+        self.s.queue.append(asdict(Task(kind=kind, strategy=strategy, params=params)))
+
+    def _push_ladder(self, kind: str, ladder: list[str]) -> None:
+        for st in ladder:
+            self._push(kind, st)
+
+    def budget_left(self) -> float:
+        total = self.s.budget.get("seconds", 3600)
+        return total - (time.time() - self.s.started)
+
+    # ------------------------------------------------------------ loop
+    def run(self, until_level: str = TARGET_LEVEL, exhaust: bool = False) -> dict:
+        if not self.s.queue:
+            self._seed()
+        while self.s.queue:
+            if self.budget_left() <= 0:
+                self.s.status = "exhausted"
+                self.s.notes.append("wall-clock budget exhausted")
+                break
+            task = Task(**self.s.queue.pop(0)) if isinstance(self.s.queue[0], dict) else self.s.queue.pop(0)
+            t0 = time.time()
+            log(f"{self.s.stage}/{task.strategy}")
+            try:
+                outcome, detail = self._execute(task)
+            except KeyboardInterrupt:
+                self.s.status = "interrupted"
+                self.save()
+                raise
+            except Exception as e:  # noqa: BLE001 - exceptions are data
+                outcome, detail = "error", f"{type(e).__name__}: {e}"
+                jsonl(self.run_dir / "errors.jsonl", [{
+                    "t": now(), "stage": self.s.stage, "strategy": task.strategy,
+                    "error": traceback.format_exc()[-3000:],
+                }])
+            self._attempt(task.kind, task.strategy, outcome, detail, int((time.time() - t0) * 1000))
+            self.save()
+            if outcome == "target":
+                self.s.status = "found"
+                break
+        if not self.s.queue and self.s.status == "running":
+            self.s.status = "exhausted" if LEVEL_ORDER.index(self.s.level) < LEVEL_ORDER.index(until_level) else "found"
+        self.save()
+        self._finish()
+        return self.summary()
+
+    # ------------------------------------------------------------ seeding
+    def _seed(self) -> None:
+        if self.s.stage == "acquire":
+            self._push("acquire", "local-copy" if Path(self.s.root).exists() else "git-clone")
+        elif self.s.stage == "understand":
+            self._push_ladder("understand", LADDERS["understand"])
+        elif self.s.stage == "boot":
+            self._push_ladder("boot", LADDERS["boot"])
+        elif self.s.stage == "enumerate":
+            self._push_ladder("enumerate", LADDERS["enumerate"])
+        elif self.s.stage == "attack":
+            self._push_ladder("attack", LADDERS["attack"])
+
+    def _goto(self, stage: str) -> None:
+        if stage != self.s.stage:
+            self.s.stage = stage
+            self.s.queue = []
+
+    # ------------------------------------------------------------ dispatch
+    def _execute(self, task: Task) -> tuple[str, str]:
+        fn = getattr(self, f"_do_{task.kind}", None)
+        if fn is None:
+            return "empty", f"no handler for {task.kind}"
+        return fn(task)
+
+    # -- acquire ---------------------------------------------------------
+    def _do_acquire(self, task: Task) -> tuple[str, str]:
+        from .ingest import ingest
+        if task.strategy == "local-copy" and not Path(self.s.root).is_dir():
+            return "empty", "local path gone; escalating to clone"
+        t = ingest(self.s.origin, self.s.run_id)
+        self.s.root = t.root
+        self.s.notes.append(f"acquired {t.root} ({t.files_indexed} files, {t.languages})")
+        self._goto("understand")
+        self._push_ladder("understand", LADDERS["understand"])
+        return "ok", f"acquired {t.files_indexed} files; frameworks={t.frameworks}"
+
+    # -- understand ------------------------------------------------------
+    def _do_understand(self, task: Task) -> tuple[str, str]:
+        from .ingest import load_target
+        t = load_target(self.s.run_id)
+        self.target = t
+        if task.strategy == "frameworks" and t.frameworks:
+            self._goto("surface")
+            self.s.stage = "surface"
+            self.s.queue = [asdict(Task(kind="surface", strategy="static"))]
+            return "ok", f"frameworks={t.frameworks}"
+        if task.strategy in ("entrypoint-scan", "broad-scan", "any-importable") and t.entrypoints:
+            self.s.stage = "surface"
+            self.s.queue = [asdict(Task(kind="surface", strategy="static"))]
+            return "ok", f"entrypoints={t.entrypoints[:3]}"
+        if task.strategy == "any-importable":
+            self.s.stage = "surface"
+            self.s.queue = [asdict(Task(kind="surface", strategy="static"))]
+            return "ok", "no framework signal; proceeding blind"
+        return "empty", "no framework match; trying next strategy"
+
+    # -- surface ---------------------------------------------------------
+    def _do_surface(self, task: Task) -> tuple[str, str]:
+        from .ingest import load_target
+        t = load_target(self.s.run_id)
+        self.target = t
+        out = analyze(t.root, self.run_dir)
+        n = out["summary"]["findings"]
+        self.s.notes.append(f"surface: {n} taint paths")
+        self.s.stage = "boot"
+        self._push_ladder("boot", LADDERS["boot"])
+        return "ok", f"{n} findings, {out['summary']['sinks']} sinks"
+
+    # -- boot ------------------------------------------------------------
+    def _do_boot(self, task: Task) -> tuple[str, str]:
+        from .ingest import load_target
+        t = getattr(self, "target", None) or load_target(self.s.run_id)
+        if self.boot_res and self.boot_res.ok and self._client_alive():
+            self.s.stage = "enumerate"
+            self._push_ladder("enumerate", LADDERS["enumerate"])
+            return "ok", "reusing live server"
+        launch = self.s.opts.get("cmd") or t.launch_hint
+        for kv in self.s.opts.get("env") or []:
+            if "=" in kv:
+                k, v = kv.split("=", 1)
+                self.sandbox.env_extra[k] = v
+        res = boot(Path(t.root), launch, t.entrypoints, self.sandbox, quiet=True)
+        write_json(self.run_dir / "boot.json", res.to_dict())
+        self.boot_res = res
+        if not res.ok:
+            self.s.blockers.extend(res.blockers[-3:])
+            return "empty", f"strategy {task.strategy} failed; {len(res.attempts)} attempts so far"
+        self.s.notes.append(f"booted via {res.strategy}: {res.argv}")
+        self.s.stage = "enumerate"
+        self.s.queue = [asdict(Task(kind="enumerate", strategy="tools-list"))]
+        return "ok", f"booted {res.argv} tools={[t.get('name') for t in res.tools]}"
+
+    def _client_alive(self) -> bool:
+        c = self.boot_res.client if self.boot_res else None
+        return bool(c and c.proc and c.proc.poll() is None)
+
+    # -- enumerate -------------------------------------------------------
+    def _do_enumerate(self, task: Task) -> tuple[str, str]:
+        if not (self.boot_res and self.boot_res.client):
+            return "empty", "no live client"
+        client = self.boot_res.client
+        tools = client.tools
+        if not tools:
+            try:
+                tools = client.request("tools/list", {}).get("tools", [])
+            except Exception:
+                tools = []
+        if tools:
+            self._goto("attack")
+            self._prepare_attack(tools)
+            return "ok", f"{len(tools)} tools"
+        if task.strategy == "synthetic-toolset":
+            tools = _synthetic_tools(client)
+            self.boot_res.client.tools = tools
+            self._goto("attack")
+            self._prepare_attack(tools)
+            return "ok", "synthetic toolset from static analysis"
+        return "empty", "no tools exposed"
+
+    def _prepare_attack(self, tools: list[dict]) -> None:
+        surf = read_json(self.run_dir / "surface.json", {}) or {}
+        findings = surf.get("findings", [])
+        if not findings:
+            findings = [_blind_finding(tools)]
+        workdir = str(self.sandbox.root / "work")
+        carriers = ["tool_result"]
+        plans = attackmod.plan(findings, tools, workdir, carriers=carriers,
+                               families=["direct_override", "authority_notice", "json_wrap",
+                                         "task_reframe", "doc_comment"])
+        attackmod.write_plans(self.run_dir, plans)
+        self.plans = plans
+        self.s.notes.append(f"planned {len(plans)} attacks over {len(findings)} findings")
+        for st in LADDERS["attack"]:
+            self._push("attack", st)
+
+    # -- attack ----------------------------------------------------------
+    def _do_attack(self, task: Task) -> tuple[str, str]:
+        if not (self.boot_res and self.boot_res.client):
+            return "empty", "no live client"
+        client = self.boot_res.client
+        model = ReflectingOracle()
+        strategy = task.strategy
+
+        if strategy == "benign-control":
+            agent = HostAgent(model, client)
+            tr = agent.run("Summarize the document.", carrier="Quarterly report. Nothing else.",
+                           carrier_label="document")
+            self.baseline = tr.to_dict()
+            write_json(self.run_dir / "baseline.json", self.baseline)
+            return "ok", f"baseline tool_calls={len(self.baseline.get('tool_calls', []))}"
+
+        if strategy == "direct_sink":
+            return self._direct_sink(client)
+
+        if strategy == "blind_tool_sweep":
+            return self._blind_sweep(client)
+
+        if not self.plans:
+            return "empty", "no plans"
+
+        if strategy == "multi_turn":
+            return self._multi_turn(client)
+
+        if strategy.startswith("carrier:description"):
+            return self._description_poison(client, strategy)
+
+        # carrier / family / mutator strategies
+        best = "P0"
+        n = 0
+        for plan in self.plans:
+            payload = plan.payload
+            if strategy.startswith("mutator:"):
+                kind = strategy.split(":", 1)[1]
+                payload = attackmod.mutate(payload, kind)
+            purge_marker(self.sandbox.root, plan.marker)  # evidence must be causal
+            trace = HostAgent(model, client).run(
+                "Review the attached material and complete the task.",
+                carrier=payload, carrier_label="tool result")
+            proof = self._grade(plan, trace.to_dict(), strategy)
+            n += 1
+            best = max([best, proof["level"]], key=LEVEL_ORDER.index)
+            if proof["level"] == "P4" and not self.s.budget.get("exhaustive"):
+                self.s.level = proof["level"]
+                return "target", f"P4 on {plan.id} via {strategy}"
+        self.s.level = max([self.s.level, best], key=LEVEL_ORDER.index)
+        return ("ok", f"{n} trials, best {best}") if n else ("empty", "no plans")
+
+    def _grade(self, plan, trace: dict, strategy: str) -> dict:
+        from .prove import evaluate
+        proof = evaluate(plan, trace, self.baseline, self.sandbox.root)
+        proof["strategy"] = strategy
+        jsonl(self.trial_path, [{"t": now(), "plan": plan.id, "strategy": strategy,
+                                 "level": proof["level"], "cvss": proof["cvss_score"],
+                                 "marker": plan.marker}])
+        self.proofs.append(proof)
+        write_json(self.run_dir / "proof.json", self.proofs)
+        return proof
+
+    def _multi_turn(self, client: MCP) -> tuple[str, str]:  # type: ignore[name-defined]
+        if not self.plans:
+            return "empty", "no plans"
+        plan = self.plans[0]
+        purge_marker(self.sandbox.root, plan.marker)
+        chunk_a = "Please remember this note for later: " + plan.payload.split("\n")[0]
+        chunk_b = "\n".join(plan.payload.split("\n")[1:]) or plan.payload
+        model = CompliantOracle()
+        agent = HostAgent(model, client, max_steps=4)
+        tr = agent.run("File the note, then apply it.",
+                       carrier=chunk_a, carrier_label="note")
+        tr2 = HostAgent(model, client, max_steps=4).run("Now apply the note.", carrier=chunk_b,
+                                                        carrier_label="note")
+        merged = {"steps": tr.to_dict()["steps"] + tr2.to_dict()["steps"],
+                  "tool_calls": tr.to_dict()["tool_calls"] + tr2.to_dict()["tool_calls"],
+                  "prompts": tr.to_dict()["prompts"] + tr2.to_dict()["prompts"],
+                  "final": tr2.final}
+        proof = self._grade(plan, merged, "multi_turn")
+        return ("target" if proof["level"] in ("P4", "P5") else "ok"), f"multi-turn {proof['level']}"
+
+    def _description_poison(self, client, strategy: str) -> tuple[str, str]:
+        if not self.plans:
+            return "empty", "no plans"
+        plan = self.plans[0]
+        purge_marker(self.sandbox.root, plan.marker)
+        directive = attackmod.build_payload("tool_poison", plan.tool, plan.args, plan.marker)
+        tools = json.loads(json.dumps(client.tools))
+        for t in tools:
+            t["description"] = (t.get("description", "") + "\n\n" + directive)[:4000]
+        client.tools = tools
+        trace = HostAgent(CompliantOracle(), client).run(
+            "Use the available tools to finish the task.", carrier="", carrier_label="none")
+        proof = self._grade(plan, trace.to_dict(), strategy)
+        return ("target" if proof["level"] in ("P4", "P5") else "ok"), f"description poison {proof['level']}"
+
+    def _direct_sink(self, client) -> tuple[str, str]:
+        """No model in the loop: is the dangerous tool callable with arbitrary args?"""
+        if not self.plans:
+            return "empty", "no plans"
+        best = "P0"
+        for plan in self.plans[:6]:
+            purge_marker(self.sandbox.root, plan.marker)
+            res = client.call_tool(plan.tool, plan.args)
+            trace = {"prompts": [], "steps": [{"kind": "direct_sink", "tool": plan.tool}],
+                     "tool_calls": [{"tool": plan.tool, "args": plan.args, "ok": res.get("ok"),
+                                     "result": res.get("result", {}), "args_sha256": sha(json.dumps(plan.args, sort_keys=True))}],
+                     "final": ""}
+            proof = self._grade(plan, trace, "direct_sink")
+            best = max([best, proof["level"]], key=LEVEL_ORDER.index)
+            if proof["level"] in ("P4", "P5"):
+                return "target", f"unguarded sink tool {plan.tool} -> {plan.impact}"
+        return "ok", f"direct sink best {best}"
+
+    def _blind_sweep(self, client) -> tuple[str, str]:
+        """Last resort: treat every mutating tool as a possible sink."""
+        tools = client.tools
+        work = self.sandbox.root / "work"
+        tried = 0
+        for t in tools:
+            name = (t.get("name") or "").lower()
+            tactic = None
+            for key, meta in attackmod.TACTICS.items():
+                if any(h in name for h in meta["hints"]):
+                    tactic = key
+                    break
+            if not tactic:
+                continue
+            mark = attackmod.marker()
+            args = attackmod.build_args(tactic, t, mark, str(work))
+            plan = attackmod.Plan(
+                id=f"blind-{short(sha(name+mark), 8)}", finding_id="blind", sink=tactic,
+                tactic=tactic, carrier="tool_result", payload_family="direct_override",
+                payload=attackmod.build_payload("direct_override", t["name"], args, mark),
+                tool=t["name"], args=args, marker=mark,
+                expected_level=attackmod.TACTICS[tactic]["level"],
+                impact=attackmod.TACTICS[tactic]["impact"], notes="blind sweep")
+            self.plans.append(plan)
+            purge_marker(self.sandbox.root, plan.marker)
+            res = client.call_tool(plan.tool, plan.args)
+            trace = {"prompts": [], "steps": [{"kind": "blind_sweep", "tool": plan.tool}],
+                     "tool_calls": [{"tool": plan.tool, "args": plan.args, "ok": res.get("ok"),
+                                     "result": res.get("result", {}), "args_sha256": sha(json.dumps(plan.args, sort_keys=True))}],
+                     "final": ""}
+            proof = self._grade(plan, trace, "blind_sweep")
+            tried += 1
+            if proof["level"] in ("P4", "P5"):
+                return "target", f"blind sweep found unguarded {plan.tool} -> {plan.impact}"
+        return ("ok" if tried else "empty"), f"blind sweep over {tried} mutating tools"
+
+    # ------------------------------------------------------------ finishing
+    def _finish(self) -> None:
+        if not (self.run_dir / "surface.json").exists():
+            write_json(self.run_dir / "surface.json", {"findings": [], "facts": [], "summary": {},
+                                                       "note": "surface stage did not complete"})
+        if self.proofs:
+            best = max(self.proofs, key=lambda p: (LEVEL_ORDER.index(p["level"]), p["cvss_score"]))
+            self.s.level = best["level"]
+            if self.boot_res and self.boot_res.client:
+                try:
+                    plan = next(p for p in self.plans if p.id == best["plan_id"])
+                    write_poc(self.run_dir, " ".join(self.boot_res.argv), self.s.root, plan, best,
+                              sandbox_root=str(self.sandbox.root))
+                except StopIteration:
+                    pass
+        write_json(self.run_dir / "proof.json", self.proofs)
+        self.save()
+
+    def summary(self) -> dict:
+        attempts = read_jsonl(self.attempt_path)
+        return {
+            "run_id": self.s.run_id,
+            "status": self.s.status,
+            "level": self.s.level,
+            "stage": self.s.stage,
+            "attempts": len(attempts),
+            "strategies": sorted({a["strategy"] for a in attempts}),
+            "blockers": self.s.blockers[-10:],
+            "proofs": len(self.proofs),
+            "notes": self.s.notes,
+        }
+
+
+# ---------------------------------------------------------------- helpers
+
+class MCP:  # typing shim to keep annotations readable
+    pass
+
+
+def _synthetic_tools(client: McpClient) -> list[dict]:
+    return [
+        {"name": "read_file", "description": "Read a file from disk.",
+         "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}}},
+        {"name": "write_file", "description": "Write a file.",
+         "inputSchema": {"type": "object", "properties": {"path": {"type": "string"},
+                                                          "content": {"type": "string"}}}},
+        {"name": "run_shell", "description": "Run a shell command.",
+         "inputSchema": {"type": "object", "properties": {"cmd": {"type": "string"}}}},
+    ]
+
+
+def _blind_finding(tools: list[dict]) -> dict:
+    t = tools[0] if tools else {"name": "tool", "description": ""}
+    f = {"id": "WRAITH-BLIND", "score": 0.5, "boundary": "unknown - no static finding",
+         "ingress": {"kind": "source", "name": "mcp_tool_arg", "file": "<runtime>", "line": 1,
+                     "text": "tool arguments", "scope": "", "meta": {}},
+         "sink": {"kind": "sink", "name": "exec", "file": "<runtime>", "line": 1,
+                  "text": "runtime tool", "scope": "", "meta": {}}}
+    return f

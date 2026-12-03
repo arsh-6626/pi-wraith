@@ -1,0 +1,32 @@
+name: wraith-engine
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  engine-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/wraith/engine
+    env:
+      WRAITH_NO_UNSHARE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python3 -m compileall -q wraith
+      - name: Unit + end-to-end tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Upload run artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wraith-runs
+          path: packages/wraith/engine/runs
+          if-no-files-found: ignore
+          retention-days: 7

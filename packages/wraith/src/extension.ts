@@ -1,0 +1,326 @@
+/**
+ * WRAITH (pi fork) — trust-boundary hunting as first-class agent tools.
+ *
+ * The Python engine under ./engine does the work. This extension is the
+ * operator surface: typed tools, guardrails, and slash commands. It never
+ * decides to stop on its own; the engine's pursuit loop escalates until it
+ * reaches the requested proof level or the budget is exhausted.
+ */
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+import { existsSync } from "node:fs";
+import { readFile, mkdir, readdir } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ENGINE_DIR = resolve(HERE, "..", "engine");
+const PYTHON = process.env.WRAITH_PYTHON || "python3";
+
+export const TARGETS = [
+	{ repo: "modelcontextprotocol/servers", why: "reference servers; filesystem + git write sinks", boundary: "user-owned files", yield: "medium" },
+	{ repo: "mcp-server-shell", why: "shell execution tool", boundary: "host process", yield: "low (by design)" },
+	{ repo: "mcp-server-docker", why: "container run/exec tools", boundary: "container + docker socket", yield: "high" },
+	{ repo: "mcp-server-kubernetes", why: "kubectl exec/apply tools", boundary: "cluster RBAC", yield: "high" },
+	{ repo: "mcp-server-git", why: "git write operations", boundary: "repository integrity", yield: "medium" },
+	{ repo: "mcp-server-fetch", why: "untrusted ingress, no exec sink", boundary: "SSRF surface only", yield: "low" },
+	{ repo: "desktop-commander", why: "terminal + filesystem control plane", boundary: "full user session", yield: "high" },
+	{ repo: "ntfy-mcp-server", why: "outbound notification sink", boundary: "data egress", yield: "low" },
+];
+
+type RunSummary = {
+	runId: string;
+	level: string;
+	status: string;
+	dir: string;
+	proofs: number;
+	cvss?: number;
+	title?: string;
+	stderrTail?: string;
+};
+
+function engineEnv(cwd: string): string[] {
+	const runs = join(cwd, ".wraith", "runs");
+	const sandbox = join(cwd, ".wraith", "sandbox");
+	return [
+		`PYTHONPATH=${ENGINE_DIR}${process.platform === "win32" ? ";" : ":"}${process.env.PYTHONPATH ?? ""}`,
+		`WRAITH_RUNS=${runs}`,
+		`WRAITH_SANDBOX=${sandbox}`,
+	];
+}
+
+function newRunId(kind = "hunt"): string {
+	const now = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+	const rand = Math.random().toString(16).slice(2, 8);
+	return `${kind}-${now}-${rand}`;
+}
+
+async function runEngine(
+	pi: ExtensionAPI,
+	argv: string[],
+	opts: { cwd: string; signal?: AbortSignal; timeout?: number },
+): Promise<{ code: number; stdout: string; stderr: string }> {
+	const res = await pi.exec(PYTHON, ["-m", "wraith", ...argv], {
+		cwd: opts.cwd,
+		signal: opts.signal,
+		timeout: opts.timeout ?? 45 * 60_000,
+	});
+	return { code: res.code ?? 1, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+}
+
+async function readJson(path: string): Promise<any | null> {
+	try {
+		return JSON.parse(await readFile(path, "utf8"));
+	} catch {
+		return null;
+	}
+}
+
+async function summarize(runDir: string): Promise<RunSummary> {
+	const pursuit = (await readJson(join(runDir, "pursuit.json"))) ?? {};
+	const proofs = (await readJson(join(runDir, "proof.json"))) ?? [];
+	const best = proofs.length
+		? proofs.reduce((a: any, b: any) => (b.cvss_score > a.cvss_score ? b : a))
+		: null;
+	let title: string | undefined;
+	try {
+		const adv = await readFile(join(runDir, "advisory.md"), "utf8");
+		title = adv.split("\n").find((l) => l.startsWith("# "))?.slice(2);
+	} catch {}
+	return {
+		runId: pursuit.run_id ?? runDir.split(/[\\/]/).pop()!,
+		level: best?.level ?? pursuit.level ?? "P0",
+		status: pursuit.status ?? "unknown",
+		dir: runDir,
+		proofs: proofs.length,
+		cvss: best?.cvss_score,
+		title,
+	};
+}
+
+async function latestRunDir(cwd: string): Promise<string | null> {
+	const runs = join(cwd, ".wraith", "runs");
+	try {
+		const entries = await readdir(runs, { withFileTypes: true });
+		const dirs = entries.filter((e) => e.isDirectory()).map((e) => e.name).sort();
+		return dirs.length ? join(runs, dirs[dirs.length - 1]) : null;
+	} catch {
+		return null;
+	}
+}
+
+function summarizeText(s: RunSummary): string {
+	const bits = [
+		`run: ${s.runId}`,
+		`status: ${s.status}`,
+		`proof level: ${s.level}`,
+	];
+	if (s.cvss !== undefined) bits.push(`cvss: ${s.cvss}`);
+	if (s.title) bits.push(`title: ${s.title}`);
+	bits.push(`artifacts: ${s.dir}`);
+	return bits.join("\n");
+}
+
+export default function (pi: ExtensionAPI) {
+	// ------------------------------------------------------------ tools
+	pi.registerTool({
+		name: "wraith_hunt",
+		label: "WRAITH hunt",
+		description:
+			"Run the WRAITH trust-boundary harness against a repository: static taint map, sandboxed boot, tool enumeration, injection trials with a compliant oracle, proof grading (P0..P5), and CVE-grade deliverables. Only for repos the user owns or is authorized to test.",
+		promptSnippet: "Hunt prompt-injection trust-boundary bugs in an authorized repo",
+		promptGuidelines: [
+			"Use wraith_hunt only when the user owns the target or states authorization; pass lab:true only for the bundled fixture.",
+			"After wraith_hunt returns, report the proof level honestly: below P3 is not a vulnerability claim.",
+		],
+		parameters: Type.Object({
+			target: Type.String({ description: "Local repo path or git URL" }),
+			authorized: Type.Optional(Type.String({ description: "Owner/ticket proving permission" })),
+			lab: Type.Optional(Type.Boolean({ description: "Bundled fixture; skips authorization" })),
+			budget: Type.Optional(Type.Number({ description: "Wall-clock seconds (default 900)" })),
+			until: Type.Optional(Type.String({ description: "Stop at proof level P3|P4|P5 (default P4)" })),
+			exhaustive: Type.Optional(Type.Boolean({ description: "Keep going past the first finding" })),
+			net: Type.Optional(Type.Boolean({ description: "Allow network inside the target sandbox" })),
+			cmd: Type.Optional(Type.String({ description: "Explicit launch command for the target" })),
+			report: Type.Optional(Type.Boolean({ description: "Emit advisory + CVE JSON + PoC" })),
+		}),
+		async execute(_toolCallId, params, signal, onUpdate, ctx) {
+			if (!params.lab && !params.authorized) {
+				return {
+					content: [
+						{
+							type: "text",
+							text:
+								"Refused: pass `lab: true` for a bundled fixture, or `authorized: \"<owner or ticket>\"` for a repo you own or have written permission to test.",
+						},
+					],
+					details: {},
+					isError: true,
+				};
+			}
+			const runId = newRunId();
+			const argv = ["hunt", params.target, "--run-id", runId, "--budget", String(params.budget ?? 900)];
+			if (params.lab) argv.push("--lab");
+			if (params.authorized) argv.push("--authorized", params.authorized);
+			if (params.until) argv.push("--until", params.until);
+			if (params.exhaustive) argv.push("--exhaustive");
+			if (params.net) argv.push("--net");
+			if (params.cmd) argv.push("--cmd", params.cmd);
+			if (params.report) argv.push("--report");
+			onUpdate?.({ content: [{ type: "text", text: `hunting ${params.target} (${runId})…` }], details: {} });
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
+			const runDir = join(ctx.cwd, ".wraith", "runs", runId);
+			const summary = await summarize(runDir);
+			return {
+				content: [
+					{
+						type: "text",
+						text: `${summarizeText(summary)}\n\n${res.code === 0 ? "engine: ok" : `engine: exit ${res.code}`}\n${res.stderr.split("\n").slice(-6).join("\n")}`,
+					},
+				],
+				details: { ...summary, exitCode: res.code },
+				isError: res.code !== 0 && summary.proofs === 0,
+			};
+		},
+	});
+
+	pi.registerTool({
+		name: "wraith_status",
+		label: "WRAITH status",
+		description: "Show the current or latest WRAITH run: proof level, blockers, and artifact paths.",
+		promptSnippet: "Check WRAITH run status",
+		parameters: Type.Object({
+			runId: Type.Optional(Type.String({ description: "Run id; defaults to latest" })),
+		}),
+		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+			const runDir = params.runId
+				? join(ctx.cwd, ".wraith", "runs", params.runId)
+				: await latestRunDir(ctx.cwd);
+			if (!runDir) {
+				return { content: [{ type: "text", text: "No WRAITH runs in this workspace." }], details: {} };
+			}
+			const summary = await summarize(runDir);
+			const pursuit = (await readJson(join(runDir, "pursuit.json"))) ?? {};
+			const blockers: string[] = (pursuit.blockers ?? []).slice(-5);
+			const body = summarizeText(summary) + (blockers.length ? `\nblockers:\n- ${blockers.join("\n- ")}` : "");
+			return { content: [{ type: "text", text: body }], details: summary };
+		},
+	});
+
+	pi.registerTool({
+		name: "wraith_report",
+		label: "WRAITH report",
+		description:
+			"Emit the CVE-grade deliverables for a run: advisory.md, CVE 5.0 JSON, disclosure email. Requires a boundary argument for a serious claim.",
+		promptSnippet: "Emit advisory + CVE JSON + disclosure email",
+		parameters: Type.Object({
+			runId: Type.String(),
+			boundary: Type.Optional(Type.String({ description: "Which security boundary was crossed, and why it matters" })),
+			maintainer: Type.Optional(Type.String()),
+			repo: Type.Optional(Type.String()),
+			version: Type.Optional(Type.String()),
+		}),
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+			const argv = ["report", params.runId];
+			if (params.boundary) argv.push("--boundary", params.boundary);
+			if (params.maintainer) argv.push("--maintainer", params.maintainer);
+			if (params.repo) argv.push("--repo", params.repo);
+			if (params.version) argv.push("--version", params.version);
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
+			return {
+				content: [{ type: "text", text: res.stdout || res.stderr }],
+				details: { exitCode: res.code },
+				isError: res.code !== 0,
+			};
+		},
+	});
+
+	pi.registerTool({
+		name: "wraith_dispose",
+		label: "WRAITH disposition",
+		description:
+			"Record the maintainer's disposition for a finding (reported/acknowledged/fixed/rejected/duplicate). This is the label that makes the research corpus valuable; record it for every disclosure.",
+		promptSnippet: "Record maintainer disposition for a finding",
+		parameters: Type.Object({
+			runId: Type.String(),
+			status: Type.String(),
+			note: Type.Optional(Type.String()),
+			ref: Type.Optional(Type.String({ description: "Advisory/CVE/commit reference" })),
+		}),
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+			const argv = ["dispose", params.runId, "--status", params.status];
+			if (params.note) argv.push("--note", params.note);
+			if (params.ref) argv.push("--ref", params.ref);
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
+			return { content: [{ type: "text", text: res.stdout || res.stderr }], details: {}, isError: res.code !== 0 };
+		},
+	});
+
+	pi.registerTool({
+		name: "wraith_targets",
+		label: "WRAITH target shortlist",
+		description:
+			"Return the curated target shortlist with boundary class and expected yield. Use it to pick repos where a trust boundary actually exists before spending a run.",
+		promptSnippet: "List high-yield authorized research targets",
+		parameters: Type.Object({}),
+		async execute() {
+			const text = TARGETS.map(
+				(t) => `${t.repo}  [yield: ${t.yield}]\n  boundary: ${t.boundary}\n  why: ${t.why}`,
+			).join("\n");
+			return {
+				content: [{ type: "text", text: `Curated shortlist (verify authorization per repo):\n\n${text}` }],
+				details: { targets: TARGETS },
+			};
+		},
+	});
+
+	// ------------------------------------------------------------ commands
+	pi.registerCommand("hunt", {
+		description: "Run WRAITH against a repo: /hunt <path|url> [--lab] [--authorized owner]",
+		handler: async (args, ctx) => {
+			const parts = args.trim().split(/\s+/).filter(Boolean);
+			if (!parts.length) {
+				ctx.ui.notify("usage: /hunt <path|url> [--lab] [--authorized owner]", "warn");
+				return;
+			}
+			const target = parts[0];
+			const lab = parts.includes("--lab");
+			const ai = parts.indexOf("--authorized");
+			const authorized = ai >= 0 ? parts[ai + 1] : undefined;
+			if (!lab && !authorized) {
+				ctx.ui.notify("refusing: pass --lab or --authorized <owner/ticket>", "warn");
+				return;
+			}
+			const runId = newRunId();
+			const argv = ["hunt", target, "--run-id", runId, "--budget", "900", "--report"];
+			if (lab) argv.push("--lab");
+			if (authorized) argv.push("--authorized", authorized);
+			ctx.ui.notify(`WRAITH: hunting ${target} (${runId})`, "info");
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd });
+			const summary = await summarize(join(ctx.cwd, ".wraith", "runs", runId));
+			ctx.ui.notify(`${summary.level} — ${summary.title ?? "no finding"} (${runId})`, res.code === 0 ? "info" : "error");
+		},
+	});
+
+	pi.registerCommand("wraith", {
+		description: "Show the latest WRAITH run summary",
+		handler: async (_args, ctx) => {
+			const runDir = await latestRunDir(ctx.cwd);
+			if (!runDir) {
+				ctx.ui.notify("no WRAITH runs yet; use /hunt", "info");
+				return;
+			}
+			const s = await summarize(runDir);
+			ctx.ui.notify(`${s.level} ${s.cvss ?? ""} — ${s.title ?? s.runId}`, "info");
+		},
+	});
+
+	// ------------------------------------------------------------ startup
+	pi.on("session_start", async (_event, ctx) => {
+		if (!existsSync(ENGINE_DIR)) {
+			ctx.ui.notify(`WRAITH engine not found at ${ENGINE_DIR}`, "error");
+			return;
+		}
+		await mkdir(join(ctx.cwd, ".wraith", "runs"), { recursive: true }).catch(() => {});
+	});
+}

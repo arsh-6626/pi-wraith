@@ -1,0 +1,4 @@
+#!/bin/sh
+# Direct engine entry point (no pi, no node needed).
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PYTHONPATH="$HERE/../engine${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m wraith "$@"

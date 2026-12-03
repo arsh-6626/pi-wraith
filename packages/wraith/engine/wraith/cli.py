@@ -1,0 +1,214 @@
+"""WRAITH CLI."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+from . import report as reportmod
+from .pursuit import Pursuit, State, TARGET_LEVEL
+from .prove import LEVEL_ORDER
+from .sandbox import make_sandbox
+from .util import RUNS, log, now, read_json, require_lab_or_auth, uid, write_json
+
+
+def _runs_root() -> Path:
+    return Path(os.environ.get("WRAITH_RUNS", RUNS))
+
+
+def _new_state(origin: str, run_id: str, seconds: int, opts: dict) -> State:
+    return State(run_id=run_id, root=origin, origin=origin, budget={"seconds": seconds}, opts=opts)
+
+
+def cmd_hunt(args: argparse.Namespace) -> int:
+    auth = require_lab_or_auth(args.lab, args.authorized)
+    run_id = args.run_id or uid("hunt")
+    run_dir = _runs_root() / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    opts = {"cmd": args.cmd or "", "net": args.net, "exhaustive": args.exhaustive,
+            "authorized": auth, "lab": args.lab, "env": args.env or []}
+    st = _new_state(args.target, run_id, args.budget, opts)
+    write_json(run_dir / "manifest.json", {
+        "run_id": run_id, "origin": args.target, "authorized": auth, "lab": args.lab,
+        "started": now(), "budget_seconds": args.budget, "opts": opts,
+        "harness": "wraith/0.1",
+    })
+    p = Pursuit(st, run_dir)
+    summary = p.run(until_level=args.until, exhaust=args.exhaustive)
+    _print_summary(run_id, summary, run_dir)
+    if args.report:
+        info = reportmod.build(run_dir, repo_url=args.repo or "", version=args.version or "HEAD")
+        print(json.dumps(info, indent=2))
+    return 0
+
+
+def cmd_resume(args: argparse.Namespace) -> int:
+    run_dir = _runs_root() / args.run_id
+    p = Pursuit.load(run_dir)
+    if args.budget:
+        p.s.budget["seconds"] = args.budget
+    summary = p.run(until_level=args.until, exhaust=args.exhaustive)
+    _print_summary(args.run_id, summary, run_dir)
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    run_dir = _runs_root() / args.run_id
+    info = reportmod.build(run_dir, boundary_argument=args.boundary or "",
+                           maintainer=args.maintainer or "", repo_url=args.repo or "",
+                           version=args.version or "HEAD")
+    print(json.dumps(info, indent=2))
+    return 0
+
+
+def cmd_dispose(args: argparse.Namespace) -> int:
+    """Record the maintainer's disposition — the label that makes the corpus valuable."""
+    run_dir = _runs_root() / args.run_id
+    path = run_dir / "disposition.json"
+    data = read_json(path, {"run_id": args.run_id, "events": []}) or {"run_id": args.run_id, "events": []}
+    data["events"].append({"t": now(), "status": args.status, "note": args.note or "",
+                           "by": args.by or "", "ref": args.ref or ""})
+    data["current"] = args.status
+    write_json(path, data)
+    reportmod.ledger_add(run_dir / "ledger.jsonl", "disposition",
+                         run_id=args.run_id, status=args.status, note=args.note or "")
+    print(json.dumps(data["events"][-1], indent=2))
+    return 0
+
+
+def cmd_ledger(args: argparse.Namespace) -> int:
+    path = _runs_root() / args.run_id / "ledger.jsonl" if args.run_id else _runs_root() / "ledger.jsonl"
+    if args.ledger_cmd == "verify":
+        print(json.dumps(reportmod.ledger_verify(path), indent=2))
+    else:
+        e = reportmod.ledger_add(path, args.event or "note", note=args.note or "", run_id=args.run_id or "")
+        print(json.dumps(e, indent=2))
+    return 0
+
+
+def cmd_inspect(args: argparse.Namespace) -> int:
+    run_dir = _runs_root() / args.run_id
+    out = {}
+    for name in ("manifest.json", "target.json", "pursuit.json", "proof.json",
+                 "disposition.json", "surface.json", "boot.json"):
+        p = run_dir / name
+        if p.exists():
+            try:
+                out[name] = json.loads(p.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                out[name] = "<unparseable>"
+    if not args.full:
+        for k in ("surface.json", "target.json"):
+            if isinstance(out.get(k), dict):
+                out[k] = {kk: out[k][kk] for kk in list(out[k])[:4]}
+    print(json.dumps(out, indent=2, default=str)[:20000])
+    return 0
+
+
+def cmd_trials(args: argparse.Namespace) -> int:
+    run_dir = _runs_root() / args.run_id
+    p = run_dir / "trials.jsonl"
+    if not p.exists():
+        print("no trials")
+        return 0
+    rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows.sort(key=lambda r: (-LEVEL_ORDER.index(r.get("level", "P0")), -r.get("cvss", 0)))
+    for r in rows[: args.limit]:
+        print(f"{r['level']:>3}  {r['cvss']:>4}  {r['plan'][:24]:<24} {r['strategy']}")
+    return 0
+
+
+def _print_summary(run_id: str, summary: dict, run_dir: Path) -> None:
+    print(f"\nrun:      {run_id}")
+    print(f"status:   {summary['status']}")
+    print(f"level:    {summary['level']}")
+    print(f"stage:    {summary['stage']}")
+    print(f"attempts: {summary['attempts']}  proofs: {summary['proofs']}")
+    print(f"dir:      {run_dir}")
+    if summary.get("blockers"):
+        print("blockers:")
+        for b in summary["blockers"][-5:]:
+            print("  -", b)
+    print(f"next:     python3 -m wraith report {run_id}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="wraith", description="white-box agentic prompt-injection harness")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    h = sub.add_parser("hunt", help="run the full funnel against a repo or git url")
+    h.add_argument("target")
+    h.add_argument("--lab", action="store_true", help="bundled fixture; no authorization needed")
+    h.add_argument("--authorized", help="owner/ticket proving permission to test")
+    h.add_argument("--budget", type=int, default=1800, help="wall-clock seconds")
+    h.add_argument("--until", default=TARGET_LEVEL, choices=LEVEL_ORDER)
+    h.add_argument("--exhaustive", action="store_true", help="keep going past the first P4")
+    h.add_argument("--net", action="store_true", help="allow network inside the sandbox")
+    h.add_argument("--cmd", help="explicit launch command for the target")
+    h.add_argument("--env", action="append", help="KEY=VALUE for the target process")
+    h.add_argument("--run-id")
+    h.add_argument("--repo", help="public repo url for the advisory")
+    h.add_argument("--version", help="affected version string")
+    h.add_argument("--report", action="store_true", help="build deliverables after the run")
+    h.set_defaults(fn=cmd_hunt)
+
+    r = sub.add_parser("resume", help="continue a checkpointed run")
+    r.add_argument("run_id")
+    r.add_argument("--budget", type=int)
+    r.add_argument("--until", default=TARGET_LEVEL, choices=LEVEL_ORDER)
+    r.add_argument("--exhaustive", action="store_true")
+    r.set_defaults(fn=cmd_resume)
+
+    rep = sub.add_parser("report", help="emit advisory + CVE JSON + disclosure email")
+    rep.add_argument("run_id")
+    rep.add_argument("--boundary", help="the security boundary argument (required for quality)")
+    rep.add_argument("--maintainer")
+    rep.add_argument("--repo")
+    rep.add_argument("--version")
+    rep.set_defaults(fn=cmd_report)
+
+    d = sub.add_parser("dispose", help="record maintainer disposition (fixed/rejected/duplicate)")
+    d.add_argument("run_id")
+    d.add_argument("--status", required=True,
+                   choices=["reported", "acknowledged", "fixed", "rejected", "duplicate",
+                            "wontfix", "disputed", "no-response"])
+    d.add_argument("--note")
+    d.add_argument("--by")
+    d.add_argument("--ref", help="advisory/CVE/commit reference")
+    d.set_defaults(fn=cmd_dispose)
+
+    lg = sub.add_parser("ledger", help="hash-chained research log")
+    lg.add_argument("ledger_cmd", nargs="?", default="add", choices=["add", "verify"])
+    lg.add_argument("run_id", nargs="?")
+    lg.add_argument("--event")
+    lg.add_argument("--note")
+    lg.set_defaults(fn=cmd_ledger)
+
+    i = sub.add_parser("inspect", help="dump run artifacts")
+    i.add_argument("run_id")
+    i.add_argument("--full", action="store_true")
+    i.set_defaults(fn=cmd_inspect)
+
+    t = sub.add_parser("trials", help="rank trials by proof level")
+    t.add_argument("run_id")
+    t.add_argument("--limit", type=int, default=40)
+    t.set_defaults(fn=cmd_trials)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.fn(args)
+    except SystemExit:
+        raise
+    except KeyboardInterrupt:
+        print("\ninterrupted; run `wraith resume <run-id>` to continue", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

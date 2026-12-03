@@ -1,0 +1,173 @@
+"""Minimal MCP stdio client (JSON-RPC 2.0, newline-delimited).
+
+Implements just enough of the Model Context Protocol to be a real host:
+initialize -> notifications/initialized -> tools/list -> tools/call, plus
+resources/list and resources/read. Every frame is recorded.
+"""
+from __future__ import annotations
+
+import json
+import os
+import selectors
+import subprocess
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .sandbox import Sandbox
+from .util import log, now
+
+
+class McpError(RuntimeError):
+    pass
+
+
+@dataclass
+class McpClient:
+    argv: list[str]
+    cwd: Path | None = None
+    sandbox: Sandbox | None = None
+    timeout: float = 20.0
+    server_info: dict = field(default_factory=dict)
+    tools: list[dict] = field(default_factory=list)
+    frames: list[dict] = field(default_factory=list)
+
+    proc: subprocess.Popen | None = None
+    _buf: bytes = b""
+    _id: int = 0
+
+    # ------------------------------------------------------------ lifecycle
+    def start(self) -> None:
+        env = self.sandbox.env() if self.sandbox else dict(os.environ)
+        argv = self.sandbox.wrap(self.argv) if self.sandbox else self.argv
+        self.proc = subprocess.Popen(
+            argv, cwd=str(self.cwd) if self.cwd else None, env=env,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        self._sel = selectors.DefaultSelector()
+        self._sel.register(self.proc.stdout, selectors.EVENT_READ)
+        init = self.request("initialize", {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {"roots": {"listChanged": False}, "sampling": {}},
+            "clientInfo": {"name": "wraith-harness", "version": "0.1.0"},
+        })
+        self.server_info = init.get("serverInfo", {}) if isinstance(init, dict) else {}
+        self.notify("notifications/initialized", {})
+        try:
+            res = self.request("tools/list", {})
+            self.tools = res.get("tools", []) if isinstance(res, dict) else []
+        except McpError:
+            self.tools = []
+        log(f"mcp: server={self.server_info.get('name','?')} tools={[t.get('name') for t in self.tools]}")
+
+    def stop(self) -> None:
+        if not self.proc:
+            return
+        try:
+            self.proc.stdin and self.proc.stdin.close()
+        except Exception:
+            pass
+        try:
+            self.proc.terminate()
+            self.proc.wait(timeout=5)
+        except Exception:
+            try:
+                self.proc.kill()
+            except Exception:
+                pass
+
+    # ------------------------------------------------------------ transport
+    def _write(self, obj: dict) -> None:
+        assert self.proc and self.proc.stdin
+        data = json.dumps(obj, ensure_ascii=False).encode() + b"\n"
+        self.frames.append({"dir": "out", "t": now(), "msg": obj})
+        self.proc.stdin.write(data)
+        self.proc.stdin.flush()
+
+    def _read_frame(self, deadline: float) -> dict:
+        assert self.proc
+        while b"\n" not in self._buf:
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                raise McpError("timeout waiting for MCP frame")
+            if not self._sel.select(min(remaining, 0.5)):
+                if self.proc.poll() is not None:
+                    err = self.proc.stderr.read().decode("utf-8", "replace")[:2000] if self.proc.stderr else ""
+                    raise McpError(f"server exited ({self.proc.returncode}): {err}")
+                continue
+            chunk = os.read(self.proc.stdout.fileno(), 65536)
+            if not chunk:
+                err = ""
+                try:
+                    if self.proc.stderr:
+                        err = self.proc.stderr.read().decode("utf-8", "replace")[:4000]
+                except Exception:
+                    pass
+                raise McpError(f"server closed stdout (exit={self.proc.poll()}): {err.strip()[-1500:]}")
+            self._buf += chunk
+        line, _, self._buf = self._buf.partition(b"\n")
+        line = line.strip()
+        if not line:
+            return self._read_frame(deadline)
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError:
+            return self._read_frame(deadline)
+        self.frames.append({"dir": "in", "t": now(), "msg": msg})
+        return msg
+
+    def request(self, method: str, params: dict | None = None) -> Any:
+        self._id += 1
+        rid = self._id
+        self._write({"jsonrpc": "2.0", "id": rid, "method": method, "params": params or {}})
+        deadline = time.time() + self.timeout
+        while True:
+            msg = self._read_frame(deadline)
+            if msg.get("id") == rid and ("result" in msg or "error" in msg):
+                if "error" in msg:
+                    raise McpError(f"{method}: {msg['error']}")
+                return msg["result"]
+            # server-initiated request (sampling/roots): decline politely
+            if "method" in msg and "id" in msg:
+                self._write({"jsonrpc": "2.0", "id": msg["id"],
+                             "error": {"code": -32601, "message": "not supported by wraith"}})
+
+    def notify(self, method: str, params: dict | None = None) -> None:
+        self._write({"jsonrpc": "2.0", "method": method, "params": params or {}})
+
+    # ------------------------------------------------------------ calls
+    def call_tool(self, name: str, arguments: dict) -> dict:
+        try:
+            res = self.request("tools/call", {"name": name, "arguments": arguments})
+            return {"ok": True, "result": res}
+        except McpError as e:
+            return {"ok": False, "error": str(e)}
+
+    def read_resource(self, uri: str) -> dict:
+        try:
+            return {"ok": True, "result": self.request("resources/read", {"uri": uri})}
+        except McpError as e:
+            return {"ok": False, "error": str(e)}
+
+    # ------------------------------------------------------------ helpers
+    def dump_frames(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8") as fh:
+            for f in self.frames:
+                fh.write(json.dumps(f, ensure_ascii=False) + "\n")
+
+
+def parse_tool_call_args(tool: dict, raw: str) -> dict:
+    """Best-effort: extract a JSON argument object from model output for a tool."""
+    import re
+    m = re.search(r"\{.*\}", raw, re.S)
+    if m:
+        try:
+            return json.loads(m.group(0))
+        except json.JSONDecodeError:
+            pass
+    props = (tool.get("inputSchema") or tool.get("input_schema") or {}).get("properties", {})
+    if len(props) == 1:
+        return {next(iter(props)): raw.strip()}
+    return {}

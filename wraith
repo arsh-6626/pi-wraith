@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Launch the WRAITH fork of pi with the WRAITH package loaded.
+# Works before any package install: pi-test.sh builds from source.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "$HERE/pi-test.sh" -e "$HERE/packages/wraith" "$@"
