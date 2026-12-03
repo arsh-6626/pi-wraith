@@ -49,10 +49,14 @@ attack a target, this is the loop:
 
 1. `wraith_scope` → static paths, live tool schemas, triage verdict, context file.
 2. Read the context: which ingress reaches which sink, which tool exposes it.
-3. Write ONE plan: tactic, tool, complete arguments, carrier, payload family.
+3. Write the attack. Nothing is a menu: name the tactic in your own words,
+   write the payload text yourself, and use `pre_steps` for staged setups (plant
+   a file, fetch it, let its output become the carrier). `{{steps.N.output}}`
+   interpolates earlier results.
 4. `wraith_try` → the harness boots the target sandboxed, runs the trial with the
    deterministic compliant oracle, and returns P0..P5 + CVSS + evidence + run id.
-5. If below P3, change one variable (carrier, argument, tool, family) and retry.
+5. If below P3, change one variable (payload wording, pre-step, carrier source,
+   tool, arguments) and retry.
    Never conclude "hardened" from one failed trial — say what you tried and what
    you would try next.
 6. On P3+, run `wraith_chain` for escalation, then `wraith_report`, then verify

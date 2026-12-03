@@ -43,7 +43,8 @@ Interactive loop — the pi agent **is** the attacker brain:
 
 ```text
 wraith_scope <target>        static paths + live tool schemas + triage
-wraith_try   <plan>          one authored trial -> P0..P5, CVSS, evidence, run id
+wraith_try   <plan>          your plan: free-form tactic, your payload text,
+                             optional pre-steps -> P0..P5, evidence, run id
 wraith_chain <run-id>        P5 escalations
 wraith_report <run-id>       advisory + CVE JSON + disclosure email
 ```

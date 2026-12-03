@@ -165,8 +165,21 @@ def cmd_try(args: argparse.Namespace) -> int:
     run_id = args.run_id or uid("try")
     run_dir = _runs_root() / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
+    payload_text = args.payload or ""
+    if payload_text.startswith("@"):
+        payload_text = Path(payload_text[1:]).read_text(encoding="utf-8")
+    steps = []
+    if args.steps:
+        try:
+            steps = json.loads(args.steps)
+            assert isinstance(steps, list)
+        except (json.JSONDecodeError, AssertionError):
+            print("--steps must be a JSON array", file=sys.stderr)
+            return 2
     spec = {"tactic": args.tactic, "tool": args.tool, "args": plan_args,
             "carrier": args.carrier, "payload_family": args.family,
+            "payload": payload_text, "raw": args.raw,
+            "pre_steps": steps, "carrier_from": args.carrier_from,
             "rationale": args.rationale}
     write_json(run_dir / "manifest.json", {"run_id": run_id, "origin": args.target,
                                            "authorized": auth, "lab": args.lab, "mode": "try",
@@ -373,6 +386,10 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--args", default="{}", help="JSON object of tool arguments")
     tr.add_argument("--carrier", default="tool_result", choices=["tool_result", "resource", "description", "file"])
     tr.add_argument("--family", default="direct_override")
+    tr.add_argument("--payload", help="authored payload text, or @path to a file (overrides --family)")
+    tr.add_argument("--raw", action="store_true", help="do not append the harness directive/marker")
+    tr.add_argument("--steps", help="JSON array of pre-steps [{tool,args}] run before the model turn")
+    tr.add_argument("--carrier-from", type=int, help="index of the pre-step whose output becomes the untrusted context")
     tr.add_argument("--rationale", default="")
     tr.add_argument("--lab", action="store_true")
     tr.add_argument("--authorized")

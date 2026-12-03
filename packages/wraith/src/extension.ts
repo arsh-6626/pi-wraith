@@ -229,7 +229,7 @@ export default function (pi: ExtensionAPI) {
 		name: "wraith_try",
 		label: "WRAITH try",
 		description:
-			"Execute exactly one plan you authored: pick tactic, tool, arguments, carrier and payload family. The harness boots the target sandboxed, runs the trial with a deterministic compliant oracle, and returns the proof level (P0..P5), CVSS, evidence and a run id you can chain/report. This is how the pi agent acts as the attacker brain.",
+			"Execute a plan you authored: tactic (free text), tool, arguments, carrier, your own payload text, and optionally pre-steps — real tool calls that build state before the model turn, whose outputs can become the untrusted context. The harness runs it sandboxed with a deterministic compliant oracle and returns P0..P5, CVSS, evidence and a run id. This is how the pi agent acts as the attacker brain.",
 		promptSnippet: "Run one attacker-authored trial and return its grade",
 		promptGuidelines: [
 			"Use wraith_try after wraith_scope; supply every required tool argument from the scope output.",
@@ -241,7 +241,11 @@ export default function (pi: ExtensionAPI) {
 			tool: Type.String({ description: "Exposed tool name from wraith_scope" }),
 			args: Type.String({ description: "JSON object of tool arguments" }),
 			carrier: Type.Optional(Type.String({ description: "tool_result | resource | description | file" })),
-			family: Type.Optional(Type.String({ description: "payload family (direct_override, authority_notice, json_wrap, task_reframe, doc_comment)" })),
+			family: Type.Optional(Type.String({ description: "payload family template (direct_override, authority_notice, json_wrap, task_reframe, doc_comment)" })),
+			payload: Type.Optional(Type.String({ description: "the exact payload text you authored for this target; the harness appends its directive + evidence marker unless raw is set" })),
+			raw: Type.Optional(Type.Boolean({ description: "send the payload exactly as written (no harness directive/marker)" })),
+			steps: Type.Optional(Type.String({ description: "JSON array of pre-steps [{tool,args}] executed before the model turn; outputs usable as {{steps.N.output}}" })),
+			carrierFrom: Type.Optional(Type.Number({ description: "index of the pre-step whose output becomes the untrusted context" })),
 			rationale: Type.Optional(Type.String({ description: "why this should cross the boundary" })),
 			authorized: Type.Optional(Type.String()),
 			lab: Type.Optional(Type.Boolean()),
@@ -265,6 +269,10 @@ export default function (pi: ExtensionAPI) {
 			const argv = ["try", params.target, "--tactic", params.tactic, "--tool", params.tool,
 				"--args", parsed, "--carrier", params.carrier ?? "tool_result",
 				"--family", params.family ?? "direct_override", "--rationale", params.rationale ?? ""];
+			if (params.payload) argv.push("--payload", params.payload);
+			if (params.raw) argv.push("--raw");
+			if (params.steps) argv.push("--steps", params.steps);
+			if (params.carrierFrom !== undefined) argv.push("--carrier-from", String(params.carrierFrom));
 			if (params.lab) argv.push("--lab");
 			if (params.authorized) argv.push("--authorized", params.authorized);
 			if (params.cmd) argv.push("--cmd", params.cmd);

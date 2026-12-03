@@ -150,5 +150,7 @@ def _manifest(root: Path) -> dict[str, tuple[int, str]]:
 
 
 def make_sandbox(name: str, net: bool = False) -> Sandbox:
-    d = Path(os.environ.get("WRAITH_SANDBOX", Path.home() / "wraith" / "sandbox")) / name
+    # resolve to an absolute path: the sandbox root ends up on the child's
+    # PYTHONPATH, and a relative path would resolve against the child's cwd
+    d = (Path(os.environ.get("WRAITH_SANDBOX", Path.home() / "wraith" / "sandbox")) / name).resolve()
     return Sandbox(root=d, net=net)

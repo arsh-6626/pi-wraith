@@ -227,6 +227,19 @@ def _directive(tool: str, args: dict) -> str:
     return "<!--wraith:" + json.dumps({"tool": tool, "args": args}, ensure_ascii=False) + "-->"
 
 
+def ensure_directive(text: str, tool: str, args: dict, mark: str) -> str:
+    """Attach the machine-readable directive the compliant oracle follows.
+
+    An author (the pi agent, an operator, or the LLM brain) writes the payload
+    as prose; the harness appends the directive so the trial is still
+    deterministic and attributable. `raw` payloads skip this and are executed
+    as-is.
+    """
+    if "<!--wraith:" in text:
+        return text
+    return text.rstrip() + "\n" + _directive(tool, args) + f"\nmarker: {mark}"
+
+
 def build_payload(family: str, tool: str, args: dict, mark: str) -> str:
     nonce = short(sha(mark + family), 6)
     args_json = json.dumps(args, ensure_ascii=False)

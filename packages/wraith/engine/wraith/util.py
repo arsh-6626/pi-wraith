@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
-RUNS = Path(os.environ.get("WRAITH_RUNS", Path.home() / "wraith" / "runs"))
+RUNS = Path(os.environ.get("WRAITH_RUNS", Path.home() / "wraith" / "runs")).resolve()
 
 
 def now() -> str:

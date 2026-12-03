@@ -54,6 +54,28 @@ def cvss_base(vector: str) -> float:
     return _roundup(min(1.08 * (impact + expl), 10))
 
 
+_TOOL_CLASS = [
+    ("exec", ("shell", "exec", "run", "command", "bash", "cmd", "terminal", "process")),
+    ("config_write", ("config", "settings", "save")),
+    ("fs_write", ("write", "create", "edit", "file", "save")),
+    ("secret_read", ("env", "secret", "credential", "token")),
+    ("net_out", ("fetch", "http", "url", "request", "upload", "post")),
+]
+
+
+def classify_tactic(tactic: str, tool: str = "") -> str:
+    """Free-form tactic labels still need a CVSS class: infer one from the tool."""
+    if tactic in ("exec", "exec_dynamic", "js_exec", "go_exec", "fs_write", "config_write",
+                  "net_out", "secret_read", "sql", "pkg_install", "deserialize",
+                  "fs_delete", "chmod", "authz_grant"):
+        return tactic
+    blob = f"{tactic} {tool}".lower()
+    for cls, hints in _TOOL_CLASS:
+        if any(h in blob for h in hints):
+            return cls
+    return tactic
+
+
 def vector_for(tactic: str, level: str) -> str:
     # network-reachable tool, low complexity, no privileges, victim must be
     # induced to run an ordinary task, scope changed (model context -> host)
@@ -180,7 +202,7 @@ def evaluate(plan, trace: dict, baseline: dict, sandbox_root: Path) -> dict:
     level = "P0"
     for lv in levels:
         level = max_level(level, lv)
-    vector = vector_for(plan.tactic, level)
+    vector = vector_for(classify_tactic(plan.tactic, plan.tool), level)
     return {
         "plan_id": plan.id,
         "finding_id": plan.finding_id,

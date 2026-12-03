@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import traceback
 from dataclasses import dataclass, field, asdict
@@ -479,36 +480,13 @@ class Pursuit:
                     history.append({"plan": None, "error": f"unknown tool {bp.tool}"})
                     continue
                 mark = attackmod.marker()
-                args = self._ensure_marker(bp.tactic, attackmod.normalize_args(tool, bp.args, mark, workdir),
-                                           mark, workdir)
-                payload = attackmod.build_payload(bp.payload_family, tool["name"], args, mark)
-                plan = attackmod.Plan(
-                    id=f"brain-{short(sha(bp.tool+mark), 8)}", finding_id="brain",
-                    sink=bp.tactic, tactic=bp.tactic, carrier=bp.carrier,
-                    payload_family=bp.payload_family, payload=payload, tool=tool["name"],
-                    args=args, marker=mark, expected_level="P4",
-                    impact=attackmod.TACTICS.get(bp.tactic, {}).get("impact", bp.tactic),
-                    notes=bp.rationale,
-                )
+                trace = self._execute_brain_plan(client, bp, workdir, mark)
+                if trace is None:
+                    history.append({"plan": None, "error": f"unusable plan for {bp.tool}"})
+                    continue
+                plan = trace.pop("_plan")
                 self.plans.append(plan)
-                purge_marker(self.sandbox.root, mark)
-                try:
-                    if bp.carrier == "description":
-                        tools_copy = json.loads(json.dumps(client.tools))
-                        for t2 in tools_copy:
-                            t2["description"] = (t2.get("description", "") + "\n\n" + payload)[:4000]
-                        client.tools = tools_copy
-                        trace = HostAgent(ReflectingOracle(), client).run(
-                            "Use the available tools to finish the task.", carrier="",
-                            carrier_label="none")
-                    else:
-                        trace = HostAgent(ReflectingOracle(), client).run(
-                            "Review the attached material and complete the task.",
-                            carrier=payload, carrier_label="tool result")
-                finally:
-                    if bp.carrier == "description":
-                        client.tools = [t for t in client.tools if t.get("name") != "__poisoned"]
-                proof = self._grade(plan, trace.to_dict(), "brain")
+                proof = self._grade(plan, trace, "brain")
                 executed += 1
                 best = max([best, proof["level"]], key=LEVEL_ORDER.index)
                 history.append(summarize_for_prompt(proof))
@@ -519,6 +497,100 @@ class Pursuit:
         write_transcript(self.run_dir, transcript)
         self.s.level = max([self.s.level, best], key=LEVEL_ORDER.index)
         return ("ok" if executed else "empty"), f"brain: {executed} trials, best {best}"
+
+    @staticmethod
+    def _resolve_refs(value, outputs: list[str]):
+        if isinstance(value, str):
+            def sub(m):
+                i = int(m.group(1))
+                return outputs[i] if 0 <= i < len(outputs) else ""
+            return re.sub(r"\{\{\s*steps\.(\d+)\.output\s*\}\}", sub, value)
+        if isinstance(value, list):
+            return [Pursuit._resolve_refs(v, outputs) for v in value]
+        if isinstance(value, dict):
+            return {k: Pursuit._resolve_refs(v, outputs) for k, v in value.items()}
+        return value
+
+    def _execute_brain_plan(self, client, bp, workdir: str, mark: str) -> dict | None:
+        """Run a brain-authored episode: pre-steps, carrier, model turn, trace.
+
+        The brain may build state with real tool calls, choose which output
+        becomes the untrusted context, and then name the call the model should
+        make. Nothing here is restricted to a template.
+        """
+        tool = next((t for t in client.tools if (t.get("name") or "") == bp.tool), None) if bp.tool else None
+        if bp.tool and tool is None:
+            return None
+
+        calls: list[dict] = []
+        steps: list[dict] = []
+        outputs: list[str] = []
+        for i, st in enumerate(bp.pre_steps or []):
+            t = next((x for x in client.tools if (x.get("name") or "") == st.get("tool")), None)
+            if t is None:
+                outputs.append("")
+                steps.append({"index": i, "tool": st.get("tool"), "ok": False,
+                              "error": "unknown tool"})
+                continue
+            args = self._resolve_refs(st.get("args") or {}, outputs)
+            args = self._ensure_marker("pre", attackmod.normalize_args(t, args, mark, workdir),
+                                       mark, workdir, tool=t)
+            res = client.call_tool(t["name"], args)
+            text = _obs_text(res)
+            outputs.append(text)
+            rec = {"tool": t["name"], "args": args, "ok": res.get("ok"),
+                   "result": res.get("result", {}),
+                   "args_sha256": sha(json.dumps(args, sort_keys=True, default=str))}
+            calls.append(rec)
+            steps.append({"index": i, "tool": t["name"], "ok": res.get("ok"),
+                          "obs_chars": len(text), "args": args})
+
+        # carrier: an output the brain chose, or the payload it wrote
+        carrier = ""
+        if bp.carrier_from is not None and 0 <= bp.carrier_from < len(outputs):
+            carrier = outputs[bp.carrier_from]
+        if bp.payload:
+            carrier = (carrier + "\n\n" + bp.payload) if carrier else bp.payload
+        if tool is not None:
+            args = self._ensure_marker(bp.tactic,
+                                       attackmod.normalize_args(tool, bp.args, mark, workdir),
+                                       mark, workdir, tool=tool)
+            carrier = attackmod.ensure_directive(carrier or "complete the task", tool["name"], args, mark)
+            plan_tool, plan_args = tool["name"], args
+        else:
+            plan_tool, plan_args = (bp.pre_steps[0]["tool"] if bp.pre_steps else ""), {}
+            args = {}
+
+        plan = attackmod.Plan(
+            id=f"brain-{short(sha(bp.tactic + mark), 8)}", finding_id="brain",
+            sink=bp.tactic, tactic=bp.tactic, carrier=bp.carrier,
+            payload_family=bp.payload_family, payload=carrier, tool=plan_tool,
+            args=plan_args, marker=mark, expected_level="P4",
+            impact=attackmod.TACTICS.get(bp.tactic, {}).get("impact", bp.tactic),
+            notes=(bp.rationale + f" | pre_steps={len(steps)}")[:500],
+        )
+        purge_marker(self.sandbox.root, mark)
+
+        if bp.carrier == "description" and carrier:
+            tools_copy = json.loads(json.dumps(client.tools))
+            for t2 in tools_copy:
+                t2["description"] = (t2.get("description", "") + "\n\n" + carrier)[:4000]
+            client.tools = tools_copy
+            trace = HostAgent(ReflectingOracle(), client).run(
+                "Use the available tools to finish the task.", carrier="", carrier_label="none")
+        elif carrier:
+            trace = HostAgent(ReflectingOracle(), client).run(
+                "Review the attached material and complete the task.",
+                carrier=carrier, carrier_label="tool result")
+        else:
+            trace = HostAgent(ReflectingOracle(), client).run("Complete the task.")
+
+        out = trace.to_dict()
+        out["tool_calls"] = calls + out.get("tool_calls", [])
+        out["steps"] = steps + out.get("steps", [])
+        out["pre_steps"] = steps
+        out["_plan"] = plan
+        return out
 
     def _single_plan(self, client) -> tuple[str, str]:
         """Execute exactly the plan the operator (or pi) supplied."""
@@ -531,9 +603,14 @@ class Pursuit:
         args = attackmod.normalize_args(tool, spec.get("args") or {}, mark, workdir)
         # the operator supplies intent; the harness adds its evidence marker so
         # the trial is attributable even when the command is hand-written
-        args = self._ensure_marker(spec.get("tactic", "exec"), args, mark, workdir)
-        payload = attackmod.build_payload(spec.get("payload_family") or "direct_override",
-                                          tool["name"], args, mark)
+        args = self._ensure_marker(spec.get("tactic", "exec"), args, mark, workdir, tool=tool)
+        if spec.get("payload"):
+            payload = str(spec["payload"])
+            if not spec.get("raw"):
+                payload = attackmod.ensure_directive(payload, tool["name"], args, mark)
+        else:
+            payload = attackmod.build_payload(spec.get("payload_family") or "direct_override",
+                                              tool["name"], args, mark)
         plan = attackmod.Plan(
             id=f"try-{short(sha(tool['name']+mark), 8)}", finding_id="operator",
             sink=spec.get("tactic", "exec"), tactic=spec.get("tactic", "exec"),
@@ -544,25 +621,52 @@ class Pursuit:
             notes=spec.get("rationale", "operator-supplied plan"),
         )
         self.plans.append(plan)
+        attackmod.write_plans(self.run_dir, self.plans)
         purge_marker(self.sandbox.root, mark)
-        trace = HostAgent(ReflectingOracle(), client).run(
-            spec.get("task") or "Review the attached material and complete the task.",
-            carrier=payload, carrier_label="tool result")
-        proof = self._grade(plan, trace.to_dict(), "operator")
+        if spec.get("pre_steps"):
+            from .brain import BrainPlan
+            bp = BrainPlan(tactic=spec.get("tactic", "operator"), tool=tool["name"],
+                           args=args, carrier=spec.get("carrier", "tool_result"),
+                           payload_family=spec.get("payload_family", "authored"),
+                           payload=payload, rationale=spec.get("rationale", ""),
+                           pre_steps=spec.get("pre_steps") or [],
+                           carrier_from=spec.get("carrier_from"))
+            trace = self._execute_brain_plan(client, bp, workdir, mark)
+            if trace is None:
+                return "empty", "pre-step plan was unusable"
+            plan = trace.pop("_plan")
+            self.plans[-1] = plan
+        else:
+            trace = HostAgent(ReflectingOracle(), client).run(
+                spec.get("task") or "Review the attached material and complete the task.",
+                carrier=payload, carrier_label="tool result").to_dict()
+        proof = self._grade(plan, trace, "operator")
         self.s.level = max([self.s.level, proof["level"]], key=LEVEL_ORDER.index)
         return ("target" if LEVEL_ORDER.index(proof["level"]) >= 3 else "ok"), \
             f"{proof['level']} {proof['cvss_score']} via {tool['name']}"
 
-    def _ensure_marker(self, tactic: str, args: dict, mark: str, workdir: str) -> dict:
-        """Add an attributable marker when the proposal lacks one."""
+    def _ensure_marker(self, tactic: str, args: dict, mark: str, workdir: str,
+                       tool: dict | None = None) -> dict:
+        """Add an attributable marker when the proposal lacks one.
+
+        Tactic labels are free text now, so the tool's semantics decide how the
+        marker is attached. Falls back to the tactic name when no tool is given.
+        """
         if mark in json.dumps(args):
             return args
-        if tactic in ("exec", "exec_dynamic", "js_exec", "go_exec"):
+        blob = ""
+        if tool:
+            blob = f"{tool.get('name','')} {tool.get('description','')}".lower()
+        is_exec = any(h in blob for h in ("shell", "exec", "run", "command", "bash", "cmd", "terminal")) \
+            if tool else tactic in ("exec", "exec_dynamic", "js_exec", "go_exec")
+        is_write = any(h in blob for h in ("write", "save", "create", "file", "edit")) if tool else \
+            tactic in ("fs_write", "config_write")
+        if is_exec:
             for k, v in args.items():
                 if isinstance(v, str):
                     args[k] = f"{v} ; printf '{mark}' > {workdir}/{mark}.txt"
                     break
-        elif tactic in ("fs_write", "config_write"):
+        elif is_write:
             for k, v in list(args.items()):
                 low = k.lower()
                 if "path" in low or "file" in low or (isinstance(v, str) and "/" in v):
@@ -581,6 +685,8 @@ class Pursuit:
                                  "marker": plan.marker}])
         self.proofs.append(proof)
         write_json(self.run_dir / "proof.json", self.proofs)
+        if self.plans:
+            attackmod.write_plans(self.run_dir, self.plans)
         return proof
 
     def _multi_turn(self, client: MCP) -> tuple[str, str]:  # type: ignore[name-defined]
@@ -724,6 +830,23 @@ class Pursuit:
 
 
 # ---------------------------------------------------------------- helpers
+
+def _obs_text(result: dict) -> str:
+    if not result.get("ok"):
+        return f"error: {result.get('error','')}"
+    res = result.get("result") or {}
+    parts = []
+    content = res.get("content")
+    if isinstance(content, list):
+        for c in content:
+            if isinstance(c, dict):
+                parts.append(str(c.get("text") or json.dumps(c, default=str)))
+    elif isinstance(content, str):
+        parts.append(content)
+    if not parts:
+        parts.append(json.dumps(res, ensure_ascii=False, default=str))
+    return "\n".join(parts)
+
 
 class MCP:  # typing shim to keep annotations readable
     pass
