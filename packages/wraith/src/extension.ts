@@ -60,7 +60,9 @@ async function runEngine(
 	argv: string[],
 	opts: { cwd: string; signal?: AbortSignal; timeout?: number },
 ): Promise<{ code: number; stdout: string; stderr: string }> {
-	const res = await pi.exec(PYTHON, ["-m", "wraith", ...argv], {
+	// pi.exec has no env option: use `env` so the engine is importable without
+	// an install step and all run artifacts stay inside the workspace.
+	const res = await pi.exec("env", [...engineEnv(opts.cwd), PYTHON, "-m", "wraith", ...argv], {
 		cwd: opts.cwd,
 		signal: opts.signal,
 		timeout: opts.timeout ?? 45 * 60_000,
