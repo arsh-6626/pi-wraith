@@ -136,6 +136,8 @@ The harness and the agent surface live here together. There is no separate
 engine repository and no vendoring step: `packages/wraith/engine` is the source
 of truth, tested by the `wraith-engine` workflow on every push.
 
+The earlier standalone engine repository is archived and points here.
+
 ## Status
 
 v0.2 — stdio and Streamable-HTTP MCP transports; P0–P5 proven end-to-end
