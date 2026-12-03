@@ -43,6 +43,8 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "mcp_url": getattr(args, "mcp_url", "") or "",
             "brain": brain,
             "brain_iterations": args.brain_iterations,
+            "brain_mode": getattr(args, "brain_mode", "episode"),
+            "brain_rounds": getattr(args, "brain_rounds", 6),
             "brain_plans": args.brain_plans,
             "model_url": model_url,
             "model": args.model or os.environ.get("WRAITH_MODEL", ""),
@@ -331,6 +333,9 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--brain", choices=["llm", "off"], help="LLM attack planner (default: llm when a model URL is set)")
     h.add_argument("--brain-iterations", type=int, default=3)
     h.add_argument("--brain-plans", type=int, default=3)
+    h.add_argument("--brain-mode", choices=["episode", "plan"], default="episode",
+                   help="episode: step-by-step with observations; plan: one JSON proposal per round")
+    h.add_argument("--brain-rounds", type=int, default=6)
     h.add_argument("--model-url", help="OpenAI-compatible base URL for the brain")
     h.add_argument("--model", help="model id for the brain")
     h.add_argument("--model-key", help="api key for the brain")

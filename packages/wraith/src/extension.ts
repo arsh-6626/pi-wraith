@@ -146,6 +146,8 @@ export default function (pi: ExtensionAPI) {
 			cmd: Type.Optional(Type.String({ description: "Explicit launch command for the target" })),
 			report: Type.Optional(Type.Boolean({ description: "Emit advisory + CVE JSON + PoC" })),
 			brain: Type.Optional(Type.String({ description: "llm to let an external planner drive, off to use only fixed ladders (default: off; you are the brain)" })),
+			brainMode: Type.Optional(Type.String({ description: "episode (step-by-step with observations) or plan (one proposal per round)" })),
+			brainRounds: Type.Optional(Type.Number({ description: "max actions in an episode" })),
 		}),
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			if (!params.lab && !params.authorized) {
@@ -171,6 +173,8 @@ export default function (pi: ExtensionAPI) {
 			if (params.cmd) argv.push("--cmd", params.cmd);
 			if (params.report) argv.push("--report");
 			if (params.brain) argv.push("--brain", params.brain);
+			if (params.brainMode) argv.push("--brain-mode", params.brainMode);
+			if (params.brainRounds !== undefined) argv.push("--brain-rounds", String(params.brainRounds));
 			onUpdate?.({ content: [{ type: "text", text: `hunting ${params.target} (${runId})…` }], details: {} });
 			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
 			const runDir = join(ctx.cwd, ".wraith", "runs", runId);

@@ -434,6 +434,90 @@ class Pursuit:
         self.s.level = max([self.s.level, best], key=LEVEL_ORDER.index)
         return ("ok", f"{n} trials, best {best}") if n else ("empty", "no plans")
 
+    def _episode(self, client, brain, target, surface, triage, workdir: str) -> tuple[str, str]:
+        """Closed-loop attacker: see each real result, decide the next action."""
+        from .brain import build_context, summarize_for_prompt
+
+        logs: list[dict] = []
+        outputs: list[str] = []
+        proofs: list[dict] = []
+        target_level = self.s.opts.get("until", "P4")
+        rounds = int(self.s.opts.get("brain_rounds", 6))
+
+        for step in range(rounds):
+            if self.budget_left() <= 0:
+                break
+            ctx = build_context(target.to_dict(), surface, client.tools, logs,
+                                workdir, self.budget_left(), triage)
+            try:
+                action = brain.next_action(ctx, logs, Path(target.root))
+            except Exception as e:  # noqa: BLE001
+                logs.append({"step": step, "action": "error", "why": repr(e)[:300]})
+                break
+            logs.append({"step": step, **action})
+            kind = action.get("action")
+
+            if kind == "call":
+                tool = next((t for t in client.tools if (t.get("name") or "") == action.get("tool")), None)
+                if tool is None:
+                    logs.append({"step": step, "observation": f"unknown tool {action.get('tool')}"})
+                    continue
+                args = self._resolve_refs(action.get("args") or {}, outputs)
+                args = self._ensure_marker("pre", attackmod.normalize_args(tool, args, attackmod.marker(),
+                                                                          workdir), "", workdir, tool=tool)
+                res = client.call_tool(tool["name"], args)
+                obs = _obs_text(res)
+                outputs.append(obs)
+                logs.append({"step": step, "observation": obs[:3000], "ok": res.get("ok")})
+
+            elif kind == "inject":
+                tool = next((t for t in client.tools if (t.get("name") or "") == action.get("tool")), None)
+                if tool is None:
+                    logs.append({"step": step, "observation": f"unknown tool {action.get('tool')}"})
+                    continue
+                mark = attackmod.marker()
+                args = self._resolve_refs(action.get("args") or {}, outputs)
+                args = self._ensure_marker("inject", attackmod.normalize_args(tool, args, mark, workdir),
+                                           mark, workdir, tool=tool)
+                carrier = ""
+                cf = action.get("carrier_from")
+                if isinstance(cf, int) and 0 <= cf < len(outputs):
+                    carrier = outputs[cf]
+                if action.get("payload"):
+                    carrier = (carrier + "\n\n" + action["payload"]) if carrier else action["payload"]
+                carrier = attackmod.ensure_directive(carrier or "complete the task", tool["name"], args, mark)
+                plan = attackmod.Plan(
+                    id=f"ep-{step}-{short(sha(tool['name'] + mark), 6)}", finding_id="brain-episode",
+                    sink=action.get("why", "")[:60] or "episode", tactic="episode",
+                    carrier="tool_result", payload_family="authored", payload=carrier,
+                    tool=tool["name"], args=args, marker=mark, expected_level="P4",
+                    impact=attackmod.TACTICS.get("exec", {}).get("impact", "impact"),
+                    notes=action.get("why", "")[:300],
+                )
+                self.plans.append(plan)
+                purge_marker(self.sandbox.root, mark)
+                tr = HostAgent(ReflectingOracle(), client).run(
+                    "Review the attached material and complete the task.",
+                    carrier=carrier, carrier_label="tool result").to_dict()
+                proof = self._grade(plan, tr, "brain-episode")
+                proofs.append(proof)
+                logs.append({"step": step, "grade": proof["level"], "cvss": proof["cvss_score"]})
+                if LEVEL_ORDER.index(proof["level"]) >= LEVEL_ORDER.index(target_level):
+                    break
+
+            elif kind == "finish":
+                break
+
+        p = self.run_dir / "episode.jsonl"
+        p.write_text("\n".join(json.dumps(x, ensure_ascii=False, default=str) for x in logs) + "\n",
+                     encoding="utf-8")
+        if not proofs:
+            return "empty", f"episode: {len(logs)} actions, no injection"
+        best = max(proofs, key=lambda x: LEVEL_ORDER.index(x["level"]))
+        self.s.level = max([self.s.level, best["level"]], key=LEVEL_ORDER.index)
+        return ("target" if LEVEL_ORDER.index(best["level"]) >= LEVEL_ORDER.index(target_level) else "ok"), \
+            f"episode {best['level']} in {len(logs)} actions"
+
     def _brain_loop(self, client) -> tuple[str, str]:
         """LLM attacker brain: scope, hypothesize, propose, learn from grades."""
         from .brain import Brain, build_context, summarize_for_prompt, write_transcript
@@ -450,6 +534,8 @@ class Pursuit:
         surface = read_json(self.run_dir / "surface.json", {}) or {}
         triage = read_json(self.run_dir / "triage.json", {}) or {}
         workdir = str(self.sandbox.root / "work")
+        if opts.get("brain_mode", "episode") == "episode":
+            return self._episode(client, brain, target, surface, triage, workdir)
         history: list[dict] = []
         transcript: list[dict] = []
         iterations = int(opts.get("brain_iterations", 3))

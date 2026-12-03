@@ -52,7 +52,7 @@ wraith_report <run-id>       advisory + CVE JSON + disclosure email
 Headless, with an engine-side planner:
 
 ```bash
-packages/wraith/bin/wraith hunt <repo> --brain llm --report
+packages/wraith/bin/wraith hunt <repo> --brain llm --brain-mode episode --report
 ```
 
 ```bash

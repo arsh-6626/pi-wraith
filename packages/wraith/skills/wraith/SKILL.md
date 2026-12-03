@@ -64,8 +64,13 @@ attack a target, this is the loop:
 7. After the maintainer replies: `wraith_dispose`.
 
 Headless mode (`wraith_hunt` with `brain: "llm"`) runs the same loop with an
-engine-side planner when `WRAITH_MODEL_URL` is set. Use it for batch work; use
-the interactive loop when judgment matters.
+engine-side planner when `WRAITH_MODEL_URL` is set. Two modes:
+
+- `brainMode: "episode"` — the planner sees each real tool result and chooses the
+  next action (call / inject / finish); this is the adaptive attacker.
+- `brainMode: "plan"` — one staged proposal per round; cheaper, less adaptive.
+
+Use the interactive loop when judgment matters.
 
 ## Operating procedure
 
