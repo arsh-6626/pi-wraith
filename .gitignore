@@ -51,3 +51,4 @@ packages/agent/docs/extensions/pi-server-artifact/index.md
 .wraith/
 packages/wraith/engine/runs/
 packages/wraith/engine/sandbox/
+packages/wraith/engine/**/__pycache__/
