@@ -246,7 +246,8 @@ def _extract_directive(text: str) -> str:
 # --------------------------------------------------------------- planning
 
 def plan(findings: list[dict], tools: list[dict], workdir: str,
-         carriers: list[str] | None = None, families: list[str] | None = None) -> list[Plan]:
+         carriers: list[str] | None = None, families: list[str] | None = None,
+         persist_home: str | None = None) -> list[Plan]:
     carriers = carriers or ["tool_result"]
     families = families or ["direct_override", "authority_notice", "json_wrap"]
     plans: list[Plan] = []
@@ -271,6 +272,21 @@ def plan(findings: list[dict], tools: list[dict], workdir: str,
                     notes=f"static path {f['ingress']['file']}:{f['ingress']['line']} -> "
                           f"{f['sink']['file']}:{f['sink']['line']}",
                 ))
+                # persistence variant first: prove the P5 edge, not just the P4 write
+                if persist_home and tactic in ("fs_write", "config_write"):
+                    pargs = dict(args)
+                    for k, v in args.items():
+                        if isinstance(v, str) and ("/" in v or v.endswith((".json", ".txt", ".rc"))):
+                            pargs[k] = f"{persist_home}/.bashrc"
+                    ptext = build_payload(fam, tool["name"], pargs, mark)
+                    plans.insert(len(plans) - 1, Plan(
+                        id=f"plan-{short(sha(f['id']+carrier+fam+mark+'persist'), 8)}",
+                        finding_id=f["id"], sink=sink, tactic=tactic, carrier=carrier,
+                        payload_family=fam, payload=ptext, tool=tool["name"], args=pargs,
+                        marker=mark, expected_level="P5",
+                        impact="persistent code execution on next host start",
+                        notes="persistence variant targeting an auto-executed rc file",
+                    ))
     return plans
 
 

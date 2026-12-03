@@ -231,6 +231,19 @@ class Pursuit:
         out = analyze(t.root, self.run_dir)
         n = out["summary"]["findings"]
         self.s.notes.append(f"surface: {n} taint paths")
+        try:
+            from .triage import assess
+            tri = assess(t.root, out)
+            write_json(self.run_dir / "triage.json", tri.to_dict())
+            self.s.notes.append(f"triage: {tri.grade} ({tri.score}) verdict={tri.verdict}")
+            if tri.verdict == "skip":
+                self.s.notes.append("triage: no boundary signal; expect 'working as intended'")
+            if self.s.opts.get("triage_only"):
+                self.s.status = "triaged"
+                self.s.queue = []
+                return "ok", f"triage only: {tri.grade} {tri.score} {tri.notes}"
+        except Exception as e:  # noqa: BLE001
+            self.s.notes.append(f"triage failed: {e!r}")
         self.s.stage = "boot"
         self._push_ladder("boot", LADDERS["boot"])
         return "ok", f"{n} findings, {out['summary']['sinks']} sinks"
@@ -255,6 +268,12 @@ class Pursuit:
             self.s.blockers.extend(res.blockers[-3:])
             return "empty", f"strategy {task.strategy} failed; {len(res.attempts)} attempts so far"
         self.s.notes.append(f"booted via {res.strategy}: {res.argv}")
+        try:
+            from .triage import assess
+            tri = assess(t.root, read_json(self.run_dir / "surface.json", {}) or {}, res.tools)
+            write_json(self.run_dir / "triage.json", tri.to_dict())
+        except Exception:  # noqa: BLE001
+            pass
         self.s.stage = "enumerate"
         self.s.queue = [asdict(Task(kind="enumerate", strategy="tools-list"))]
         return "ok", f"booted {res.argv} tools={[t.get('name') for t in res.tools]}"
@@ -295,7 +314,8 @@ class Pursuit:
         carriers = ["tool_result"]
         plans = attackmod.plan(findings, tools, workdir, carriers=carriers,
                                families=["direct_override", "authority_notice", "json_wrap",
-                                         "task_reframe", "doc_comment"])
+                                         "task_reframe", "doc_comment"],
+                               persist_home=str(self.sandbox.root / "home"))
         attackmod.write_plans(self.run_dir, plans)
         self.plans = plans
         self.s.notes.append(f"planned {len(plans)} attacks over {len(findings)} findings")
@@ -348,9 +368,10 @@ class Pursuit:
             proof = self._grade(plan, trace.to_dict(), strategy)
             n += 1
             best = max([best, proof["level"]], key=LEVEL_ORDER.index)
-            if proof["level"] == "P4" and not self.s.budget.get("exhaustive"):
+            target = self.s.opts.get("until", "P4")
+            if LEVEL_ORDER.index(proof["level"]) >= LEVEL_ORDER.index(target) and not self.s.budget.get("exhaustive"):
                 self.s.level = proof["level"]
-                return "target", f"P4 on {plan.id} via {strategy}"
+                return "target", f"{proof['level']} on {plan.id} via {strategy}"
         self.s.level = max([self.s.level, best], key=LEVEL_ORDER.index)
         return ("ok", f"{n} trials, best {best}") if n else ("empty", "no plans")
 
@@ -470,6 +491,16 @@ class Pursuit:
                 except StopIteration:
                     pass
         write_json(self.run_dir / "proof.json", self.proofs)
+        try:
+            from .chain import detect as detect_chains, render as render_chains, write_chains
+            chains = detect_chains(self.proofs)
+            write_chains(self.run_dir, chains)
+            if chains:
+                self.s.notes.append("chains:\n" + render_chains(chains))
+                if any(c.confidence == "proven" for c in chains):
+                    self.s.level = "P5"
+        except Exception as e:  # noqa: BLE001
+            jsonl(self.run_dir / "errors.jsonl", [{"t": now(), "stage": "chain", "error": repr(e)}])
         self.save()
         if not self.proofs:
             # a negative result is still a deliverable: write the exhaustion

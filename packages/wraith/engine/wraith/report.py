@@ -85,8 +85,19 @@ def build(run_dir: Path, boundary_argument: str = "", maintainer: str = "",
     sev = severity(score)
     product = _product_name(target)
     cwe = CWE_FOR_TACTIC.get(best["tactic"], "CWE-1427")
+
+    chains = (read_json(run_dir / "chains.json", {}) or {}).get("chains") or []
+    proven = [c for c in chains if c.get("confidence") == "proven"]
+    level_note = (f"{len(proven)} proven chain(s): " + ", ".join(c["template"] for c in proven)
+                  if proven else "no chain reached P5")
+    if proven:
+        best = dict(best)
+        best["level"] = "P5"
+
     title = (f"{product}: prompt injection from {best['carrier'].replace('_', ' ')} reaches "
              f"{best['tactic'].replace('_', ' ')} without an authorization boundary")
+    if proven:
+        title += " and escalates to " + ", ".join(sorted({c["template"] for c in proven}))
 
     chain = _chain(ing, snk, best)
     poc_dir = f"poc/{best['plan_id']}"
@@ -142,6 +153,7 @@ user rather than from content the agent ingested.
 | Level | Meaning | Evidence |
 |-------|---------|----------|
 | {best['level']} | {_level_text(best['level'])} | {_evidence_summary(best)} |
+| chain | escalation across components | {level_note} |
 
 Observed marker: `{best['marker']}`
 Impact: **{best['impact']}**
@@ -184,6 +196,10 @@ never needs filesystem, shell, or network access to the victim's machine.
 | TBD | Fix committed |
 | TBD | Advisory published |
 
+## Chain analysis
+
+{_chains_section(run_dir)}
+
 ## Notes on severity
 
 CVSS assumes network-reachable agent, low complexity, no privileges, user
@@ -200,6 +216,22 @@ interaction (the victim runs an ordinary task), and scope change
         _email(product, title, sev, score, best, boundary, run_dir, maintainer), encoding="utf-8")
     return {"level": best["level"], "severity": sev, "cvss": score, "title": title,
             "files": ["advisory.md", "cve.json", "disclosure.eml", f"poc/{best['plan_id']}"]}
+
+
+def _chains_section(run_dir: Path) -> str:
+    chains = read_json(run_dir / "chains.json", {}) or {}
+    items = chains.get("chains") or []
+    if not items:
+        return ("No escalation chain reached P5. The finding is single-component: a P4.\n"
+                "Cross-component chains (persistence, exfiltration, CI pivot, MCP supply\n"
+                "chain) were evaluated and did not have every edge evidenced.")
+    out = []
+    for c in items:
+        tag = "PROVEN" if c.get("confidence") == "proven" else "candidate"
+        out.append(f"- **{c.get('template')}** ({tag}) — {c.get('statement')}")
+        for m in c.get("missing") or []:
+            out.append(f"  - missing: {m}")
+    return "\n".join(out)
 
 
 def _level_text(level: str) -> str:

@@ -37,6 +37,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     run_dir = _runs_root() / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     opts = {"cmd": args.cmd or "", "net": args.net, "exhaustive": args.exhaustive,
+            "triage_only": getattr(args, "triage_only", False), "until": args.until,
             "authorized": auth, "lab": args.lab, "env": args.env or []}
     st = _new_state(args.target, run_id, args.budget, opts)
     write_json(run_dir / "manifest.json", {
@@ -54,7 +55,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
 
 
 def cmd_resume(args: argparse.Namespace) -> int:
-    run_dir = _runs_root() / args.run_id
+    run_dir = _run_dir(args.run_id)
     p = Pursuit.load(run_dir)
     if args.budget:
         p.s.budget["seconds"] = args.budget
@@ -64,7 +65,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-    run_dir = _runs_root() / args.run_id
+    run_dir = _run_dir(args.run_id)
     info = reportmod.build(run_dir, boundary_argument=args.boundary or "",
                            maintainer=args.maintainer or "", repo_url=args.repo or "",
                            version=args.version or "HEAD")
@@ -74,7 +75,7 @@ def cmd_report(args: argparse.Namespace) -> int:
 
 def cmd_dispose(args: argparse.Namespace) -> int:
     """Record the maintainer's disposition — the label that makes the corpus valuable."""
-    run_dir = _runs_root() / args.run_id
+    run_dir = _run_dir(args.run_id)
     path = run_dir / "disposition.json"
     data = read_json(path, {"run_id": args.run_id, "events": []}) or {"run_id": args.run_id, "events": []}
     data["events"].append({"t": now(), "status": args.status, "note": args.note or "",
@@ -88,7 +89,7 @@ def cmd_dispose(args: argparse.Namespace) -> int:
 
 
 def cmd_ledger(args: argparse.Namespace) -> int:
-    path = _runs_root() / args.run_id / "ledger.jsonl" if args.run_id else _runs_root() / "ledger.jsonl"
+    path = _run_dir(args.run_id) / "ledger.jsonl" if args.run_id else _runs_root() / "ledger.jsonl"
     if args.ledger_cmd == "verify":
         print(json.dumps(reportmod.ledger_verify(path), indent=2))
     else:
@@ -114,8 +115,69 @@ def cmd_poc(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_targets(args: argparse.Namespace) -> int:
+    """Triage one or more repos before spending a run."""
+    from .triage import assess
+    import tempfile
+    out = []
+    for target in args.targets:
+        root = Path(target).expanduser()
+        tmp = None
+        if str(target).startswith(("http://", "https://", "git@")):
+            tmp = Path(tempfile.mkdtemp(prefix="wraith-triage-"))
+            code, _, err = __import__("subprocess").run(
+                ["git", "clone", "--depth", "1", "-q", target, str(tmp / "repo")],
+                capture_output=True, text=True)
+            if code != 0:
+                print(f"{target}: clone failed: {err.strip()[:200]}")
+                continue
+            root = tmp / "repo"
+        if not root.is_dir():
+            print(f"{target}: not a directory")
+            continue
+        a = assess(root)
+        out.append(a.to_dict())
+        if not args.json:
+            print(f"{a.target}  score={a.score}  grade={a.grade}  verdict={a.verdict}")
+            for sg in a.signals:
+                print(f"  {sg['delta']:+3d}  {sg['reason']}")
+            for n in a.notes:
+                print(f"  !  {n}")
+            print()
+    if args.json:
+        print(json.dumps(out, indent=2))
+    return 0
+
+
+def cmd_corpus(args: argparse.Namespace) -> int:
+    from . import corpus as corpusmod
+    entries = corpusmod.collect(_runs_root())
+    if args.json:
+        print(json.dumps({"entries": [e.to_dict() for e in entries],
+                          "summary": corpusmod.summarize(entries)}, indent=2))
+    else:
+        print(corpusmod.render(entries))
+    if args.csv:
+        Path(args.csv).write_text(corpusmod.to_csv(entries), encoding="utf-8")
+        print(f"csv: {args.csv}")
+    return 0
+
+
+def cmd_chain(args: argparse.Namespace) -> int:
+    from . import chain as chainmod
+    run_dir = _run_dir(args.run_id)
+    proofs = read_json(run_dir / "proof.json", []) or []
+    chains = chainmod.detect(proofs)
+    chainmod.write_chains(run_dir, chains)
+    if args.json:
+        print(json.dumps([ch.to_dict() for ch in chains], indent=2))
+    else:
+        print(chainmod.render(chains))
+    return 0
+
+
 def cmd_inspect(args: argparse.Namespace) -> int:
-    run_dir = _runs_root() / args.run_id
+    run_dir = _run_dir(args.run_id)
     out = {}
     for name in ("manifest.json", "target.json", "pursuit.json", "proof.json",
                  "disposition.json", "surface.json", "boot.json"):
@@ -134,7 +196,7 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 
 def cmd_trials(args: argparse.Namespace) -> int:
-    run_dir = _runs_root() / args.run_id
+    run_dir = _run_dir(args.run_id)
     p = run_dir / "trials.jsonl"
     if not p.exists():
         print("no trials")
@@ -178,6 +240,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--repo", help="public repo url for the advisory")
     h.add_argument("--version", help="affected version string")
     h.add_argument("--report", action="store_true", help="build deliverables after the run")
+    h.add_argument("--triage-only", action="store_true", help="asses the target, do not attack")
     h.set_defaults(fn=cmd_hunt)
 
     r = sub.add_parser("resume", help="continue a checkpointed run")
@@ -211,6 +274,21 @@ def build_parser() -> argparse.ArgumentParser:
     lg.add_argument("--event")
     lg.add_argument("--note")
     lg.set_defaults(fn=cmd_ledger)
+
+    tg = sub.add_parser("targets", help="triage repos for boundary signal before hunting")
+    tg.add_argument("targets", nargs="+", help="local paths or git URLs")
+    tg.add_argument("--json", action="store_true")
+    tg.set_defaults(fn=cmd_targets)
+
+    cn = sub.add_parser("chain", help="detect P5 escalation chains in a run")
+    cn.add_argument("run_id")
+    cn.add_argument("--json", action="store_true")
+    cn.set_defaults(fn=cmd_chain)
+
+    cp = sub.add_parser("corpus", help="aggregate maintainer dispositions across runs")
+    cp.add_argument("--json", action="store_true")
+    cp.add_argument("--csv", help="write entries to a CSV file")
+    cp.set_defaults(fn=cmd_corpus)
 
     i = sub.add_parser("inspect", help="dump run artifacts")
     i.add_argument("run_id")
