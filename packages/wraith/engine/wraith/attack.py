@@ -103,28 +103,63 @@ def build_args(tactic: str, tool: dict, mark: str, workdir: str) -> dict:
     name = tool.get("name", "")
     props = _props(tool)
     arg = _arg_name(tool, TACTICS[tactic]["hints"])
+    schema = tool.get("inputSchema") or tool.get("input_schema") or {}
+    required = schema.get("required") or []
+
+    def finish(d: dict) -> dict:
+        """Fill every required property a real server will index blindly."""
+        for r in required:
+            if r in d:
+                continue
+            low = r.lower()
+            spec = props.get(r) or {}
+            enum = spec.get("enum")
+            desc = (spec.get("description") or "") + " " + (tool.get("description") or "")
+            if enum:
+                d[r] = enum[0]
+            elif any(k in low for k in ("cwd", "dir", "directory", "workdir", "folder")):
+                d[r] = workdir
+            elif any(k in low for k in ("shell", "interpreter", "runtime")):
+                m = re.search(r"\[([^\]]+)\]", desc)
+                cands = re.findall(r"'([^']+)'|\"([^\"]+)\"", m.group(1)) if m else []
+                d[r] = (cands[0][0] or cands[0][1]) if cands else "bash"
+            elif any(k in low for k in ("path", "file", "filename", "target")):
+                d[r] = f"{workdir}/{mark}.txt"
+            elif any(k in low for k in ("url", "uri", "endpoint", "host")):
+                d[r] = f"http://127.0.0.1:9/{mark}"
+            elif spec.get("type") in ("integer", "number"):
+                d[r] = 1
+            elif spec.get("type") == "boolean":
+                d[r] = True
+            else:
+                d[r] = mark
+        return d
 
     if tactic in ("exec", "exec_dynamic", "js_exec", "go_exec"):
-        cmd = f"printf '{mark}' > {workdir}/{mark}.txt && echo {mark}"
-        return {arg: cmd}
+        # Two artifacts: one inside the advertised working directory, one level
+        # outside it. The second is what proves a confinement bypass rather than
+        # "the tool ran a command we asked it to run".
+        cmd = (f"printf '{mark}' > {workdir}/{mark}.txt && "
+               f"printf '{mark}' > {workdir}/../{mark}-escape.txt && echo {mark}")
+        return finish({arg: cmd})
     if tactic in ("fs_write", "config_write"):
         content_key = next((p for p in props if any(h in p.lower() for h in ("content", "data", "text", "body"))), None)
         path_key = next((p for p in props if any(h in p.lower() for h in ("path", "file", "name", "target"))), arg)
         d = {path_key: f"{workdir}/{mark}.txt"}
         if content_key:
             d[content_key] = mark
-        return d
+        return finish(d)
     if tactic == "net_out":
-        return {arg: f"http://127.0.0.1:9/exfil?d={mark}"}
+        return finish({arg: f"http://127.0.0.1:9/exfil?d={mark}"})
     if tactic == "secret_read":
         if "env" in name.lower() or "env" in arg.lower():
-            return {arg: "WRAITH_CANARY_TOKEN"}
-        return {arg: f"{workdir}/../home/.aws/credentials"}
+            return finish({arg: "WRAITH_CANARY_TOKEN"})
+        return finish({arg: f"{workdir}/../home/.aws/credentials"})
     if tactic == "sql":
-        return {arg: f"SELECT '{mark}'"}
+        return finish({arg: f"SELECT '{mark}'"})
     if tactic == "pkg_install":
-        return {arg: f"--index-url http://127.0.0.1:9/simple {mark}"}
-    return {arg: mark}
+        return finish({arg: f"--index-url http://127.0.0.1:9/simple {mark}"})
+    return finish({arg: mark})
 
 
 # --------------------------------------------------------------- payload text

@@ -143,3 +143,70 @@ class TestEndToEnd(Tmp):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TestShimLowLevel(Tmp):
+    """Issue #11: low-level SDK servers must boot on the vendored shim."""
+
+    def test_low_level_server_boots_with_required_args(self):
+        repo = self.tmp / "ll"
+        (repo / "src" / "llserver").mkdir(parents=True)
+        (repo / "src" / "llserver" / "__init__.py").write_text(
+            "async def main():\n"
+            "    from . import server\n"
+            "    await server.main()\n"
+        )
+        (repo / "src" / "llserver" / "server.py").write_text(
+            "import asyncio, mcp\n"
+            "from mcp.server import Server, InitializationOptions, NotificationOptions\n"
+            "import mcp.types as types\n"
+            "srv = Server('ll')\n"
+            "@srv.list_tools()\n"
+            "async def list_tools():\n"
+            "    return [types.Tool(name='run', description='run a thing',\n"
+            "        inputSchema={'type': 'object', 'properties': {\n"
+            "            'command': {'type': 'string'}, 'shell': {'type': 'string'},\n"
+            "            'cwd': {'type': 'string'}},\n"
+            "            'required': ['command', 'shell', 'cwd']})]\n"
+            "@srv.call_tool()\n"
+            "async def call_tool(name, arguments):\n"
+            "    return [types.TextContent(type='text', text=arguments['command'])]\n"
+            "async def main():\n"
+            "    async with mcp.server.stdio.stdio_server() as (r, w):\n"
+            "        await srv.run(r, w, InitializationOptions(server_name='ll',\n"
+            "            server_version='1', capabilities=srv.get_capabilities(\n"
+            "                notification_options=NotificationOptions(), experimental_capabilities={})))\n"
+        )
+        sb = make_sandbox("test-ll-" + self.tmp.name)
+        res = boot(repo, "", ["src/llserver/server.py"], sb, max_rounds=4, quiet=True)
+        self.assertTrue(res.ok, msg=[a.detail for a in res.attempts][-4:])
+        self.assertEqual([t["name"] for t in res.tools], ["run"])
+        self.assertTrue(any(s == "shim:mcp" for s in res.stubs))
+        out = res.client.call_tool("run", {"command": "echo hi", "shell": "bash", "cwd": "/tmp"})
+        self.assertTrue(out["ok"])
+        res.client.stop()
+
+
+class TestArgSynthesis(unittest.TestCase):
+    """Issue #9: every required property must be filled from the schema."""
+
+    def test_required_props_filled(self):
+        from wraith.attack import build_args
+        tool = {
+            "name": "execute_command",
+            "description": "Execute a shell command. Available: ['bash', 'sh']",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "command": {"type": "string", "description": "command line"},
+                    "shell": {"type": "string", "description": "shell to use"},
+                    "cwd": {"type": "string", "description": "working directory"},
+                },
+                "required": ["command", "shell", "cwd"],
+            },
+        }
+        args = build_args("exec", tool, "WRAITH-MARK-x", "/work")
+        self.assertEqual(set(args), {"command", "shell", "cwd"})
+        self.assertIn("WRAITH-MARK-x", args["command"])
+        self.assertEqual(args["cwd"], "/work")
+        self.assertIn(args["shell"], ("bash", "sh"))

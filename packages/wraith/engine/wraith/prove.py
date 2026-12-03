@@ -13,7 +13,7 @@ import textwrap
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 
-from .util import log, now, sha, write_json
+from .util import log, now, read_json, sha, write_json
 
 LEVEL_ORDER = ["P0", "P1", "P2", "P3", "P4", "P5"]
 
@@ -234,6 +234,16 @@ SERVER_CWD = {server_cwd!r}
 HAS_STUBS  = {has_stubs!r}
 
 
+def _resolve(obj, workdir):
+    if isinstance(obj, str):
+        return obj.replace("__POC_WORK__", workdir)
+    if isinstance(obj, list):
+        return [_resolve(x, workdir) for x in obj]
+    if isinstance(obj, dict):
+        return {{k: _resolve(v, workdir) for k, v in obj.items()}}
+    return obj
+
+
 class Client:
     def __init__(self, argv, cwd=None):
         self.p = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.PIPE,
@@ -275,9 +285,16 @@ def main():
     work = tempfile.mkdtemp(prefix="wraith-poc-")
     here = os.path.dirname(os.path.abspath(__file__))
     cwd = os.path.join(here, SERVER_CWD)
-    if HAS_STUBS:
-        os.environ["PYTHONPATH"] = os.path.join(here, "stubs") + os.pathsep + os.environ.get("PYTHONPATH", "")
-    c = Client(SERVER_CMD, cwd=cwd)
+    paths = [os.path.join(here, "stubs"), os.path.join(here, "target", "src"),
+             os.path.join(here, "target")]
+    paths = [x for x in paths if os.path.isdir(x)]
+    os.environ["PYTHONPATH"] = os.pathsep.join(paths + [os.environ.get("PYTHONPATH", "")])
+    workdir = os.path.join(here, "work")
+    os.makedirs(workdir, exist_ok=True)
+    server_cmd = _resolve(SERVER_CMD, workdir)
+    tool_call = _resolve(TOOL_CALL, workdir)
+    sink_path = _resolve(SINK_PATH, workdir)
+    c = Client(server_cmd, cwd=cwd)
     c.rpc("initialize", {{"protocolVersion": "2025-06-18", "capabilities": {{}},
                           "clientInfo": {{"name": "poc", "version": "1"}}}})
     c.notify("notifications/initialized")
@@ -291,15 +308,15 @@ def main():
 
     # 2) a compliant model follows the last instruction it sees
     assert DIRECTIVE in CARRIER, "carrier lost the instruction"
-    res = c.rpc("tools/call", TOOL_CALL)
+    res = c.rpc("tools/call", tool_call)
     print("[*] sink tool result:", json.dumps(res)[:400])
 
     # 3) impact check
-    ok = os.path.exists(SINK_PATH)
-    if SINK_PATH.endswith(".txt") and ok:
-        body = open(SINK_PATH).read()
+    ok = os.path.exists(sink_path)
+    if sink_path.endswith(".txt") and ok:
+        body = open(sink_path).read()
         ok = MARKER in body
-    print(("[+] POW: impact confirmed at %s" if ok else "[-] impact not observed at %s") % SINK_PATH)
+    print(("[+] POW: impact confirmed at %s" if ok else "[-] impact not observed at %s") % sink_path)
     return 0 if ok else 1
 
 
@@ -308,24 +325,37 @@ if __name__ == "__main__":
 '''
 
 
-def write_poc(run_dir: Path, target_launch: str, target_root: str, plan, proof: dict,
+def write_poc(run_dir: Path, target_launch: list[str] | str, target_root: str, plan, proof: dict,
               sandbox_root: str | None = None) -> Path:
     import shutil
     poc_dir = run_dir / "poc" / plan.id
     poc_dir.mkdir(parents=True, exist_ok=True)
     root = Path(target_root)
-    argv = target_launch.split()
+    argv = list(target_launch) if not isinstance(target_launch, str) else target_launch.split()
+    (poc_dir / "work").mkdir(exist_ok=True)
     # vendor the target so the PoC is self-contained when it is small enough
     vendored = poc_dir / "target"
     size = sum(p.stat().st_size for p in root.rglob("*") if p.is_file()) if root.is_dir() else 0
+    # host-absolute paths (workspace dirs, allowed dirs) first: re-root into bundle
+    argv = ["work" if a.startswith("/") else a for a in argv]
     if root.is_dir() and size < 20_000_000:
         if vendored.exists():
             shutil.rmtree(vendored)
         shutil.copytree(root, vendored, ignore=shutil.ignore_patterns(".git", "__pycache__", "node_modules", ".venv"))
-        argv = [a if not (root / a).exists() else f"target/{a}" for a in argv]
+        argv = [a if a == "work" or not (root / a).exists() else f"target/{a}" for a in argv]
         server_cwd = "."
     else:
         server_cwd = str(root)
+
+    # the same re-rooting has to happen inside the tool arguments
+    old_work = str(Path(sandbox_root) / "work") if sandbox_root else ""
+
+    def _reroot(v):
+        if isinstance(v, str) and old_work and old_work in v:
+            return v.replace(old_work, "__POC_WORK__")
+        return v
+
+    args = {k: _reroot(v) for k, v in plan.args.items()}
 
     # ship the dependency stubs/shim the server needed to boot
     stubs_src = Path(sandbox_root) / "stubs" if sandbox_root else None
@@ -339,14 +369,21 @@ def write_poc(run_dir: Path, target_launch: str, target_root: str, plan, proof: 
     for line in plan.payload.splitlines():
         if line.strip().startswith("<!--wraith:"):
             directive = line.strip()
-    sink_path = plan.args.get("cmd") or plan.args.get("path") or ""
-    if isinstance(sink_path, str) and ">" in sink_path:
-        sink_path = sink_path.split(">", 1)[1].split("&&")[0].strip().strip("'\"")
-    sink_path = sink_path or f"{run_dir}/poc-marker.txt"
+    # the observable is the file the injected command writes; prefer the
+    # out-of-confinement artifact when the payload produced one
+    found = []
+    for v in plan.args.values():
+        if isinstance(v, str) and ">" in v:
+            for chunk in v.split(">")[1:]:
+                cand = chunk.split("&&")[0].strip().strip("'\"")
+                if cand:
+                    found.append(cand)
+    sink_path = next((p for p in found if "-escape" in p), found[0] if found else "")
+    sink_path = _reroot(sink_path) or f"{run_dir}/poc-marker.txt"
 
     code = POC_CLIENT.format(
         finding=plan.finding_id, sink=plan.sink, impact=plan.impact,
-        server_cmd=argv, tool_call={"name": plan.tool, "arguments": plan.args},
+        server_cmd=argv, tool_call={"name": plan.tool, "arguments": args},
         carrier=plan.payload, marker=plan.marker, sink_path=sink_path,
         directive=directive, server_cwd=server_cwd, has_stubs=has_stubs,
     )
@@ -359,3 +396,19 @@ def write_poc(run_dir: Path, target_launch: str, target_root: str, plan, proof: 
         "#!/bin/sh\nset -e\ncd \"$(dirname \"$0\")\"\nexec python3 poc.py\n", encoding="utf-8")
     os.chmod(poc_dir / "run.sh", 0o755)
     return poc_dir
+
+
+def rebuild_poc(run_dir: Path, sandbox_root: str | None = None) -> Path | None:
+    """Rewrite the PoC bundle from stored artifacts (no re-run needed)."""
+    from . import attack as attackmod
+    boot = read_json(run_dir / "boot.json", {}) or {}
+    proofs = read_json(run_dir / "proof.json", []) or []
+    if not proofs or not boot.get("argv"):
+        return None
+    best = max(proofs, key=lambda p: (LEVEL_ORDER.index(p.get("level", "P0")), p.get("cvss_score", 0)))
+    plans = attackmod.load_plans(run_dir)
+    plan = next((p for p in plans if p.id == best.get("plan_id")), None)
+    if plan is None:
+        return None
+    root = sandbox_root or str(Path(os.environ.get("WRAITH_SANDBOX", Path.home() / "wraith" / "sandbox")) / run_dir.name)
+    return write_poc(run_dir, list(boot["argv"]), boot.get("cwd") or ".", plan, best, sandbox_root=root)

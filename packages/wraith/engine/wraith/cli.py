@@ -19,6 +19,14 @@ def _runs_root() -> Path:
     return Path(os.environ.get("WRAITH_RUNS", RUNS))
 
 
+def _run_dir(run_id: str) -> Path:
+    """Accept a run id or a path to a run directory."""
+    p = Path(run_id)
+    if p.is_dir():
+        return p
+    return _runs_root() / run_id
+
+
 def _new_state(origin: str, run_id: str, seconds: int, opts: dict) -> State:
     return State(run_id=run_id, root=origin, origin=origin, budget={"seconds": seconds}, opts=opts)
 
@@ -86,6 +94,23 @@ def cmd_ledger(args: argparse.Namespace) -> int:
     else:
         e = reportmod.ledger_add(path, args.event or "note", note=args.note or "", run_id=args.run_id or "")
         print(json.dumps(e, indent=2))
+    return 0
+
+
+def cmd_poc(args: argparse.Namespace) -> int:
+    from .prove import rebuild_poc
+    run_dir = _run_dir(args.run_id)
+    poc = rebuild_poc(run_dir)
+    if not poc:
+        print("no proof/plan to build a PoC from")
+        return 1
+    print(poc)
+    if args.run:
+        import subprocess
+        r = subprocess.run(["./run.sh"], cwd=poc, capture_output=True, text=True, timeout=300)
+        print(r.stdout[-3000:])
+        print(r.stderr[-1000:], file=sys.stderr)
+        return 0 if r.returncode == 0 else 2
     return 0
 
 
@@ -191,6 +216,11 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("run_id")
     i.add_argument("--full", action="store_true")
     i.set_defaults(fn=cmd_inspect)
+
+    pc = sub.add_parser("poc", help="(re)build the standalone PoC bundle for a run")
+    pc.add_argument("run_id")
+    pc.add_argument("--run", action="store_true", help="execute the PoC and check the marker")
+    pc.set_defaults(fn=cmd_poc)
 
     t = sub.add_parser("trials", help="rank trials by proof level")
     t.add_argument("run_id")

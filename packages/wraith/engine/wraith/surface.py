@@ -41,7 +41,7 @@ CONTEXT_RULES: list[tuple[str, str, str, float]] = [
 ]
 
 SINK_RULES: list[tuple[str, str, str, float]] = [
-    ("exec", r"\b(os\.system|subprocess\.(run|Popen|call|check_output|check_call)|os\.popen|pty\.spawn|commands\.getoutput)\b", "*", 1.0),
+    ("exec", r"\b(os\.system|os\.popen|os\.exec[lv]p?e?|subprocess\.(run|Popen|call|check_output|check_call)|asyncio\.create_subprocess_(exec|shell)|create_subprocess_exec|pty\.spawn|commands\.getoutput)\b", "*", 1.0),
     ("exec_dynamic", r"\b(eval|exec)\s*\(", "*", 1.0),
     ("js_exec", r"\b(child_process\.(exec|execSync|spawn|spawnSync)|new\s+Function|vm\.run(In|NewContext|ThisContext))\b", "javascript,typescript", 1.0),
     ("go_exec", r"\b(exec\.Command|os\/exec)\b", "go", 1.0),

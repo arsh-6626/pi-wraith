@@ -161,6 +161,18 @@ class Dispatcher:
 
 
 def _maybe_await(value):
-    if inspect.iscoroutine(value):
-        return asyncio.run(value)
+    """Resolve a possibly-awaitable value from sync code, even inside a loop.
+
+    Low-level MCP servers call `asyncio.run(main())`; inside that loop our
+    synchronous transport must still be able to drive async handlers, so when a
+    loop is already running we execute the coroutine on a dedicated thread.
+    """
+    if inspect.isawaitable(value):
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(value)
+        import concurrent.futures
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, value).result(timeout=120)
     return value

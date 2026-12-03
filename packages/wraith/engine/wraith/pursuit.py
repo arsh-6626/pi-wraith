@@ -465,7 +465,7 @@ class Pursuit:
             if self.boot_res and self.boot_res.client:
                 try:
                     plan = next(p for p in self.plans if p.id == best["plan_id"])
-                    write_poc(self.run_dir, " ".join(self.boot_res.argv), self.s.root, plan, best,
+                    write_poc(self.run_dir, self.boot_res.argv, self.s.root, plan, best,
                               sandbox_root=str(self.sandbox.root))
                 except StopIteration:
                     pass

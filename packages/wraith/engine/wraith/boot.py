@@ -83,10 +83,12 @@ def _module_name(root: Path, f: Path) -> str | None:
     return ".".join(rel_parts)
 
 
-def candidates(root: Path, declared: str = "", entries: list[str] | None = None) -> list[tuple[str, list[str], str]]:
+def candidates(root: Path, declared: str = "", entries: list[str] | None = None,
+               extra_args: list[str] | None = None) -> list[tuple[str, list[str], str]]:
     """(strategy, argv, cwd) — ordered, deduped."""
     out: list[tuple[str, list[str], str]] = []
     seen: set[tuple] = set()
+    extra_args = extra_args or ["."]
 
     def add(strategy: str, argv: list[str], cwd: Path = root) -> None:
         k = (tuple(argv), str(cwd))
@@ -97,6 +99,25 @@ def candidates(root: Path, declared: str = "", entries: list[str] | None = None)
 
     if declared:
         add("declared", declared.split(), root)
+
+    # packages exposing a console-style `main` (src-layout or flat)
+    for parent in (root, root / "src"):
+        if not parent.is_dir():
+            continue
+        for pkg in sorted(parent.iterdir()):
+            init = pkg / "__init__.py"
+            if not pkg.is_dir() or not init.exists():
+                continue
+            try:
+                src = init.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            if re.search(r"^def main\s*\(", src, re.M):
+                add("pkg-main", ["python3", "-c", f"from {pkg.name} import main; main()", *extra_args], root)
+            elif re.search(r"^async def main\s*\(", src, re.M):
+                add("pkg-main-async",
+                    ["python3", "-c", f"import asyncio; from {pkg.name} import main; asyncio.run(main())", *extra_args],
+                    root)
 
     for e in (entries or [])[:12]:
         p = root / e
@@ -232,14 +253,20 @@ def boot(root: Path, declared: str, entries: list[str], sandbox: Sandbox,
     res = BootResult()
     stubs_dir = sandbox.root / "stubs"
     stubs_dir.mkdir(parents=True, exist_ok=True)
-    cands = candidates(root, declared, entries)
+    # src-layout repos are the norm; make them importable without an install
+    extra_paths = [stubs_dir]
+    for cand in ("src", "lib", "."):
+        p = root / cand
+        if p.is_dir():
+            extra_paths.append(p)
+    cands = candidates(root, declared, entries, [str(sandbox.root / "work")])
     if not cands:
         cands = [("fallback-scan", ["python3", "-c", "import sys; print('no entrypoint')"], str(root))]
 
     for rnd in range(max_rounds):
         missing: set[str] = set()
         for strategy, argv, cwd in cands:
-            env_extra = {"PYTHONPATH": os.pathsep.join([str(stubs_dir), os.environ.get("PYTHONPATH", "")])}
+            env_extra = {"PYTHONPATH": os.pathsep.join([str(p) for p in extra_paths] + [os.environ.get("PYTHONPATH", "")])}
             sandbox.env_extra.update(env_extra)
             ok, client, detail, dur = _try_start(argv, Path(cwd), sandbox)
             att = Attempt(strategy=strategy, argv=argv, cwd=cwd, ok=ok,

@@ -2,9 +2,33 @@
 from __future__ import annotations
 
 import inspect
+from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from .._dispatch import Dispatcher, _maybe_await, content_of
+
+
+@dataclass
+class InitializationOptions:
+    server_name: str = "shim"
+    server_version: str = "0.0.0"
+    capabilities: dict = field(default_factory=dict)
+    instructions: str | None = None
+
+
+@dataclass
+class NotificationOptions:
+    prompts_changed: bool = False
+    resources_changed: bool = False
+    tools_changed: bool = False
+
+
+@dataclass
+class ServerCapabilities:
+    tools: dict | None = None
+    resources: dict | None = None
+    prompts: dict | None = None
+    experimental: dict | None = None
 
 
 class _DecoratorRegistry:
@@ -16,6 +40,9 @@ class _DecoratorRegistry:
         def register(fn: Callable):
             self.server._handlers[self.kind] = fn
             return fn
+        # supports both @server.list_tools and @server.list_tools()
+        if len(args) == 1 and callable(args[0]) and not kwargs:
+            return register(args[0])
         return register
 
 
@@ -43,7 +70,16 @@ class Server:
         return _DecoratorRegistry(self, "list_prompts")
 
     def create_initialization_options(self, **kwargs: Any):
-        return {}
+        return InitializationOptions(**kwargs) if kwargs else self.get_capabilities()
+
+    def get_capabilities(self, notification_options: Any = None,
+                         experimental_capabilities: dict | None = None, **kwargs: Any) -> dict:
+        return {
+            "tools": {"listChanged": False},
+            "resources": {"listChanged": False, "subscribe": False},
+            "prompts": {"listChanged": False},
+            "experimental": experimental_capabilities or {},
+        }
 
     def run(self, read_stream=None, write_stream=None, initialization_options=None, **kwargs: Any) -> None:
         d = Dispatcher(self.name, self.version)
@@ -77,3 +113,7 @@ class _FunctionTool:
         if isinstance(result, dict) and "content" in result:
             return result
         return {"content": content_of(result), "isError": False}
+
+
+# imported last so `mcp.server.stdio` attribute access works like the real SDK
+from . import stdio  # noqa: E402,F401
