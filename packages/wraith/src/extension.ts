@@ -292,6 +292,25 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.registerTool({
+		name: "wraith_replay",
+		label: "WRAITH replay",
+		description:
+			"Re-run a recorded episode (call/inject/finish action list) as a deterministic regression. Use it after a live model run to confirm the exploit still grades the same, and after changing the harness to catch grading regressions.",
+		promptSnippet: "Replay a recorded attack episode",
+		parameters: Type.Object({
+			runId: Type.String({ description: "Run id whose episode.actions.json should be replayed" }),
+		}),
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+			const res = await runEngine(pi, ["replay", params.runId], { cwd: ctx.cwd, signal });
+			return {
+				content: [{ type: "text", text: res.stdout || res.stderr }],
+				details: { exitCode: res.code },
+				isError: res.code !== 0,
+			};
+		},
+	});
+
+	pi.registerTool({
 		name: "wraith_status",
 		label: "WRAITH status",
 		description: "Show the current or latest WRAITH run: proof level, blockers, and artifact paths.",

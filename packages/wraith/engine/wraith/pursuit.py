@@ -512,6 +512,11 @@ class Pursuit:
         p = self.run_dir / "episode.jsonl"
         p.write_text("\n".join(json.dumps(x, ensure_ascii=False, default=str) for x in logs) + "\n",
                      encoding="utf-8")
+        # the action list alone is replayable: a live episode becomes a fixture
+        actions = [{k: v for k, v in e.items() if k in
+                    ("action", "tool", "args", "payload", "carrier_from", "why")}
+                   for e in logs if e.get("action") in ("call", "inject", "finish")]
+        write_json(self.run_dir / "episode.actions.json", actions)
         if not proofs:
             return "empty", f"episode: {len(logs)} actions, no injection"
         best = max(proofs, key=lambda x: LEVEL_ORDER.index(x["level"]))

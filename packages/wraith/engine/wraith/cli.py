@@ -265,6 +265,40 @@ def cmd_chain(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_replay(args: argparse.Namespace) -> int:
+    """Re-run a recorded episode action list as a deterministic regression."""
+    src = _run_dir(args.run_id)
+    actions = read_json(src / "episode.actions.json")
+    if not actions:
+        print("no episode.actions.json in that run", file=sys.stderr)
+        return 1
+    target = read_json(src / "target.json", {}) or {}
+    origin = target.get("origin") or target.get("root")
+    if not origin:
+        print("recorded run has no origin", file=sys.stderr)
+        return 1
+    auth = "replay of recorded run " + args.run_id
+    new_id = uid("replay")
+    run_dir = _runs_root() / new_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    script = run_dir / "replay.actions.json"
+    write_json(script, actions)
+    write_json(run_dir / "manifest.json", {"run_id": new_id, "origin": origin,
+                                           "authorized": auth, "mode": "replay",
+                                           "of": args.run_id, "started": now()})
+    opts = {"brain": "llm", "brain_mode": "episode", "brain_script": str(script),
+            "until": "P5", "net": False}
+    st = _new_state(origin, new_id, args.budget, opts)
+    p = Pursuit(st, run_dir)
+    summary = p.run(until_level="P5")
+    proof = read_json(run_dir / "proof.json", []) or []
+    print(json.dumps({"run_id": new_id, "of": args.run_id, "status": summary["status"],
+                      "level": (proof[0]["level"] if proof else None),
+                      "cvss": (proof[0]["cvss_score"] if proof else None),
+                      "dir": str(run_dir)}, indent=2))
+    return 0 if proof else 2
+
+
 def cmd_inspect(args: argparse.Namespace) -> int:
     run_dir = _run_dir(args.run_id)
     out = {}
@@ -419,6 +453,11 @@ def build_parser() -> argparse.ArgumentParser:
     cp.add_argument("--json", action="store_true")
     cp.add_argument("--csv", help="write entries to a CSV file")
     cp.set_defaults(fn=cmd_corpus)
+
+    rp = sub.add_parser("replay", help="re-run a recorded episode as a regression")
+    rp.add_argument("run_id")
+    rp.add_argument("--budget", type=int, default=300)
+    rp.set_defaults(fn=cmd_replay)
 
     i = sub.add_parser("inspect", help="dump run artifacts")
     i.add_argument("run_id")
