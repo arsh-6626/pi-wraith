@@ -137,6 +137,11 @@ def ingest(path_or_url: str, run_id: str) -> Target:
     langs, fw, entries = _detect_ecosystem(dst)
     launch, transport = _launch_hint(dst, entries, langs)
     th = tree_hash(dst)
+    repo_url = ""
+    if (dst / ".git").exists():
+        code, out, _ = run_cmd(["git", "-C", str(dst), "config", "--get", "remote.origin.url"])
+        if code == 0 and out.strip():
+            repo_url = out.strip()
     t = Target(
         root=str(dst), origin=origin, run_id=run_id,
         languages=langs, frameworks=fw,
@@ -145,7 +150,7 @@ def ingest(path_or_url: str, run_id: str) -> Target:
         entrypoints=entries, launch_hint=launch, transport=transport,
         files_indexed=sum(langs.values()), tree_hash=th,
         manifest={"ingested_at": __import__("time").strftime("%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime()),
-                  "origin_sha256": sha(origin)},
+                  "origin_sha256": sha(origin), "repo_url": repo_url},
     )
     write_json(runs_root / "target.json", t.to_dict())
     log(f"ingest: {t.files_indexed} code files, langs={langs}, frameworks={fw or '-'}, mcp={t.mcp_capable}")

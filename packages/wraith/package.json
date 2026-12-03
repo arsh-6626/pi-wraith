@@ -4,13 +4,21 @@
 	"private": true,
 	"type": "module",
 	"description": "WRAITH: white-box agentic prompt-injection / trust-boundary harness, as a Pi package",
-	"keywords": ["pi-package", "security", "prompt-injection", "mcp"],
+	"keywords": [
+		"pi-package",
+		"security",
+		"prompt-injection",
+		"mcp"
+	],
 	"pi": {
-		"extensions": ["./src/extension.ts"],
-		"skills": ["./skills"],
-		"prompts": ["./prompts/*.md"]
-	},
-	"peerDependencies": {
-		"@earendil-works/pi-coding-agent": "*"
+		"extensions": [
+			"./src/extension.ts"
+		],
+		"skills": [
+			"./skills"
+		],
+		"prompts": [
+			"./prompts/*.md"
+		]
 	}
 }

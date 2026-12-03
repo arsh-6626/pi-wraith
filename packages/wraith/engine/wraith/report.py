@@ -52,7 +52,8 @@ def _target_meta(run_dir: Path) -> dict:
 
 def _product_name(target: dict) -> str:
     import re as _re
-    origin = (target.get("origin") or "").rstrip("/")
+    manifest = target.get("manifest") or {}
+    origin = (manifest.get("repo_url") or target.get("origin") or "").rstrip("/")
     name = _re.sub(r"/+$|\.git$", "", origin.split("/")[-1])
     if not name or name == "target":
         name = Path(target.get("root", "target")).parent.name
