@@ -377,6 +377,37 @@ class Brain:
         raise BrainError(f"unknown action: {action!r}")
 
 
+class ScriptedBrain(Brain):
+    """Replay a recorded action list. Deterministic, no model required."""
+
+    def __init__(self, path: str | Path):
+        super().__init__(base_url="scripted://replay")
+        self.actions = json.loads(Path(path).read_text(encoding="utf-8"))
+        if isinstance(self.actions, dict):
+            self.actions = self.actions.get("actions") or []
+        self.cursor = 0
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    def next_action(self, context: dict, log: list[dict], root: Path) -> dict:
+        if self.cursor >= len(self.actions):
+            return {"action": "finish", "why": "script exhausted"}
+        self.cursor += 1
+        return dict(self.actions[self.cursor - 1])
+
+    def propose(self, context: dict, root: Path) -> BrainOutput:
+        plans = []
+        for a in self.actions:
+            if a.get("action") == "inject":
+                plans.append(BrainPlan(tactic="scripted", tool=a.get("tool", ""),
+                                       args=a.get("args") or {}, payload=a.get("payload", ""),
+                                       carrier_from=a.get("carrier_from"),
+                                       rationale=a.get("why", "")))
+        return BrainOutput(reasoning="scripted replay", plans=plans, raw="scripted")
+
+
 # ---------------------------------------------------------------- context
 
 def build_context(target: dict, surface: dict, tools: list[dict], history: list[dict],

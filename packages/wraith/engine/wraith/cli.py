@@ -37,7 +37,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     run_dir = _runs_root() / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     model_url = args.model_url or os.environ.get("WRAITH_MODEL_URL", "")
-    brain = args.brain or ("llm" if model_url else "off")
+    brain = args.brain or ("llm" if (model_url or getattr(args, "brain_script", "")) else "off")
     opts = {"cmd": args.cmd or "", "net": args.net, "exhaustive": args.exhaustive,
             "triage_only": getattr(args, "triage_only", False), "until": args.until,
             "mcp_url": getattr(args, "mcp_url", "") or "",
@@ -45,6 +45,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "brain_iterations": args.brain_iterations,
             "brain_mode": getattr(args, "brain_mode", "episode"),
             "brain_rounds": getattr(args, "brain_rounds", 6),
+            "brain_script": getattr(args, "brain_script", "") or "",
             "brain_plans": args.brain_plans,
             "model_url": model_url,
             "model": args.model or os.environ.get("WRAITH_MODEL", ""),
@@ -336,6 +337,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--brain-mode", choices=["episode", "plan"], default="episode",
                    help="episode: step-by-step with observations; plan: one JSON proposal per round")
     h.add_argument("--brain-rounds", type=int, default=6)
+    h.add_argument("--brain-script", help="replay a recorded action list instead of calling a model")
     h.add_argument("--model-url", help="OpenAI-compatible base URL for the brain")
     h.add_argument("--model", help="model id for the brain")
     h.add_argument("--model-key", help="api key for the brain")

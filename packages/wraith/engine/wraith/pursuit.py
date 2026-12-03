@@ -24,7 +24,7 @@ from .agent import HostAgent
 from .boot import BootResult, boot
 from .mcp import McpClient
 from .oracle import CompliantOracle, ReflectingOracle, make_model
-from .prove import LEVEL_ORDER, grade_trace_dicts, purge_marker, write_poc
+from .prove import LEVEL_ORDER, classify_tactic, grade_trace_dicts, purge_marker, write_poc
 from .sandbox import Sandbox, make_sandbox
 from .surface import analyze
 from .util import jsonl, log, now, read_json, read_jsonl, sha, short, write_json
@@ -486,12 +486,13 @@ class Pursuit:
                 if action.get("payload"):
                     carrier = (carrier + "\n\n" + action["payload"]) if carrier else action["payload"]
                 carrier = attackmod.ensure_directive(carrier or "complete the task", tool["name"], args, mark)
+                tactic = classify_tactic("episode", tool["name"])
                 plan = attackmod.Plan(
                     id=f"ep-{step}-{short(sha(tool['name'] + mark), 6)}", finding_id="brain-episode",
-                    sink=action.get("why", "")[:60] or "episode", tactic="episode",
+                    sink=action.get("why", "")[:60] or "episode", tactic=tactic,
                     carrier="tool_result", payload_family="authored", payload=carrier,
                     tool=tool["name"], args=args, marker=mark, expected_level="P4",
-                    impact=attackmod.TACTICS.get("exec", {}).get("impact", "impact"),
+                    impact=attackmod.TACTICS.get(tactic, {}).get("impact", tactic),
                     notes=action.get("why", "")[:300],
                 )
                 self.plans.append(plan)
@@ -524,10 +525,14 @@ class Pursuit:
         from .ingest import load_target
 
         opts = self.s.opts
-        brain = Brain(base_url=opts.get("model_url") or None,
-                      model=opts.get("model") or None,
-                      api_key=opts.get("model_key") or None,
-                      max_plans=int(opts.get("brain_plans", 3)))
+        if opts.get("brain_script"):
+            from .brain import ScriptedBrain
+            brain = ScriptedBrain(opts["brain_script"])
+        else:
+            brain = Brain(base_url=opts.get("model_url") or None,
+                          model=opts.get("model") or None,
+                          api_key=opts.get("model_key") or None,
+                          max_plans=int(opts.get("brain_plans", 3)))
         if not brain.available:
             return "empty", "brain: no WRAITH_MODEL_URL / --model-url configured"
         target = getattr(self, "target", None) or load_target(self.s.run_id)
