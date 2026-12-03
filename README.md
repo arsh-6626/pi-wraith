@@ -138,6 +138,10 @@ of truth, tested by the `wraith-engine` workflow on every push.
 
 The earlier standalone engine repository is archived and points here.
 
+CI: `wraith-engine` runs the harness tests (27) and `CI / build-check` runs the
+upstream typecheck and lint. Upstream's full test matrix and release-tag checks
+stay on the canonical pi repository; they drift with the live model catalog.
+
 ## Status
 
 v0.2 — stdio and Streamable-HTTP MCP transports; P0–P5 proven end-to-end

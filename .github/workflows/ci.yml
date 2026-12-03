@@ -65,8 +65,12 @@ jobs:
         run: npm run check:released-changelogs
 
   # Tests are split across parallel jobs so the slowest suites do not run back to back.
+  # Upstream's full test matrix is the canonical repo's release gate. A product
+  # fork gates on build-check (typecheck + biome) and the wraith-engine workflow;
+  # upstream tests drift with live model catalogs and are not ours to keep green.
   test:
     name: test (${{ matrix.name }})
+    if: github.repository == 'earendil-works/pi'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
