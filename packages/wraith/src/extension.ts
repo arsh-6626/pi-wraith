@@ -282,7 +282,7 @@ export default function (pi: ExtensionAPI) {
 		handler: async (args, ctx) => {
 			const parts = args.trim().split(/\s+/).filter(Boolean);
 			if (!parts.length) {
-				ctx.ui.notify("usage: /hunt <path|url> [--lab] [--authorized owner]", "warn");
+				ctx.ui.notify("usage: /hunt <path|url> [--lab] [--authorized owner]", "warning");
 				return;
 			}
 			const target = parts[0];
@@ -290,7 +290,7 @@ export default function (pi: ExtensionAPI) {
 			const ai = parts.indexOf("--authorized");
 			const authorized = ai >= 0 ? parts[ai + 1] : undefined;
 			if (!lab && !authorized) {
-				ctx.ui.notify("refusing: pass --lab or --authorized <owner/ticket>", "warn");
+				ctx.ui.notify("refusing: pass --lab or --authorized <owner/ticket>", "warning");
 				return;
 			}
 			const runId = newRunId();
