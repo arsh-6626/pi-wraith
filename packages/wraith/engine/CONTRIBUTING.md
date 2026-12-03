@@ -13,8 +13,9 @@ This is a security research harness. Two rules override everything else:
   `enhancement`, and anything that changes the proof ladder `proof-ladder`.
 - Branches: `fix/<issue>-<slug>`, `feat/<issue>-<slug>`.
 - Commits: Conventional Commits, body references the issue (`Fixes #12`).
-- A PR is mergeable only if `python3 -m unittest discover -s tests -v` passes on
-  a machine without Docker (the default runtime is `unshare`).
+- A PR is mergeable only if `python3 -m unittest discover -s tests -v` passes from
+  `packages/wraith/engine` on a machine without Docker (the default runtime is
+  `unshare`, with a rlimit fallback).
 
 ## Definition of done for a bug
 

@@ -126,10 +126,15 @@ packages/wraith/
   src/extension.ts      pi tools, commands, guardrails
   skills/wraith/        operator skill (methodology + rules)
   prompts/              /hunt, /report templates
-  engine/               canonical Python harness (vendored from arsh-6626/wraith)
+  engine/               the Python harness: analysis, sandbox, brain, proof, report
   bin/wraith            engine-only entry point
-scripts/sync-engine.sh  re-vendor the engine
 ```
+
+## One repository
+
+The harness and the agent surface live here together. There is no separate
+engine repository and no vendoring step: `packages/wraith/engine` is the source
+of truth, tested by the `wraith-engine` workflow on every push.
 
 ## Status
 
