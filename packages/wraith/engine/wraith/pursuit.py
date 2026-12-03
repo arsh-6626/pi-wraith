@@ -252,6 +252,25 @@ class Pursuit:
     def _do_boot(self, task: Task) -> tuple[str, str]:
         from .ingest import load_target
         t = getattr(self, "target", None) or load_target(self.s.run_id)
+        url = self.s.opts.get("mcp_url")
+        if url:
+            from types import SimpleNamespace
+
+            from .mcp import HttpMcpClient
+            client = HttpMcpClient(url)
+            client.start()
+            self.boot_res = SimpleNamespace(
+                client=client, argv=["http", url], cwd=".", ok=True,
+                strategy="http", tools=client.tools, server_info=client.server_info,
+                stubs=[], attempts=[], blockers=[], sandboxed=False,
+                to_dict=lambda: {"ok": True, "strategy": "http", "url": url,
+                                 "tools": client.tools, "server_info": client.server_info},
+            )
+            write_json(self.run_dir / "boot.json", self.boot_res.to_dict())
+            self.s.notes.append(f"http transport: {url} tools={[x.get('name') for x in client.tools]}")
+            self.s.stage = "enumerate"
+            self.s.queue = [asdict(Task(kind="enumerate", strategy="tools-list"))]
+            return "ok", f"http {url}"
         if self.boot_res and self.boot_res.ok and self._client_alive():
             self.s.stage = "enumerate"
             self._push_ladder("enumerate", LADDERS["enumerate"])
@@ -280,7 +299,10 @@ class Pursuit:
 
     def _client_alive(self) -> bool:
         c = self.boot_res.client if self.boot_res else None
-        return bool(c and c.proc and c.proc.poll() is None)
+        if c is None:
+            return False
+        proc = getattr(c, "proc", None)
+        return proc.poll() is None if proc is not None else True
 
     # -- enumerate -------------------------------------------------------
     def _do_enumerate(self, task: Task) -> tuple[str, str]:
@@ -483,7 +505,7 @@ class Pursuit:
         if self.proofs:
             best = max(self.proofs, key=lambda p: (LEVEL_ORDER.index(p["level"]), p["cvss_score"]))
             self.s.level = best["level"]
-            if self.boot_res and self.boot_res.client:
+            if self.boot_res and self.boot_res.client and (self.boot_res.argv or [""])[0] != "http":
                 try:
                     plan = next(p for p in self.plans if p.id == best["plan_id"])
                     write_poc(self.run_dir, self.boot_res.argv, self.s.root, plan, best,

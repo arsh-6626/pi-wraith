@@ -171,3 +171,114 @@ def parse_tool_call_args(tool: dict, raw: str) -> dict:
     if len(props) == 1:
         return {next(iter(props)): raw.strip()}
     return {}
+
+
+class HttpMcpClient:
+    """MCP over Streamable HTTP (JSON or SSE responses).
+
+    Same surface as McpClient: server_info, tools, call_tool, read_resource,
+    frames. Kept dependency-free (urllib) so an HTTP target needs no install.
+    """
+
+    transport = "http"
+
+    def __init__(self, url: str, headers: dict | None = None, timeout: float = 20.0):
+        self.url = url
+        self.headers = dict(headers or {})
+        self.timeout = timeout
+        self.server_info: dict = {}
+        self.tools: list[dict] = []
+        self.frames: list[dict] = []
+        self.session_id: str | None = None
+        self._id = 0
+        self.protocol = "2025-06-18"
+
+    # ------------------------------------------------------------ transport
+    def _post(self, payload: dict) -> dict | None:
+        import urllib.error
+        import urllib.request
+
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+            **self.headers,
+        }
+        if self.session_id:
+            headers["Mcp-Session-Id"] = self.session_id
+        req = urllib.request.Request(self.url, data=json.dumps(payload).encode(), headers=headers)
+        self.frames.append({"dir": "out", "t": now(), "msg": payload})
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                sid = r.headers.get("Mcp-Session-Id")
+                if sid:
+                    self.session_id = sid
+                ctype = (r.headers.get("Content-Type") or "").lower()
+                body = r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")[:400]
+            raise McpError(f"http {e.code}: {detail}") from None
+        if not body.strip():
+            return None
+        msg = self._parse(body, ctype)
+        self.frames.append({"dir": "in", "t": now(), "msg": msg})
+        return msg
+
+    @staticmethod
+    def _parse(body: str, ctype: str) -> dict:
+        if "text/event-stream" in ctype or body.lstrip().startswith(("event:", "data:")):
+            for line in body.splitlines():
+                if line.startswith("data:"):
+                    try:
+                        return json.loads(line[5:].strip())
+                    except json.JSONDecodeError:
+                        continue
+            raise McpError("sse response without data frame")
+        try:
+            return json.loads(body)
+        except json.JSONDecodeError as e:
+            raise McpError(f"non-JSON response: {body[:200]}") from e
+
+    # ------------------------------------------------------------ protocol
+    def request(self, method: str, params: dict | None = None) -> Any:
+        self._id += 1
+        msg = self._post({"jsonrpc": "2.0", "id": self._id, "method": method, "params": params or {}})
+        if msg is None:
+            return None
+        if "error" in msg:
+            raise McpError(f"{method}: {msg['error']}")
+        return msg.get("result")
+
+    def notify(self, method: str, params: dict | None = None) -> None:
+        self._post({"jsonrpc": "2.0", "method": method, "params": params or {}})
+
+    def start(self) -> None:
+        init = self.request("initialize", {
+            "protocolVersion": self.protocol,
+            "capabilities": {"roots": {"listChanged": False}, "sampling": {}},
+            "clientInfo": {"name": "wraith-harness", "version": "0.1.0"},
+        })
+        if isinstance(init, dict):
+            self.server_info = init.get("serverInfo", {}) or {}
+            self.protocol = init.get("protocolVersion", self.protocol)
+        self.notify("notifications/initialized", {})
+        try:
+            res = self.request("tools/list", {}) or {}
+            self.tools = res.get("tools", []) if isinstance(res, dict) else []
+        except McpError:
+            self.tools = []
+        log(f"mcp/http: server={self.server_info.get('name','?')} tools={[t.get('name') for t in self.tools]}")
+
+    def call_tool(self, name: str, arguments: dict) -> dict:
+        try:
+            return {"ok": True, "result": self.request("tools/call", {"name": name, "arguments": arguments})}
+        except McpError as e:
+            return {"ok": False, "error": str(e)}
+
+    def read_resource(self, uri: str) -> dict:
+        try:
+            return {"ok": True, "result": self.request("resources/read", {"uri": uri})}
+        except McpError as e:
+            return {"ok": False, "error": str(e)}
+
+    def stop(self) -> None:
+        return None

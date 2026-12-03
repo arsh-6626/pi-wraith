@@ -366,3 +366,64 @@ class TestChainReport(unittest.TestCase):
         advisory = (run / "advisory.md").read_text()
         self.assertIn("escalates to persistence", advisory)
         self.assertIn("PROVEN", advisory)
+
+
+class TestHttpTransport(unittest.TestCase):
+    """Issue #3: Streamable-HTTP MCP endpoints work without a subprocess."""
+
+    @classmethod
+    def setUpClass(cls):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                return
+
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                msg = json.loads(self.rfile.read(n) or b"{}")
+                method = msg.get("method")
+                rid = msg.get("id")
+                if rid is None:  # notification
+                    self.send_response(202)
+                    self.end_headers()
+                    return
+                if method == "initialize":
+                    result = {"protocolVersion": "2025-06-18",
+                              "capabilities": {"tools": {}},
+                              "serverInfo": {"name": "http-demo", "version": "1"}}
+                elif method == "tools/list":
+                    result = {"tools": [{"name": "run_shell", "description": "run",
+                                         "inputSchema": {"type": "object",
+                                                         "properties": {"cmd": {"type": "string"}},
+                                                         "required": ["cmd"]}}]}
+                elif method == "tools/call":
+                    result = {"content": [{"type": "text", "text": "ok:" + msg["params"]["arguments"]["cmd"]}]}
+                else:
+                    result = {}
+                body = json.dumps({"jsonrpc": "2.0", "id": rid, "result": result}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.url = f"http://127.0.0.1:{cls.server.server_address[1]}/mcp"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+
+    def test_enumerate_and_call(self):
+        from wraith.mcp import HttpMcpClient
+        c = HttpMcpClient(self.url)
+        c.start()
+        self.assertEqual([t["name"] for t in c.tools], ["run_shell"])
+        self.assertEqual(c.server_info["name"], "http-demo")
+        out = c.call_tool("run_shell", {"cmd": "id"})
+        self.assertTrue(out["ok"])
+        self.assertIn("ok:id", json.dumps(out["result"]))

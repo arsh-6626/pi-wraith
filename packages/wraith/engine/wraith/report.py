@@ -101,6 +101,7 @@ def build(run_dir: Path, boundary_argument: str = "", maintainer: str = "",
 
     chain = _chain(ing, snk, best)
     poc_dir = f"poc/{best['plan_id']}"
+    poc_link = f"poc/{best['plan_id']}" if (run_dir / "poc" / best["plan_id"]).is_dir() else "(http transport: driven by --mcp-url; see trace.jsonl)"
     advisory = f"""# {title}
 
 **Severity:** {sev} ({score}) — `{best['cvss_vector']}`
@@ -161,7 +162,7 @@ Impact: **{best['impact']}**
 Standalone repro (no harness dependency):
 
 ```bash
-cd {poc_dir} && ./run.sh
+cd {poc_link} && ./run.sh
 ```
 
 ## Impact

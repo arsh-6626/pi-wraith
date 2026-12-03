@@ -38,6 +38,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
     opts = {"cmd": args.cmd or "", "net": args.net, "exhaustive": args.exhaustive,
             "triage_only": getattr(args, "triage_only", False), "until": args.until,
+            "mcp_url": getattr(args, "mcp_url", "") or "",
             "authorized": auth, "lab": args.lab, "env": args.env or []}
     st = _new_state(args.target, run_id, args.budget, opts)
     write_json(run_dir / "manifest.json", {
@@ -241,6 +242,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--version", help="affected version string")
     h.add_argument("--report", action="store_true", help="build deliverables after the run")
     h.add_argument("--triage-only", action="store_true", help="asses the target, do not attack")
+    h.add_argument("--mcp-url", help="use a live Streamable-HTTP MCP endpoint instead of stdio boot")
     h.set_defaults(fn=cmd_hunt)
 
     r = sub.add_parser("resume", help="continue a checkpointed run")
