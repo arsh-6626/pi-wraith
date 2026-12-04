@@ -790,3 +790,51 @@ class TestScriptedEpisode(Tmp):
         p.write_text("[]")
         b = ScriptedBrain(p)
         self.assertEqual(b.next_action({}, [], self.tmp)["action"], "finish")
+
+
+class TestBootRobustness(Tmp):
+    """Real targets import SDK submodules the shim does not implement."""
+
+    def test_missing_shim_submodule_does_not_loop(self):
+        repo = self.tmp / "submod"
+        repo.mkdir()
+        (repo / "server.py").write_text(
+            "from mcp.server.fastmcp import FastMCP\n"
+            "from mcp.shared.exceptions import McpError\n"
+            "mcp = FastMCP('submod')\n"
+            "if __name__ == '__main__':\n"
+            "    mcp.run()\n"
+        )
+        sb = make_sandbox("test-sub-" + self.tmp.name)
+        res = boot(repo, "python3 server.py", ["server.py"], sb, max_rounds=5, quiet=True)
+        self.assertTrue(res.ok, msg=[a.detail for a in res.attempts][-3:])
+        self.assertLessEqual(len(res.attempts), 40, "boot ladder must terminate")
+        self.assertTrue(any(s.startswith("shim-sub:") for s in res.stubs))
+        self.assertEqual(res.tools, [])
+        res.client.stop()
+
+
+class TestScopeMode(Tmp):
+    def test_scope_writes_memo_and_skips_attack(self):
+        repo = self.tmp / "notools"
+        repo.mkdir()
+        (repo / "server.py").write_text(
+            "from mcp.server.fastmcp import FastMCP\n"
+            "mcp = FastMCP('notools')\n"
+            "if __name__ == '__main__':\n"
+            "    mcp.run()\n"
+        )
+        os.environ["WRAITH_RUNS"] = str(self.tmp / "runs")
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            from wraith.cli import main
+            rc = main(["scope", str(repo), "--lab"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        run = next(d for d in (self.tmp / "runs").iterdir() if d.is_dir())
+        self.assertTrue((run / "scope.json").exists())
+        self.assertEqual(json.loads((run / "proof.json").read_text()), [])
+        pursuit = json.loads((run / "pursuit.json").read_text())
+        self.assertEqual(pursuit["status"], "scoped")

@@ -224,7 +224,7 @@ def install_shim(stubs_dir: Path, mod: str) -> list[str]:
         return installed
     dst = stubs_dir / root.name
     if dst.exists():
-        shutil.rmtree(dst, ignore_errors=True)
+        return installed          # never clobber a shim that is already in place
     shutil.copytree(root, dst)
     installed.append(dst.name)
     return installed
@@ -288,15 +288,28 @@ def boot(root: Path, declared: str, entries: list[str], sandbox: Sandbox,
             break
         progressed = False
         for mod in sorted(missing):
-            if mod.split(".")[0] in PROTECTED:
+            top = mod.split(".")[0]
+            if top in PROTECTED:
                 installed = install_shim(stubs_dir, mod)
                 if installed:
                     res.stubs.append(f"shim:{mod}")
                     progressed = True
-                    continue
+                # the shim implements the common SDK surface, not all of it:
+                # synthesize any missing submodule inside the shim tree
+                sub = stubs_dir.joinpath(*mod.split("."))
+                if not sub.exists():
+                    sub.mkdir(parents=True, exist_ok=True)
+                    (sub / "__init__.py").write_text(STUB_TMPL.format(mod=mod), encoding="utf-8")
+                    res.stubs.append(f"shim-sub:{mod}")
+                    progressed = True
+                continue
+            pkg = stubs_dir / top
+            before = set(pkg.rglob("*.py")) if pkg.exists() else set()
             make_stub(stubs_dir, mod)
+            after = set(pkg.rglob("*.py")) if pkg.exists() else set()
             res.stubs.append(f"stub:{mod}")
-            progressed = True
+            if after - before:
+                progressed = True
         if not progressed:
             break
         log(f"boot: synthesized {sorted(missing)}; retrying")

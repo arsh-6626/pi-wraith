@@ -325,6 +325,10 @@ class Pursuit:
             self._goto("attack")
             self._prepare_attack(tools)
             return "ok", f"{len(tools)} tools"
+        if self.s.opts.get("scope_only"):
+            self._write_scope(client, tools)
+            self.s.status = "scoped"
+            return "ok", f"scope written (tools={len(tools)})"
         if task.strategy == "synthetic-toolset":
             tools = _synthetic_tools(client)
             self.boot_res.client.tools = tools
@@ -353,6 +357,8 @@ class Pursuit:
         write_json(self.run_dir / "scope.json", memo)
 
     def _prepare_attack(self, tools: list[dict]) -> None:
+        if self.s.opts.get("scope_only"):
+            return
         if self.s.opts.get("single_plan"):
             self.s.notes.append("operator plan: single trial")
             self._push("attack", "brain_plan")
