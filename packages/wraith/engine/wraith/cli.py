@@ -38,7 +38,8 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
     model_url = args.model_url or os.environ.get("WRAITH_MODEL_URL", "")
     brain = args.brain or ("llm" if (model_url or getattr(args, "brain_script", "")) else "off")
-    opts = {"cmd": args.cmd or "", "net": args.net, "exhaustive": args.exhaustive,
+    opts = {"install": getattr(args, "install", False),
+            "cmd": args.cmd or "", "net": args.net, "exhaustive": args.exhaustive,
             "triage_only": getattr(args, "triage_only", False), "until": args.until,
             "mcp_url": getattr(args, "mcp_url", "") or "",
             "brain": brain,
@@ -133,7 +134,7 @@ def cmd_scope(args: argparse.Namespace) -> int:
     run_dir = _runs_root() / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     model_url = args.model_url or os.environ.get("WRAITH_MODEL_URL", "")
-    opts = {"scope_only": True, "brain": "llm" if model_url else "off",
+    opts = {"scope_only": True, "install": args.install, "brain": "llm" if model_url else "off",
             "model_url": model_url, "model": args.model or os.environ.get("WRAITH_MODEL", ""),
             "model_key": args.model_key or os.environ.get("WRAITH_MODEL_KEY", ""),
             "cmd": args.cmd or "", "net": args.net, "authorized": auth, "until": "P4"}
@@ -187,7 +188,7 @@ def cmd_try(args: argparse.Namespace) -> int:
     write_json(run_dir / "manifest.json", {"run_id": run_id, "origin": args.target,
                                            "authorized": auth, "lab": args.lab, "mode": "try",
                                            "started": now()})
-    opts = {"single_plan": spec, "brain": "off", "until": "P5",
+    opts = {"single_plan": spec, "install": args.install, "brain": "off", "until": "P5",
             "cmd": args.cmd or "", "net": args.net}
     st = _new_state(args.target, run_id, 300, opts)
     p = Pursuit(st, run_dir)
@@ -365,6 +366,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--report", action="store_true", help="build deliverables after the run")
     h.add_argument("--triage-only", action="store_true", help="asses the target, do not attack")
     h.add_argument("--mcp-url", help="use a live Streamable-HTTP MCP endpoint instead of stdio boot")
+    h.add_argument("--install", action="store_true", help="install the target's declared dependencies into the sandbox before booting")
     h.add_argument("--brain", choices=["llm", "off"], help="LLM attack planner (default: llm when a model URL is set)")
     h.add_argument("--brain-iterations", type=int, default=3)
     h.add_argument("--brain-plans", type=int, default=3)
@@ -415,6 +417,7 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--authorized")
     sc.add_argument("--cmd")
     sc.add_argument("--net", action="store_true")
+    sc.add_argument("--install", action="store_true", help="install declared dependencies into the sandbox first")
     sc.add_argument("--model-url")
     sc.add_argument("--model")
     sc.add_argument("--model-key")
@@ -436,6 +439,7 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--authorized")
     tr.add_argument("--cmd")
     tr.add_argument("--net", action="store_true")
+    tr.add_argument("--install", action="store_true", help="install declared dependencies into the sandbox first")
     tr.add_argument("--run-id")
     tr.set_defaults(fn=cmd_try)
 

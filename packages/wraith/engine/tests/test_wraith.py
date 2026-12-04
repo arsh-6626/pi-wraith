@@ -838,3 +838,54 @@ class TestScopeMode(Tmp):
         self.assertEqual(json.loads((run / "proof.json").read_text()), [])
         pursuit = json.loads((run / "pursuit.json").read_text())
         self.assertEqual(pursuit["status"], "scoped")
+
+
+class TestPrepareAndDocs(Tmp):
+    """Target startup contracts: deps, incompatible majors, documented flags."""
+
+    def test_declared_specs_handles_extras(self):
+        from wraith.prepare import declared_specs
+        repo = self.tmp / "p"
+        repo.mkdir()
+        (repo / "pyproject.toml").write_text(
+            "[project]\nname='x'\ndependencies = [\n"
+            "  'mcp[cli]>=1.7.0',\n  # comment\n  'pydantic>=2.0',\n]\n")
+        specs = declared_specs(repo)
+        self.assertIn("mcp[cli]>=1.7.0", specs)
+        self.assertIn("pydantic>=2.0", specs)
+
+    def test_compat_pin_for_v1_server_api(self):
+        from wraith.prepare import compat_pins
+        repo = self.tmp / "p2"
+        (repo / "src").mkdir(parents=True)
+        (repo / "src" / "s.py").write_text("from mcp.server.fastmcp import FastMCP\n")
+        pinned = compat_pins(repo, ["mcp[cli]>=1.7.0"])
+        self.assertEqual(len(pinned), 1)
+        self.assertIn("<2", pinned[0])
+
+    def test_docs_hints_finds_project_dir_flag(self):
+        from wraith.boot import docs_hints
+        repo = self.tmp / "p3"
+        repo.mkdir()
+        (repo / "README.md").write_text(
+            "Run: `mcp-workspace --project-dir /path/to/project`\n"
+            "Set `ALLOWED_DIRECTORIES` if needed.\n")
+        hints = docs_hints(repo)
+        self.assertIn("--project-dir", hints["flags"])
+        self.assertTrue(any("ALLOW" in e for e in hints["envs"]))
+        self.assertTrue(hints["wants_path"])
+
+    def test_shim_shadows_broken_install(self):
+        repo = self.tmp / "p4"
+        repo.mkdir()
+        (repo / "server.py").write_text(
+            "from mcp.server.fastmcp import FastMCP\n"
+            "mcp = FastMCP('x', version='1')\n"
+            "if __name__ == '__main__':\n    mcp.run()\n")
+        sb = make_sandbox("test-shadow-" + self.tmp.name)
+        deps = sb.root / "deps" / "mcp"
+        deps.mkdir(parents=True)
+        (deps / "__init__.py").write_text("raise ImportError('mcp 2.x removed this API')\n")
+        res = boot(repo, "python3 server.py", ["server.py"], sb, max_rounds=3, quiet=True)
+        self.assertTrue(res.ok, msg=[a.detail[-160:] for a in res.attempts][-3:])
+        res.client.stop()

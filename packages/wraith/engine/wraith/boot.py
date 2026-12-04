@@ -232,6 +232,81 @@ def install_shim(stubs_dir: Path, mod: str) -> list[str]:
 
 # ------------------------------------------------------------ boot
 
+DOC_FILES = ("README.md", "README.rst", "INSTALL.md", "docs/*.md", "docs/**/*.md",
+             "*.sh", "claude.sh", "dockerfile", "Dockerfile")
+DIR_WORDS = ("dir", "path", "root", "workspace", "project", "allow", "folder")
+ENV_DENY = {"PATH", "HOME", "TMPDIR", "TMP", "PYTHONPATH", "SHELL", "USER", "LANG",
+            "PWD", "OLDPWD", "TERM", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "VIRTUAL_ENV"}
+
+
+def docs_hints(root: Path) -> dict:
+    """Extract launch contract from a repo's own docs: required dir flag/env.
+
+    Real MCP servers frequently refuse to start without an allowed directory
+    (`--project-dir`, an `ALLOWED_*` env var, or a positional path). Reading the
+    docs is cheaper than guessing, and it is the difference between "startup
+    failed" and a booted target.
+    """
+    chunks: list[str] = []
+    seen: set[Path] = set()
+    for pattern in DOC_FILES:
+        for p in root.glob(pattern):
+            if not p.is_file() or p in seen:
+                continue
+            seen.add(p)
+            try:
+                chunks.append(p.read_text(encoding="utf-8", errors="replace")[:20000])
+            except OSError:
+                continue
+    text = "\n".join(chunks)[:120000]
+    if not text:
+        return {"flags": [], "envs": [], "wants_path": False}
+
+    flags = []
+    for f in re.findall(r"--([a-z][a-z0-9-]{2,})", text):
+        if any(w in f for w in DIR_WORDS) and f"--{f}" not in flags:
+            flags.append(f"--{f}")
+    envs = []
+    for e in re.findall(r"\b([A-Z][A-Z0-9_]{2,})\b", text):
+        if e in ENV_DENY:
+            continue
+        if "_" not in e or len(e) < 5:
+            continue
+        if any(w in e for w in ("DIR", "ROOT", "WORKSPACE", "ALLOW", "PROJECT")) and e not in envs:
+            envs.append(e)
+    # drop flags that are prefixes of a longer discovered flag
+    flags = [f for f in flags if not any(g != f and g.startswith(f + "-") for g in flags)]
+    wants_path = bool(re.search(
+        r"(/path/to|/your/|<[^>]*dir[^>]*>|\$\{?(PROJECT|WORKSPACE|DIR|ROOT)[A-Z_]*\}?|\./[A-Za-z])",
+        text))
+    return {"flags": flags[:4], "envs": envs[:4], "wants_path": wants_path}
+
+
+def _expand(cands: list[tuple[str, list[str], str]], hints: dict,
+            workdir: str, sandbox: Sandbox) -> list[tuple[str, list[str], str]]:
+    """Prefer docs-derived launch shapes, then the plain ones."""
+    if not hints["flags"] and not hints["wants_path"]:
+        return cands
+    out: list[tuple[str, list[str], str]] = []
+    seen: set[tuple] = set()
+
+    def add(strategy: str, argv: list[str]) -> None:
+        k = tuple(argv)
+        if k in seen:
+            return
+        seen.add(k)
+        out.append((strategy, argv, str(cands[0][2]) if cands else str(Path(workdir).parent)))
+
+    for strategy, argv, cwd in cands:
+        for flag in hints["flags"][:3]:
+            add(f"{strategy}+docs{flag}", argv + [flag, workdir])
+        if hints["wants_path"]:
+            add(f"{strategy}+path", argv + [workdir])
+    for strategy, argv, cwd in cands:
+        add(strategy, argv)
+    return out
+
+
 def _try_start(argv: list[str], cwd: Path, sandbox: Sandbox, timeout: float = 20.0) -> tuple[bool, McpClient | None, str, float]:
     import time
     t0 = time.time()
@@ -253,68 +328,89 @@ def boot(root: Path, declared: str, entries: list[str], sandbox: Sandbox,
     res = BootResult()
     stubs_dir = sandbox.root / "stubs"
     stubs_dir.mkdir(parents=True, exist_ok=True)
+    deps = sandbox.root / "deps"
+    has_deps = deps.is_dir() and any(deps.iterdir())
+
     # src-layout repos are the norm; make them importable without an install
-    extra_paths = [stubs_dir]
+    base_paths: list[Path] = []
     for cand in ("src", "lib", "."):
         p = root / cand
         if p.is_dir():
-            extra_paths.append(p)
-    cands = candidates(root, declared, entries, [str(sandbox.root / "work")])
+            base_paths.append(p)
+
+    workdir = str(sandbox.root / "work")
+    cands = candidates(root, declared, entries, [workdir])
     if not cands:
         cands = [("fallback-scan", ["python3", "-c", "import sys; print('no entrypoint')"], str(root))]
+    hints = docs_hints(root)
+    for e in hints["envs"]:
+        sandbox.env_extra.setdefault(e, workdir)
+    cands = _expand(cands, hints, workdir, sandbox)
+    if hints["flags"] or hints["envs"]:
+        log(f"boot: docs suggest flags={hints['flags']} env={hints['envs']}", quiet)
 
-    for rnd in range(max_rounds):
-        missing: set[str] = set()
-        for strategy, argv, cwd in cands:
-            env_extra = {"PYTHONPATH": os.pathsep.join([str(p) for p in extra_paths] + [os.environ.get("PYTHONPATH", "")])}
-            sandbox.env_extra.update(env_extra)
-            ok, client, detail, dur = _try_start(argv, Path(cwd), sandbox)
-            att = Attempt(strategy=strategy, argv=argv, cwd=cwd, ok=ok,
-                          stage=f"round{rnd}", detail=detail[:400],
-                          duration_s=dur,
-                          tools=[t.get("name", "") for t in (client.tools if client else [])])
-            res.attempts.append(att)
-            if ok and client:
-                res.ok, res.client, res.argv, res.cwd, res.strategy = True, client, argv, cwd, strategy
-                res.server_info, res.tools = client.server_info, client.tools
-                log(f"boot: {strategy} -> {argv} tools={att.tools}" if not quiet else "", quiet)
-                return res
-            for m in MISSING_RE.findall(detail):
-                missing.add(m)
-            if "No module named" not in detail and "ModuleNotFoundError" not in detail:
-                continue
+    # Installed dependencies usually win over the shim, but a target can pin an
+    # API whose major we resolved wrongly (or the SDK itself is broken); in that
+    # case retry with the vendored shim shadowing the real package.
+    variants: list[tuple[str, list[Path]]] = []
+    if has_deps:
+        install_shim(stubs_dir, "mcp")   # available to shadow a broken install
+        variants = [("deps-first", [deps, stubs_dir] + base_paths),
+                    ("shim-first", [stubs_dir, deps] + base_paths)]
+    else:
+        variants = [("shim", [stubs_dir] + base_paths)]
 
-        if not missing:
-            break
-        progressed = False
-        for mod in sorted(missing):
-            top = mod.split(".")[0]
-            if top in PROTECTED:
-                installed = install_shim(stubs_dir, mod)
-                if installed:
-                    res.stubs.append(f"shim:{mod}")
+    for variant_name, extra_paths in variants:
+        for rnd in range(max_rounds):
+            missing: set[str] = set()
+            for strategy, argv, cwd in cands:
+                env = {"PYTHONPATH": os.pathsep.join(
+                    [str(p) for p in extra_paths] + [os.environ.get("PYTHONPATH", "")])}
+                sandbox.env_extra.update(env)
+                ok, client, detail, dur = _try_start(argv, Path(cwd), sandbox)
+                att = Attempt(strategy=strategy, argv=argv, cwd=cwd, ok=ok,
+                              stage=f"{variant_name}:round{rnd}", detail=detail[:400],
+                              duration_s=dur,
+                              tools=[t.get("name", "") for t in (client.tools if client else [])])
+                res.attempts.append(att)
+                if ok and client:
+                    res.ok, res.client, res.argv, res.cwd, res.strategy = True, client, argv, cwd, strategy
+                    res.server_info, res.tools = client.server_info, client.tools
+                    log(f"boot: {strategy} -> {argv} tools={att.tools}" if not quiet else "", quiet)
+                    return res
+                for m in MISSING_RE.findall(detail):
+                    missing.add(m)
+
+            if not missing:
+                break
+            progressed = False
+            for mod in sorted(missing):
+                top = mod.split(".")[0]
+                if top in PROTECTED:
+                    installed = install_shim(stubs_dir, mod)
+                    if installed:
+                        res.stubs.append(f"shim:{mod}")
+                        progressed = True
+                    # the shim implements the common SDK surface, not all of it:
+                    # synthesize any missing submodule inside the shim tree
+                    sub = stubs_dir.joinpath(*mod.split("."))
+                    if not sub.exists():
+                        sub.mkdir(parents=True, exist_ok=True)
+                        (sub / "__init__.py").write_text(STUB_TMPL.format(mod=mod), encoding="utf-8")
+                        res.stubs.append(f"shim-sub:{mod}")
+                        progressed = True
+                    continue
+                pkg = stubs_dir / top
+                before = set(pkg.rglob("*.py")) if pkg.exists() else set()
+                make_stub(stubs_dir, mod)
+                after = set(pkg.rglob("*.py")) if pkg.exists() else set()
+                res.stubs.append(f"stub:{mod}")
+                if after - before:
                     progressed = True
-                # the shim implements the common SDK surface, not all of it:
-                # synthesize any missing submodule inside the shim tree
-                sub = stubs_dir.joinpath(*mod.split("."))
-                if not sub.exists():
-                    sub.mkdir(parents=True, exist_ok=True)
-                    (sub / "__init__.py").write_text(STUB_TMPL.format(mod=mod), encoding="utf-8")
-                    res.stubs.append(f"shim-sub:{mod}")
-                    progressed = True
-                continue
-            pkg = stubs_dir / top
-            before = set(pkg.rglob("*.py")) if pkg.exists() else set()
-            make_stub(stubs_dir, mod)
-            after = set(pkg.rglob("*.py")) if pkg.exists() else set()
-            res.stubs.append(f"stub:{mod}")
-            if after - before:
-                progressed = True
-        if not progressed:
-            break
-        log(f"boot: synthesized {sorted(missing)}; retrying")
+            if not progressed:
+                break
+            log(f"boot: synthesized {sorted(missing)}; retrying")
 
-    # record the honest barrier, with the full strategy matrix already in attempts
     res.blockers = sorted({f"{a.strategy}: {a.detail[:160]}" for a in res.attempts if not a.ok})[-12:]
     return res
 

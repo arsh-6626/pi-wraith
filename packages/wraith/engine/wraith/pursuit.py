@@ -282,6 +282,12 @@ class Pursuit:
             if "=" in kv:
                 k, v = kv.split("=", 1)
                 self.sandbox.env_extra[k] = v
+        if self.s.opts.get("install"):
+            from .prepare import install
+            prep = install(Path(t.root), self.sandbox.root)
+            self.s.opts["_prepared"] = prep.ok
+            jsonl(self.run_dir / "prepare.jsonl", [prep.to_dict()])
+            self.s.notes.append(f"prepare: ok={prep.ok} deps={prep.installed[:6]} err={prep.error[:120]}")
         res = boot(Path(t.root), launch, t.entrypoints, self.sandbox, quiet=True)
         write_json(self.run_dir / "boot.json", res.to_dict())
         self.boot_res = res
@@ -711,7 +717,8 @@ class Pursuit:
             return "empty", f"tool not exposed: {spec.get('tool')}"
         mark = attackmod.marker()
         workdir = str(self.sandbox.root / "work")
-        args = attackmod.normalize_args(tool, spec.get("args") or {}, mark, workdir)
+        raw_args = self._resolve_refs(spec.get("args") or {}, [], workdir)
+        args = attackmod.normalize_args(tool, raw_args, mark, workdir)
         # the operator supplies intent; the harness adds its evidence marker so
         # the trial is attributable even when the command is hand-written
         args = self._ensure_marker(spec.get("tactic", "exec"), args, mark, workdir, tool=tool)

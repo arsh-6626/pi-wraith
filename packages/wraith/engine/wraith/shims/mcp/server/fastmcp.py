@@ -44,6 +44,20 @@ class FastMCP:
             return register(fn)
         return register
 
+    def add_tool(self, fn: Callable | None = None, name: str | None = None,
+                 description: str | None = None, **kwargs: Any):
+        """Registrar form used by code that builds tools dynamically."""
+        def register(f: Callable):
+            self._dispatcher.add_tool(f, name=name, description=description)
+            return f
+        return register(fn) if callable(fn) else register
+
+    def add_resource(self, uri: str, fn: Callable | None = None, **kwargs: Any):
+        def register(f: Callable):
+            self._dispatcher.add_resource(uri, f, inspect.getdoc(f) or "")
+            return f
+        return register(fn) if callable(fn) else register
+
     def resource(self, uri: str, **kwargs: Any):
         def register(fn: Callable):
             self._dispatcher.add_resource(uri, fn, inspect.getdoc(fn) or "")
