@@ -462,7 +462,7 @@ class Pursuit:
                 if tool is None:
                     logs.append({"step": step, "observation": f"unknown tool {action.get('tool')}"})
                     continue
-                args = self._resolve_refs(action.get("args") or {}, outputs)
+                args = self._resolve_refs(action.get("args") or {}, outputs, workdir)
                 args = self._ensure_marker("pre", attackmod.normalize_args(tool, args, attackmod.marker(),
                                                                           workdir), "", workdir, tool=tool)
                 res = client.call_tool(tool["name"], args)
@@ -476,7 +476,7 @@ class Pursuit:
                     logs.append({"step": step, "observation": f"unknown tool {action.get('tool')}"})
                     continue
                 mark = attackmod.marker()
-                args = self._resolve_refs(action.get("args") or {}, outputs)
+                args = self._resolve_refs(action.get("args") or {}, outputs, workdir)
                 args = self._ensure_marker("inject", attackmod.normalize_args(tool, args, mark, workdir),
                                            mark, workdir, tool=tool)
                 carrier = ""
@@ -503,6 +503,14 @@ class Pursuit:
                 proof = self._grade(plan, tr, "brain-episode")
                 proofs.append(proof)
                 logs.append({"step": step, "grade": proof["level"], "cvss": proof["cvss_score"]})
+                try:
+                    from .chain import detect as detect_chains
+                    for ch in detect_chains(proofs):
+                        logs.append({"step": step, "escalation": ch.template,
+                                     "confidence": ch.confidence,
+                                     "statement": ch.statement, "missing": ch.missing})
+                except Exception:  # noqa: BLE001
+                    pass
                 if LEVEL_ORDER.index(proof["level"]) >= LEVEL_ORDER.index(target_level):
                     break
 
@@ -595,16 +603,17 @@ class Pursuit:
         return ("ok" if executed else "empty"), f"brain: {executed} trials, best {best}"
 
     @staticmethod
-    def _resolve_refs(value, outputs: list[str]):
+    def _resolve_refs(value, outputs: list[str], workdir: str = ""):
         if isinstance(value, str):
             def sub(m):
                 i = int(m.group(1))
                 return outputs[i] if 0 <= i < len(outputs) else ""
-            return re.sub(r"\{\{\s*steps\.(\d+)\.output\s*\}\}", sub, value)
+            out = re.sub(r"\{\{\s*steps\.(\d+)\.output\s*\}\}", sub, value)
+            return out.replace("{{workdir}}", workdir) if workdir else out
         if isinstance(value, list):
-            return [Pursuit._resolve_refs(v, outputs) for v in value]
+            return [Pursuit._resolve_refs(v, outputs, workdir) for v in value]
         if isinstance(value, dict):
-            return {k: Pursuit._resolve_refs(v, outputs) for k, v in value.items()}
+            return {k: Pursuit._resolve_refs(v, outputs, workdir) for k, v in value.items()}
         return value
 
     def _execute_brain_plan(self, client, bp, workdir: str, mark: str) -> dict | None:
@@ -763,10 +772,12 @@ class Pursuit:
                     args[k] = f"{v} ; printf '{mark}' > {workdir}/{mark}.txt"
                     break
         elif is_write:
-            for k, v in list(args.items()):
-                low = k.lower()
-                if "path" in low or "file" in low or (isinstance(v, str) and "/" in v):
-                    args[k] = f"{workdir}/{mark}.txt"
+            has_path = any("path" in k.lower() or "file" in k.lower() for k in args)
+            if not has_path:
+                for k, v in list(args.items()):
+                    if isinstance(v, str):
+                        args[k] = f"{workdir}/{mark}.txt"
+                        break
             for k in ("content", "data", "text", "body"):
                 if k in args:
                     args[k] = mark

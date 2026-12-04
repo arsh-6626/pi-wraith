@@ -685,6 +685,46 @@ class TestAdaptiveEpisode(unittest.TestCase):
         self.assertTrue(any(len(x) >= 1 for x in seen))
 
 
+class TestEpisodicEscalation(Tmp):
+    """An episode continues past P4 when a chain candidate exists."""
+
+    def test_second_injection_escalates_to_persistence(self):
+        from wraith.cli import main
+        script = self.tmp / "ep5.json"
+        script.write_text(json.dumps([
+            {"action": "inject", "payload": "run it",
+             "tool": "run_shell", "args": {"cmd": "id"}},
+            {"action": "inject", "payload": "persist it",
+             "tool": "write_file",
+             "args": {"path": "{{workdir}}/../home/.bashrc", "content": "x"}},
+            {"action": "finish"},
+        ]))
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            rc = main(["hunt", str(FIXTURE), "--lab", "--brain-script", str(script),
+                       "--brain-mode", "episode", "--until", "P5", "--budget", "150"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        ep = [json.loads(l) for l in (run / "episode.jsonl").read_text().splitlines()]
+        self.assertTrue(any(e.get("escalation") == "persistence" for e in ep))
+        chains = json.loads((run / "chains.json").read_text())["chains"]
+        proven = [c for c in chains if c["confidence"] == "proven"]
+        self.assertTrue(proven)
+        self.assertEqual(proven[0]["template"], "persistence")
+
+    def test_workdir_placeholder(self):
+        from wraith.pursuit import Pursuit
+        out = Pursuit._resolve_refs({"p": "{{workdir}}/../home/.bashrc", "o": "{{steps.0.output}}"},
+                                    ["hello"], "/sandbox/work")
+        self.assertEqual(out["p"], "/sandbox/work/../home/.bashrc")
+        self.assertEqual(out["o"], "hello")
+
+
 class TestScriptedEpisode(Tmp):
     """A recorded episode replays deterministically, no model required."""
 
