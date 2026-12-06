@@ -139,8 +139,9 @@ of truth, tested by the `wraith-engine` workflow on every push.
 
 The earlier standalone engine repository is archived and points here.
 
-CI: `wraith-engine` runs the harness tests (27) and `CI / build-check` runs the
-upstream typecheck and lint. Upstream's full test matrix and release-tag checks
+CI: `wraith-engine` runs the harness tests (44) and `CI / build-check` runs the
+upstream typecheck and lint; `packages/ai/test` is excluded from the fork's
+typecheck because it asserts the canonical model catalog. Upstream's full test matrix and release-tag checks
 stay on the canonical pi repository; they drift with the live model catalog.
 
 ## Status
