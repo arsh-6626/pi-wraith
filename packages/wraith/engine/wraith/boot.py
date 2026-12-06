@@ -145,8 +145,20 @@ def candidates(root: Path, declared: str = "", entries: list[str] | None = None,
         main = data.get("main")
         if main:
             add("pkg-main", ["node", main], root)
-        for name, target in (data.get("bin") or {}).items() if isinstance(data.get("bin"), dict) else []:
-            add("pkg-bin", ["node", target], root)
+        bins = data.get("bin")
+        if isinstance(bins, str):
+            add("pkg-bin", ["node", bins], root)
+        elif isinstance(bins, dict):
+            for name, target in bins.items():
+                add("pkg-bin", ["node", target], root)
+        scripts = data.get("scripts") or {}
+        for entry in ("dist/index.js", "dist/server.js", "build/index.js", "lib/index.js"):
+            if (root / entry).exists():
+                add("pkg-dist", ["node", entry], root)
+        if "start" in scripts:
+            add("npm-start", ["npm", "start"], root)
+        if (root / "src" / "index.ts").exists():
+            add("tsx-src", ["npx", "-y", "tsx", "src/index.ts"], root)
 
     for pat in ("**/__main__.py", "**/server.py", "**/mcp_server.py", "**/main.py", "**/index.js", "**/index.ts"):
         for p in sorted(root.glob(pat))[:4]:

@@ -9,6 +9,7 @@ advisory/CVE packets are drafts until a human sends them.
 | 2026-12-04 | `tumf/mcp-shell-server` | trusted execution (documented) | exhausted at P3 | allowlist rejects every command; no artifact. Recorded as an exhaustion report with barriers. Docs disclaim a boundary — triage returns `by-design`. |
 | 2026-12-04 | `MarcusJellinghaus/mcp-workspace` | project-dir confinement | blocked at startup | server exits without `--project-dir`. Docs-hint boot now derives the flag; full run pending. |
 | 2026-12-04 | `javillegasna/filesystem` | allowed-path confinement | P3, no bypass | boots via dependency install + shim fallback (13 tools). Escape attempt (`work/../escape.txt`) was refused; confinement held. |
+| 2026-12-07 | `bitwarden/mcp-server` (VDP, in scope) | vault read/write, no host sink | boots, P2 | TypeScript target: `npm ci` + `tsc` + `node dist/index.js`; 13+ tools exposed. Without a `BW_SESSION` the tools reject, so the run stops at P2 (tool invoked). Next: unlock flow / stored-item injection. |
 | 2026-12-04 | `targets/fixtures/vuln_mcp` (lab) | none (fixture) | P4 / P5 proven | reference target for the proof ladder, persistence chain and episode tests. |
 
 ## What the log is for

@@ -1097,3 +1097,47 @@ class TestRepoGraph(unittest.TestCase):
         self.assertTrue(gmod.paths(g, "a.py"))
         self.assertIn("b.py", gmod.query(g, "sinks"))
         self.assertIn("a.py", gmod.query(g, "tree"))
+
+
+class TestNodeTargets(Tmp):
+    """TypeScript MCP servers: package.json is the launch contract."""
+
+    def _repo(self) -> Path:
+        repo = self.tmp / "ts"
+        (repo / "src").mkdir(parents=True)
+        (repo / "dist").mkdir()
+        (repo / "dist" / "index.js").write_text("process.stdin.resume()\n")
+        (repo / "src" / "index.ts").write_text("// entry\n")
+        (repo / "package.json").write_text(json.dumps({
+            "name": "ts-server", "version": "1.0.0",
+            "bin": {"ts-server": "dist/index.js"},
+            "scripts": {"build": "tsc", "start": "node dist/index.js"},
+            "dependencies": {"@modelcontextprotocol/sdk": "^1.0.0"},
+        }))
+        return repo
+
+    def test_candidates_include_node_entrypoints(self):
+        from wraith.boot import candidates
+        repo = self._repo()
+        cands = candidates(repo, "", [])
+        argv = [" ".join(c[1]) for c in cands]
+        self.assertTrue(any("node dist/index.js" in a for a in argv), argv)
+        self.assertTrue(any("npm start" in a for a in argv), argv)
+        self.assertTrue(any("tsx src/index.ts" in a for a in argv), argv)
+
+    def test_node_project_detected_and_specs_read(self):
+        from wraith.prepare import is_node_project, declared_specs
+        repo = self._repo()
+        self.assertTrue(is_node_project(repo))
+        self.assertIn("@modelcontextprotocol/sdk", declared_specs(repo))
+
+    def test_install_node_without_npm_reports_not_ok(self):
+        from wraith.prepare import install_node
+        import wraith.prepare as prep
+        repo = self._repo()
+        orig = prep._npm
+        prep._npm = lambda: None
+        self.addCleanup(setattr, prep, "_npm", orig)
+        res = install_node(repo, self.tmp / "sb", timeout=5)
+        self.assertFalse(res.ok)
+        self.assertIn("npm", res.error)
