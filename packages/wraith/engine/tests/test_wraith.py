@@ -1141,3 +1141,52 @@ class TestNodeTargets(Tmp):
         res = install_node(repo, self.tmp / "sb", timeout=5)
         self.assertFalse(res.ok)
         self.assertIn("npm", res.error)
+
+
+class TestSubmissionPacket(Tmp):
+    """A report is not a finding: assemble fields, refuse duplicates."""
+
+    def _run(self, verdict: str) -> Path:
+        run = self.tmp / f"run-{verdict}"
+        run.mkdir()
+        (run / "advisory.md").write_text("# acme/mcp: injection reaches exec\n\nbody\n")
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "p1", "tactic": "exec", "tool": "run_shell", "level": "P4",
+            "cvss_score": 9.6, "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H",
+            "marker": "WRAITH-MARK-x", "impact": "arbitrary command execution"}]))
+        (run / "target.json").write_text(json.dumps({
+            "origin": "https://github.com/acme/mcp", "manifest": {"repo_url": "https://github.com/acme/mcp"}}))
+        (run / "disclosure-gate.json").write_text(json.dumps({
+            "verdict": verdict, "repo": "acme/mcp",
+            "programs": [{"program": "Acme", "pays": True, "url": "https://hackerone.com/acme",
+                          "asset": "MCP server", "instruction": "test only listed repos"}]}))
+        poc = run / "poc" / "p1"
+        poc.mkdir(parents=True)
+        (poc / "run.sh").write_text("#!/bin/sh\necho ok\n")
+        return run
+
+    def test_packet_contains_fields_and_zip(self):
+        from wraith.packet import build
+        run = self._run("ready")
+        meta = build(run)
+        self.assertFalse(meta["duplicate"])
+        self.assertEqual(meta["program"], "Acme")
+        self.assertTrue((run / "packet" / "SUBMISSION.md").exists())
+        sub = (run / "packet" / "SUBMISSION.md").read_text()
+        self.assertIn("ready for human review", sub)
+        self.assertIn("CVSS 9.6", sub)
+        self.assertIn("test only listed repos", sub)
+        self.assertTrue((run / "submission.zip").exists())
+        import zipfile
+        with zipfile.ZipFile(run / "submission.zip") as z:
+            names = z.namelist()
+        self.assertTrue(any(n.endswith("advisory.md") for n in names))
+        self.assertTrue(any(n.endswith("poc/run.sh") for n in names))
+
+    def test_packet_refuses_duplicate(self):
+        from wraith.packet import build
+        run = self._run("duplicate")
+        meta = build(run)
+        self.assertTrue(meta["duplicate"])
+        sub = (run / "packet" / "SUBMISSION.md").read_text()
+        self.assertIn("DO NOT SUBMIT", sub)

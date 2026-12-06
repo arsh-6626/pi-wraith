@@ -334,6 +334,17 @@ def cmd_portfolio(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_packet(args: argparse.Namespace) -> int:
+    from . import packet as pkt
+    run_dir = _run_dir(args.run_id)
+    meta = pkt.build(run_dir, platform_hint=args.platform or "")
+    print(json.dumps(meta, indent=2))
+    if meta.get("duplicate"):
+        print("refusing to call this submittable: gate says duplicate", file=sys.stderr)
+        return 3
+    return 0
+
+
 def cmd_programs(args: argparse.Namespace) -> int:
     from . import programs as prog
     if args.repo:
@@ -554,6 +565,11 @@ def build_parser() -> argparse.ArgumentParser:
     cp.add_argument("--json", action="store_true")
     cp.add_argument("--csv", help="write entries to a CSV file")
     cp.set_defaults(fn=cmd_corpus)
+
+    pk = sub.add_parser("packet", help="assemble a submission packet (refuses duplicates)")
+    pk.add_argument("run_id")
+    pk.add_argument("--platform", help="submission URL hint when no program matches")
+    pk.set_defaults(fn=cmd_packet)
 
     pf = sub.add_parser("portfolio", help="rotate across targets until N findings or budget")
     pf.add_argument("repos", nargs="*", help="local paths or git URLs")

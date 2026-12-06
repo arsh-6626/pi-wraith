@@ -74,6 +74,9 @@ packages/wraith/bin/wraith dispose <run-id> --status fixed --note "patched in 1.
 packages/wraith/bin/wraith targets <repo|url>      # yield triage before spending a run
 packages/wraith/bin/wraith chain <run-id>          # P5 escalations
 packages/wraith/bin/wraith corpus                  # fix-acceptance, days-to-fix
+packages/wraith/bin/wraith disclose <run>          # prior art + channel + program scope
+packages/wraith/bin/wraith packet <run>            # submission bundle (refuses duplicates)
+packages/wraith/bin/wraith programs --pays         # in-scope OSS repos with a bounty
 packages/wraith/bin/wraith hunt <repo> --mcp-url http://host:port/mcp   # live HTTP endpoint
 ```
 
