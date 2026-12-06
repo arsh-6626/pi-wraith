@@ -141,7 +141,7 @@ def cmd_scope(args: argparse.Namespace) -> int:
     write_json(run_dir / "manifest.json", {"run_id": run_id, "origin": args.target,
                                            "authorized": auth, "lab": args.lab,
                                            "mode": "scope", "started": now()})
-    st = _new_state(args.target, run_id, 300, opts)
+    st = _new_state(args.target, run_id, args.budget, opts)
     p = Pursuit(st, run_dir)
     summary = p.run(until_level="P4")
     scope = read_json(run_dir / "scope.json", {}) or {}
@@ -418,6 +418,7 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--cmd")
     sc.add_argument("--net", action="store_true")
     sc.add_argument("--install", action="store_true", help="install declared dependencies into the sandbox first")
+    sc.add_argument("--budget", type=int, default=1200, help="wall-clock seconds for scoping")
     sc.add_argument("--model-url")
     sc.add_argument("--model")
     sc.add_argument("--model-key")

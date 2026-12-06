@@ -130,6 +130,30 @@ def _call_edges(files: dict[str, tuple[dict, list[str]]]) -> dict[str, set[str]]
     return edges
 
 
+def _reach_all(edges: dict[str, set[str]], start: str, targets: set[str],
+               max_depth: int = 8) -> dict[str, list[str]]:
+    """One BFS from `start`; return target -> path for every reachable target."""
+    found: dict[str, list[str]] = {}
+    if start in targets:
+        found[start] = [start]
+    seen = {start}
+    frontier = [(start, [start])]
+    for _ in range(max_depth):
+        nxt = []
+        for node, path in frontier:
+            for c in edges.get(node, ()):
+                if c in seen:
+                    continue
+                seen.add(c)
+                if c in targets:
+                    found[c] = path + [c]
+                nxt.append((c, path + [c]))
+        frontier = nxt
+        if not frontier:
+            break
+    return found
+
+
 def _reach(edges: dict[str, set[str]], start: str, targets: set[str], max_depth: int = 8) -> list[str] | None:
     if start in targets:
         return [start]
@@ -169,21 +193,37 @@ def analyze(target_root: str, run_dir: Path, max_findings: int = 60) -> dict:
 
     findings: list[Finding] = []
     seen_pairs: set[tuple] = set()
-    for src in (f for f in all_facts if f.kind == "source"):
+    sink_by_scope: dict[str, Fact] = {}
+    for f in all_facts:
+        if f.kind == "sink" and f.scope:
+            sink_by_scope.setdefault(f.scope, f)
+    # one BFS per distinct start scope, reused by every source in it
+    reach_cache: dict[str, dict[str, list[str]]] = {}
+    sources = [f for f in all_facts if f.kind == "source"]
+    # dedupe sources that share a file+scope: identical taint path
+    uniq: dict[tuple, Fact] = {}
+    for f in sources:
+        uniq.setdefault((f.file, f.scope), f)
+    sources = list(uniq.values())
+
+    for src in sources:
         src_scope = src.scope
         # 1) direct: sink in same scope or within 40 lines after source
         cands = [s for s in all_facts if s.kind == "sink" and (
             (src_scope and s.scope == src_scope) or
             (s.file == src.file and 0 <= s.line - src.line <= 40)
         )]
-        # 2) cross-function: call-graph reachability source-scope -> sink-scope
-        for sink_scope in (sink_scopes - {src_scope}):
-            path = _reach(edges, src_scope, {sink_scope}) if src_scope else None
-            if path:
-                sink = next((s for s in all_facts if s.kind == "sink" and s.scope == sink_scope), None)
-                if sink:
+        # 2) cross-function: one batched BFS from this scope
+        if src_scope:
+            if src_scope not in reach_cache:
+                reach_cache[src_scope] = _reach_all(edges, src_scope, sink_scopes)
+            for sink_scope in reach_cache[src_scope]:
+                sink = sink_by_scope.get(sink_scope)
+                if sink and sink not in cands:
                     cands.append(sink)
         for sink in cands:
+            if len(seen_pairs) > max_findings * 8:
+                break
             key = (src.file, src.line, sink.file, sink.line)
             if key in seen_pairs:
                 continue
