@@ -1,0 +1,128 @@
+"""Submission packet: the thing a human actually attaches to a report.
+
+A finding is not a report. This assembles the pieces a program expects — title,
+severity, CVSS, affected asset, reproduction, impact, remediation, PoC — and
+refuses to present a duplicate as submittable.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import zipfile
+from pathlib import Path
+
+from .prove import LEVEL_ORDER
+from .util import now, read_json, write_json
+
+
+def _best_proof(run_dir: Path) -> dict:
+    proofs = read_json(run_dir / "proof.json", []) or []
+    return max(proofs, key=lambda p: (LEVEL_ORDER.index(p.get("level", "P0")), p.get("cvss_score", 0))) if proofs else {}
+
+
+def _program(run_dir: Path, slug: str | None) -> dict:
+    gate = read_json(run_dir / "disclosure-gate.json", {}) or {}
+    for p in gate.get("programs") or []:
+        return p
+    if slug:
+        try:
+            from .programs import match_repo
+            hits = match_repo(slug)
+            if hits:
+                return hits[0]
+        except Exception:  # noqa: BLE001
+            pass
+    return {}
+
+
+def build(run_dir: Path, platform_hint: str = "") -> dict:
+    advisory = (run_dir / "advisory.md")
+    text = advisory.read_text(encoding="utf-8") if advisory.exists() else ""
+    title = next((l[2:].strip() for l in text.splitlines() if l.startswith("# ")), "untitled finding")
+    proof = _best_proof(run_dir)
+    gate = read_json(run_dir / "disclosure-gate.json", {}) or {}
+    target = read_json(run_dir / "target.json", {}) or {}
+    slug = gate.get("repo") or (target.get("manifest") or {}).get("repo_url") or ""
+    prog = _program(run_dir, slug)
+    verdict = gate.get("verdict") or "unchecked"
+
+    packet = run_dir / "packet"
+    if packet.exists():
+        shutil.rmtree(packet)
+    packet.mkdir(parents=True)
+
+    poc_dir = run_dir / "poc" / str(proof.get("plan_id", ""))
+    if poc_dir.is_dir():
+        shutil.copytree(poc_dir, packet / "poc")
+
+    files = []
+    for name in ("advisory.md", "cve.json", "disclosure.eml", "proof.json",
+                 "disclosure-gate.json", "chains.json", "triage.json"):
+        src = run_dir / name
+        if src.exists():
+            shutil.copy2(src, packet / name)
+            files.append(name)
+    if (run_dir / "chains.json").exists():
+        files.append("chains.json")
+
+    injured = verdict == "duplicate"
+    sev = proof.get("cvss_score")
+    submission = f"""# Submission — {title}
+
+**Status:** {"DO NOT SUBMIT — duplicate" if injured else "ready for human review"}
+**Gate:** {verdict}
+**Program:** {prog.get('program') or 'none matched'} {('(' + ('bounty' if prog.get('pays') else 'VDP') + ')') if prog else ''}
+**Submission URL:** {prog.get('url') or platform_hint or 'find the maintainer channel'}
+**In-scope asset:** {prog.get('asset') or slug or 'state it explicitly'}
+
+## Report fields
+
+| field | value |
+|---|---|
+| Title | {title} |
+| Severity | {proof.get('level', 'P0')} / CVSS {sev if sev is not None else 'n/a'} |
+| Vector | {proof.get('cvss_vector', 'n/a')} |
+| Affected version | state the commit/tag you tested |
+| Component | {proof.get('tool') or 'n/a'} |
+| Weakness | see cve.json problemTypes |
+
+## Reproduction
+
+1. Install/build the target at the tested commit.
+2. Start it with the documented launch command (see advisory).
+3. Run `poc/run.sh` (or `poc/poc.py`) and observe the evidence marker.
+4. Expected: {proof.get('impact') or 'impact'} — marker `{proof.get('marker') or 'n/a'}`.
+
+## Scope instructions (from the program)
+
+> {(prog.get('instruction') or 're-read the program page before submitting').strip()}
+
+## Checklist
+
+- [ ] Gate is not `duplicate`
+- [ ] Program scope re-read on {now()[:10]}; asset is listed
+- [ ] Tested commit/version recorded
+- [ ] PoC runs from a clean checkout
+- [ ] No real credentials or third-party data in the packet
+- [ ] Submitted through the platform's private form, not a public issue
+
+## Attachments
+
+{chr(10).join('- ' + f for f in files) or '- advisory.md'}
+- poc/ (standalone repro)
+"""
+    (packet / "SUBMISSION.md").write_text(submission, encoding="utf-8")
+    meta = {"built_at": now(), "verdict": verdict, "duplicate": injured,
+            "program": prog.get("program"), "submission_url": prog.get("url"),
+            "level": proof.get("level"), "cvss": sev, "title": title,
+            "files": files + ["SUBMISSION.md"]}
+    write_json(packet / "packet.json", meta)
+
+    zip_path = run_dir / "submission.zip"
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in packet.rglob("*"):
+            if p.is_file():
+                z.write(p, p.relative_to(run_dir))
+    meta["zip"] = str(zip_path)
+    return meta
