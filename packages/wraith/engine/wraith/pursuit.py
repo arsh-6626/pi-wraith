@@ -164,6 +164,10 @@ class Pursuit:
                 break
         if not self.s.queue and self.s.status == "running":
             self.s.status = "exhausted" if LEVEL_ORDER.index(self.s.level) < LEVEL_ORDER.index(until_level) else "found"
+        # never end a run on "nothing found" without one deterministic sweep:
+        # a dead ladder is not evidence that the target is safe
+        if self.s.status != "found" and LEVEL_ORDER.index(self.s.level) < 3:
+            self._last_resort()
         self.save()
         self._finish()
         return self.summary()
@@ -527,6 +531,9 @@ class Pursuit:
                     break
 
             elif kind == "finish":
+                self.s.notes.append("episode: brain finished — " + str(action.get("why", ""))[:160])
+                if not proofs and LEVEL_ORDER.index(self.s.level) < 3:
+                    self._last_resort(client)
                 break
 
         p = self.run_dir / "episode.jsonl"
@@ -588,7 +595,10 @@ class Pursuit:
             transcript.append({"iteration": it, "output": out.to_dict()})
             scope = out.scope or {}
             if scope.get("worth_attacking") is False:
+                # the model's judgment is recorded, not obeyed blindly: a dead
+                # brain is not evidence that the target has no boundary
                 self.s.notes.append("brain: not worth attacking — " + str(scope.get("why", ""))[:180])
+                self._attempt("attack", "brain-refusal", "ok", str(scope.get("why", ""))[:300])
                 break
             for bp in out.plans:
                 tool = next((t for t in client.tools if (t.get("name") or "") == bp.tool), None)
@@ -899,6 +909,31 @@ class Pursuit:
         return ("ok" if tried else "empty"), f"blind sweep over {tried} mutating tools"
 
     # ------------------------------------------------------------ finishing
+    def _last_resort(self) -> str:
+        """Deterministic final sweep: direct sink, then every mutating tool.
+
+        This is the anti-give-up invariant. Whatever stopped the ladder — a
+        budget, a brain refusal, an exception — the run ends by trying the two
+        cheapest ways to reach a sink with attacker-chosen arguments.
+        """
+        client = self.boot_res.client if self.boot_res else None
+        if client is None or not (getattr(client, "tools", None) or []):
+            self.s.notes.append("last-resort: no live client/tools")
+            return self.s.level
+        if self.s.opts.get("_last_resort_done"):
+            return self.s.level
+        self.s.opts["_last_resort_done"] = True
+        for name, fn in (("direct_sink", self._direct_sink), ("blind_sweep", self._blind_sweep)):
+            try:
+                outcome, detail = fn(client)
+                self._attempt("attack", f"last-resort:{name}", outcome, detail)
+                if outcome == "target":
+                    self.s.level = max([self.s.level, "P3"], key=LEVEL_ORDER.index)
+                    break
+            except Exception as e:  # noqa: BLE001
+                self._attempt("attack", f"last-resort:{name}", "error", repr(e)[:200])
+        return self.s.level
+
     def _finish(self) -> None:
         if not (self.run_dir / "surface.json").exists():
             write_json(self.run_dir / "surface.json", {"findings": [], "facts": [], "summary": {},

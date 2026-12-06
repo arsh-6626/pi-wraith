@@ -1,0 +1,6040 @@
+{
+ "fetched_at": "2026-12-06T20:11:44Z",
+ "source": "https://raw.githubusercontent.com/arkadiyt/bounty-targets-data/main/data/hackerone_data.json",
+ "programs": [
+  {
+   "platform": "hackerone",
+   "name": "3CX",
+   "handle": "3cx",
+   "url": "https://hackerone.com/3cx",
+   "pays": true,
+   "open": true,
+   "first_response_days": 21.0,
+   "assets": [
+    {
+     "identifier": "3CX Live chat WordPress plugin",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "This is a plugin that integrates 3CX Livechat into a WordPress site. A 3CX installation is required (On Premise or in the Cloud). Link to the plugin: https://wordpress.org/plugins/wp-live-chat-support/ Link to the documentation: https://www.3cx.com/docs/manual/live-chat/"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "8x8",
+   "handle": "8x8-bounty",
+   "url": "https://hackerone.com/8x8-bounty",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "*.ai.8x8.vc",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "\u25b6\ufe0e RDP: If You See Something, Say Something AI Studio: Build Voice & Text AI Agents"
+    },
+    {
+     "identifier": "dashboard.qa.ai.8x8.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "Analytics for 8x8 Work"
+    },
+    {
+     "identifier": "https://github.com/jitsi",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "jitsi/.github",
+      "jitsi/Smack",
+      "jitsi/cla-enforcer",
+      "jitsi/eslint-config-jitsi",
+      "jitsi/excalidraw",
+      "jitsi/excalidraw-backend"
+     ],
+     "instruction": "Open source repositories that support [Jitsi](https://github.com/jitsi/). Jitsi Meet offers free, secure and open-source video conferencing. \u26a0\ufe0f Good faith review of source that a reporter must have no association with the existence of the vulnerability in question. **Proof of Concept Requirements:** \u26a0\ufe0f Vulnerability submissions must include practical exploitation demonstrations on one of the following environments \u25b6\ufe0e The public Jitsi Meet instance ([meet.jit.si](https://meet.jit.si/)) \u25b6\ufe0e 8x8 Video Meetings platform ([8x8.vc](https://8x8.vc/)) \u25b6\ufe0e A self-hosted Jitsi deployment \u26a0\ufe0f For E2EE submi"
+    },
+    {
+     "identifier": "mcp.8x8.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "\u25b6\ufe0e RDP: If You See Something, Say Something 8x8's MCP Catalog"
+    },
+    {
+     "identifier": "video-agent.8x8.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "\u25b6\ufe0e RDP: If You See Something, Say Something 8x8 Video Interaction revolutionizes customer engagement by enabling one-to-one video calls with our easy-to-use solution. Launch live video chats instantly\u2014no sign-ups or downloads needed."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Acronis",
+   "handle": "acronis",
+   "url": "https://hackerone.com/acronis",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "Acronis Agent",
+     "type": "DOWNLOADABLE_EXECUTABLES",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Acronis Agent is a client-side application for Acronis Cyber Protect that incorporates backup and cyber protection mechanisms. You may download versions for all supported platforms from [here](https://mc-beta-cloud.acronis.com/download/u/baas/4.0/)."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Airtable",
+   "handle": "airtable",
+   "url": "https://hackerone.com/airtable",
+   "pays": true,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "airtable.js SDK (https://www.npmjs.com/package/airtable)",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "airtable/airtable.js"
+     ],
+     "instruction": "- Install `airtable.js` via `npm install airtable` - Visit https://staging.airtable.com/account and generate an API key - Create a new Javascript file and add the following lines: ```javascript const Airtable = require('airtable'); const airtable = new Airtable({ apiKey: 'PUT YOUR API KEY HERE', endpointUrl: 'https://api-staging.airtable.com', // IMPORTANT: you MUST set the endpointUrl attribute to this URL, or else you will be testing on airtable.com, which is out of scope }); ``` See https://staging.airtable.com/api for instructions on how to use the API, as well as [the source code on Githu"
+    },
+    {
+     "identifier": "https://www.npmjs.com/package/@airtable/mcp-cli",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Source code for our MCP CLI. Vulnerabilities assuming a malicious MCP server must be paired with a demonstrated MCP exploit that provides a full exploit chain in order to be considered."
+    },
+    {
+     "identifier": "mcp.staging.airtable.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Use the official Airtable MCP CLI (https://www.npmjs.com/package/@airtable/mcp-cli) to interact with the MCP server. MCP CLI code is also in scope, but vulnerabilities assuming a malicious MCP server must be paired with a demonstrated MCP exploit that provides a full exploit chain."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Amazon Vulnerability Research Program",
+   "handle": "amazonvrp",
+   "url": "https://hackerone.com/amazonvrp",
+   "pays": true,
+   "open": true,
+   "first_response_days": 152.0,
+   "assets": [
+    {
+     "identifier": "GenAI Apps under *.amazon.*",
+     "type": "AI_MODEL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "This is a catchall for any GenAI applications found under \\*.amazon.\\*. Rufus is an example of this."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Anthropic",
+   "handle": "anthropic",
+   "url": "https://hackerone.com/anthropic",
+   "pays": true,
+   "open": true,
+   "first_response_days": 13.0,
+   "assets": [
+    {
+     "identifier": "API & SDKs",
+     "type": "AI_MODEL",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "anthropics/anthropic-sdk-python",
+      "anthropics/anthropic-sdk-typescript",
+      "anthropics/claude-agent-sdk-python",
+      "anthropics/claude-agent-sdk-typescript"
+     ],
+     "instruction": "[Core] Anthropic's API enables enterprise customers to programmatically interact with Claude, supporting their diverse business requirements. Claude is a large language model (LLM) that has been trained to be a helpful assistant in a conversational tone. For additional information on the API and SDKs, please see the following documentation: [API](https://docs.anthropic.com/claude/reference/getting-started-with-the-api/) (Note: Please remember to use the [staging hostname](https://api-staging.anthropic.com/).) [Python SDK](https://github.com/anthropics/anthropic-sdk-python) [Python Agent SDK](h"
+    },
+    {
+     "identifier": "Claude Code",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "anthropics/claude-code",
+      "anthropics/claude-code-action"
+     ],
+     "instruction": "[Core] **In Scope:** * Bypassing permission prompts for unauthorized command execution (excluding pre-approved or user-allowed commands) * Bypassing permission prompts for file write operations outside working directory * Misrepresenting parameters or tools in permission prompts by displaying different information than what will actually be executed (see exclusion below related environment-specific settings). * Executing commands or tools invisibly to users * https://github.com/anthropics/claude-code * https://github.com/anthropics/claude-code-action **Out of Scope:** * Abusing intended functi"
+    },
+    {
+     "identifier": "Claude Desktop Extensions and Claude.ai MCP servers",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "[Non-Core] Connectors (e.g., desktop extensions, local MCP servers, and remote MCP servers) installable from the Claude.ai & Desktop Connectors directory may be developed by Anthropic or created independently by third-party developers. Vulnerabilities discovered in Anthropic developed software are in-scope for Anthropic's HackerOne program. Note that any vulnerabilities discovered in software developed by third parties (whether or not they are included in Anthropic's Connectors Directory) are not in scope for Anthropic\u2019s HackerOne program and should be reported directly to those third-party de"
+    },
+    {
+     "identifier": "anthropic.atlassian.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "[Non-Core] Note: It is working as intended that there are 4 queues accessible with an external account: AP Inbox, Finsys Intake, and Dev Accounts Payable. Reports about this will be closed as Informative. If you are able to access any sensitive information, please do open a report. "
+    },
+    {
+     "identifier": "api.anthropic.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "[Core]"
+    },
+    {
+     "identifier": "claude.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "[Core] Claude, a next-generation AI assistant trained to be helpful, honest and harmless, is accessible through a chat interface on claude.ai. Claude is capable of a wide variety of conversational and text and image processing tasks and can help with use cases including summarization, search, creative and collaborative writing, Q&A, coding, and more. Claude can be accessed via [Claude.ai](https://www.claude.ai), which contains features such as 100k context windows and image & file uploads."
+    },
+    {
+     "identifier": "console.anthropic.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "[Core]"
+    },
+    {
+     "identifier": "docs.anthropic.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "[Non-Core]"
+    },
+    {
+     "identifier": "support.anthropic.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "[Non-Core]"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Arc",
+   "handle": "arc-bbp",
+   "url": "https://hackerone.com/arc-bbp",
+   "pays": true,
+   "open": true,
+   "first_response_days": 9.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/circlefin/arc-node",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/arc-node"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/arc-remote-signer",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/arc-remote-signer"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/malachite",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/malachite"
+     ],
+     "instruction": "The repository containing the source-code for Malachite. Malachite is a Byzantine-fault tolerant (BFT) consensus engine implemented in Rust. ==Partial scope only:== in scope is code/crates minus the starknet and test folders; everything outside code/crates is out of scope."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Automattic",
+   "handle": "automattic",
+   "url": "https://hackerone.com/automattic",
+   "pays": true,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "Jetpack",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Automattic/jetpack"
+     ],
+     "instruction": "Any issues related to the Jetpack plugin https://github.com/Automattic/jetpack and/or https://jetpack.com/"
+    },
+    {
+     "identifier": "WordPress Plugins & Themes",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Automattic/WP-Job-Manager",
+      "Automattic/sensei"
+     ],
+     "instruction": "Any security issue found on any WordPress plugin or theme that's **maintained/created by Automattic**. This includes but is not limited to - WP-Supercache (https://wordpress.org/plugins/wp-super-cache/) - WP-Job-Manager (https://github.com/Automattic/WP-Job-Manager) - Sensei LMS (https://github.com/Automattic/sensei) See https://profiles.wordpress.org/automattic/ for more details"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Basecamp",
+   "handle": "basecamp",
+   "url": "https://hackerone.com/basecamp",
+   "pays": true,
+   "open": true,
+   "first_response_days": 20.0,
+   "assets": [
+    {
+     "identifier": "app.fizzy.do",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "basecamp/fizzy",
+      "basecamp/fizzy-saas"
+     ],
+     "instruction": "Full source code is available at https://github.com/basecamp/fizzy and https://github.com/basecamp/fizzy-saas"
+    },
+    {
+     "identifier": "https://github.com/basecamp/once-campfire",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "basecamp/once-campfire"
+     ],
+     "instruction": "[Campfire](https://once.com/campfire) is an installable, self-hosted group chat system designed, built, and backed by 37signals. https://once.com/campfire"
+    },
+    {
+     "identifier": "https://github.com/basecamp/trix",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "basecamp/trix"
+     ],
+     "instruction": "[Trix](https://trix-editor.org/) is a rich text editor used in HEY. Findings in Trix that are reproducible in HEY are eligible for bounties, but other issues that are mitigated in HEY and only reproducible in standalone Trix or in a different app setting are not eligible for bounty. "
+    },
+    {
+     "identifier": "https://github.com/basecamp/writebook",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "basecamp/writebook"
+     ],
+     "instruction": "[Writebook](https://once.com/writebook) is an installable, self-hosted app to publish your own books on the web. https://once.com/writebook"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Booking.com",
+   "handle": "bookingcom",
+   "url": "https://hackerone.com/bookingcom",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "chat.booking.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Braze, Inc.",
+   "handle": "braze_inc",
+   "url": "https://hackerone.com/braze_inc",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "https://bug-bounty-mcp.k8s.tools-001.d-use-1.braze-dev.com/mcp",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Bumble",
+   "handle": "bumble",
+   "url": "https://hackerone.com/bumble",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "app.geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "deeplinks.geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "gateway.geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "links.geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "payments.geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "presence.geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "social.geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "sockets.geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "www.geneva-staging.chat",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": " "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Chainlink",
+   "handle": "chainlink",
+   "url": "https://hackerone.com/chainlink",
+   "pays": true,
+   "open": true,
+   "first_response_days": 548.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/smartcontractkit/chainlink",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "smartcontractkit/chainlink"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/smartcontractkit/chainlink-evm/tree/develop/contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "smartcontractkit/chainlink-evm"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/smartcontractkit/chainlink-solana/tree/develop/contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "smartcontractkit/chainlink-solana"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/smartcontractkit/external-adapters-js/",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "smartcontractkit/external-adapters-js"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/smartcontractkit/staking-v0.1/tree/master/contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "smartcontractkit/staking-v0.1"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Chia Network",
+   "handle": "chia_network",
+   "url": "https://hackerone.com/chia_network",
+   "pays": true,
+   "open": true,
+   "first_response_days": 14.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/Chia-Network/chia-blockchain",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Chia-Network/chia-blockchain"
+     ],
+     "instruction": "Chia core"
+    },
+    {
+     "identifier": "https://github.com/Chia-Network/chia-blockchain-gui",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Chia-Network/chia-blockchain-gui"
+     ],
+     "instruction": "Chia desktop"
+    },
+    {
+     "identifier": "https://github.com/Chia-Network/chia_rs",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Chia-Network/chia_rs"
+     ],
+     "instruction": "Chia RUST implementations"
+    },
+    {
+     "identifier": "https://github.com/Chia-Network/chiapos",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Chia-Network/chiapos"
+     ],
+     "instruction": "Chia Proof of Space plotter"
+    },
+    {
+     "identifier": "https://github.com/Chia-Network/chiavdf",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Chia-Network/chiavdf"
+     ],
+     "instruction": "ChiaVDF (Verifiable Delay Function) for Timelords"
+    },
+    {
+     "identifier": "https://github.com/Chia-Network/clvm_rs",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Chia-Network/clvm_rs"
+     ],
+     "instruction": "Chia RUST implementations"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Circle",
+   "handle": "circle-bbp",
+   "url": "https://hackerone.com/circle-bbp",
+   "pays": true,
+   "open": true,
+   "first_response_days": 5.0,
+   "assets": [
+    {
+     "identifier": "http://github.com/circlefin/noble-cctp",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/noble-cctp"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/aptos-cctp",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/aptos-cctp"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/buidl-wallet-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/buidl-wallet-contracts"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/evm-cctp-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/evm-cctp-contracts"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/evm-cpn-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/evm-cpn-contracts"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/evm-gateway-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/evm-gateway-contracts"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/evm-xreserve-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/evm-xreserve-contracts"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/noble-fiattokenfactory",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/noble-fiattokenfactory"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/solana-cctp-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/solana-cctp-contracts"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/solana-gateway-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/solana-gateway-contracts"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/stablecoin-aptos",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/stablecoin-aptos"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/stablecoin-evm",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/stablecoin-evm"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/stablecoin-near",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/stablecoin-near"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/stablecoin-starknet",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/stablecoin-starknet"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/stablecoin-sui",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/stablecoin-sui"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/stablecoin-xlm",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/stablecoin-xlm"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/starknet-cctp",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/starknet-cctp"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/stellar-cctp",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/stellar-cctp"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/sui-cctp",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/sui-cctp"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Cloudflare Public Bug Bounty",
+   "handle": "cloudflare",
+   "url": "https://hackerone.com/cloudflare",
+   "pays": true,
+   "open": true,
+   "first_response_days": 11.0,
+   "assets": [
+    {
+     "identifier": "AI Gateway",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "https://developers.cloudflare.com/ai-gateway/"
+    },
+    {
+     "identifier": "CDNJS",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "cdnjs/cdnjs"
+     ],
+     "instruction": "CDNJS is a free and open source project to organize and provide popular front-end web development resources to developers via a fast CDN infrastructure without usage limitations and fees. https://github.com/cdnjs/cdnjs https://blog.cloudflare.com/an-update-on-cdnjs/"
+    },
+    {
+     "identifier": "Workers AI",
+     "type": "AI_MODEL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Reports on Prompt Injection attacks on models hosted by Workers AI without demonstrating an impact on Cloudflare will not be accepted. "
+    },
+    {
+     "identifier": "https://github.com/cloudflare/vinext",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "cloudflare/vinext"
+     ],
+     "instruction": " The Next.js API surface, reimplemented on Vite. Experimental \u2014 under heavy development. Triage may delay for this repo as we will be assessing for duplicates."
+    },
+    {
+     "identifier": "https://github.com/cloudflare/workerd",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "cloudflare/workerd"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Coinbase",
+   "handle": "coinbase",
+   "url": "https://hackerone.com/coinbase",
+   "pays": true,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "https://github.com/coinbase/cb-mpc",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "coinbase/cb-mpc"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/coinbase/cb-mpc-go",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "coinbase/cb-mpc-go"
+     ],
+     "instruction": "While we appreciate submissions regarding this repo, this repo is not eligible for bounties."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Corporate Tools",
+   "handle": "corporatetools",
+   "url": "https://hackerone.com/corporatetools",
+   "pays": true,
+   "open": true,
+   "first_response_days": 19.0,
+   "assets": [
+    {
+     "identifier": "chat-agent.corporatetools.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "chat.corporatetools.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "mcp.northwestregisteredagent.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "v2-chat.corporatetools.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Crowdstrike",
+   "handle": "crowdstrike",
+   "url": "https://hackerone.com/crowdstrike",
+   "pays": true,
+   "open": true,
+   "first_response_days": 32.0,
+   "assets": [
+    {
+     "identifier": "*.bionic.ai",
+     "type": "WILDCARD",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Excluding 3rd party maintained targets"
+    },
+    {
+     "identifier": "sgnl.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Including all public SGNL infrastructure"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Discourse",
+   "handle": "discourse",
+   "url": "https://hackerone.com/discourse",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/discourse/discourse",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "discourse/discourse"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Doppler",
+   "handle": "doppler",
+   "url": "https://hackerone.com/doppler",
+   "pays": true,
+   "open": true,
+   "first_response_days": 8.0,
+   "assets": [
+    {
+     "identifier": "doppler",
+     "type": "DOWNLOADABLE_EXECUTABLES",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "DopplerHQ/cli"
+     ],
+     "instruction": "This is the pre-built binary based on the Doppler CLI [source code](https://github.com/DopplerHQ/cli) (also in scope). You can find all builds on [cli.doppler.com](https://cli.doppler.com/download) or on [GitHub](https://github.com/DopplerHQ/cli/releases). The CLI can be installed via brew, scoop, apt, yum, sh + curl/wget, and [more](https://github.com/DopplerHQ/cli/blob/master/INSTALL.md)."
+    },
+    {
+     "identifier": "https://github.com/DopplerHQ/cli",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "DopplerHQ/cli"
+     ],
+     "instruction": "The Doppler CLI is the primary agent for retrieving secrets and executing your applications. It communicates with the Doppler API, which is also in scope. You can read more about the CLI on our [Docs hub](https://docs.doppler.com/docs/cli), or [Install](https://cli.doppler.com/download) it and give it a spin. Notable commands we're especially interested in: - `doppler login`: orchestrates the auth flow - `doppler run`: executes the specified process with secrets injected as environment variables - `doppler update`: installs the latest CLI Build instructions can be found on [GitHub](https://git"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Eternal",
+   "handle": "eternal",
+   "url": "https://hackerone.com/eternal",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "https://mcp-server.zomato.com/mcp",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Exodus",
+   "handle": "exodus",
+   "url": "https://hackerone.com/exodus",
+   "pays": true,
+   "open": true,
+   "first_response_days": 4.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/ExodusOSS/bytes",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "ExodusOSS/bytes"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/ExodusOSS/crypto",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "ExodusOSS/crypto"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/ExodusOSS/hydra",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "ExodusOSS/hydra"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Faraday, Inc.",
+   "handle": "faraday_inc",
+   "url": "https://hackerone.com/faraday_inc",
+   "pays": true,
+   "open": true,
+   "first_response_days": 2.0,
+   "assets": [
+    {
+     "identifier": "api.faraday.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "JWT is the user, not the account. Switching accounts changes what the JWT can do. API keys are shared by every member and appear in GraphQL, REST, and the UI; seeing your own key is intended. Cross-account requires curl from two unrelated users (different emails, never invited, not a parent/sub pair) with a fresh JWT taken after /v1/me or /v1/accounts/current shows the attacker. Connecting to a host you configured (Connections, SFTP, webhooks) is the product. SSRF is in scope only if the worker reaches Faraday-internal or other-customer space. Proof is reachability, not a pasted secret. Catalo"
+    },
+    {
+     "identifier": "api.pro.faraday.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Catalog histograms and Faraday-provided consumer attributes are public (https://faraday.ai/catalog). Cross-account requires two unrelated users and curl from both sides. Copy a fresh token after the session shows the attacker identity. A 200 on your own resource is not evidence. Admin vs member privilege gain is in scope."
+    },
+    {
+     "identifier": "app.faraday.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Same auth model as api.faraday.ai. Frontend \"enabled\" flags and hidden consoles are intended; access control is at the API. Non-secret tokens in /api/environment.js and public third-party client tokens (PostHog, Knock, Algolia, Auth0 client id, Rollbar, Intercom) are out unless you use one to read or change another customer's data. Self-XSS is out. Stored XSS is in only if it runs for a victim who is not the attacker."
+    },
+    {
+     "identifier": "mcp.faraday.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Unauthenticated tool execution or customer data without a valid Faraday API key is in scope. Listing tools is out. Running tools with a valid key is the product."
+    },
+    {
+     "identifier": "pro.faraday.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Catalog histograms and Faraday-provided consumer attributes are public (https://faraday.ai/catalog). Cross-account requires two unrelated users and curl from both sides. Copy a fresh token after the session shows the attacker identity. A 200 on your own resource is not evidence. Admin vs member privilege gain is in scope."
+    },
+    {
+     "identifier": "vault2.faraday.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Reachable from the public internet (no IP allowlist) is intended. Do not report that. Unauthenticated access to secrets is in scope. DoS, including resource exhaustion, is out."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Files.com",
+   "handle": "files",
+   "url": "https://hackerone.com/files",
+   "pays": true,
+   "open": true,
+   "first_response_days": 51.0,
+   "assets": [
+    {
+     "identifier": "Files.com On-Premise Agent",
+     "type": "DOWNLOADABLE_EXECUTABLES",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Files.com On-Premise Agent Full documentation for the Files.com On-Premise Agent can be found here: https://www.files.com/docs/on-premise/agent. The Files.com On-Premise Agent is tied to your specific site (https://sitename.files.com) that was generated when you created the trial using the [BUGBOUNTY] setup process defined in the Policy section."
+    },
+    {
+     "identifier": "Files.com SDKs and MCP",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Full documentation for the Files.com SDK\u2019s can be found here: https://developers.files.com/#per-language-sdks "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Freshworks ",
+   "handle": "freshworks",
+   "url": "https://hackerone.com/freshworks",
+   "pays": true,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "com.freshchat.agent.android",
+     "type": "GOOGLE_PLAY_APP_ID",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Freshchat Android app can be downloaded from https://play.google.com/store/apps/details?id=com.freshchat.agent.android "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "GitHub",
+   "handle": "github",
+   "url": "https://hackerone.com/github",
+   "pays": true,
+   "open": true,
+   "first_response_days": 226.0,
+   "assets": [
+    {
+     "identifier": "Copilot",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Copilot Chat on dotcom",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Copilot Coding Agent",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Copilot Spaces",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Copilot for Business",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Dependabot",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "dependabot/dependabot-core",
+      "en/articles"
+     ],
+     "instruction": "Dependabot powers GitHub's [automated security fixes](https://help.github.com/en/articles/configuring-automated-security-fixes). This feature allows GitHub users to automatically update vulnerable dependencies. The core logic of Dependabot is [open-source](https://github.com/dependabot/dependabot-core) and an [overview of the architecture](https://github.com/dependabot/dependabot-core#architecture) is available. * Execution environment breakout attacks, providing access to private networked resources or other users' data * Security issues in [`dependabot-core`](https://github.com/dependabot/de"
+    },
+    {
+     "identifier": "GitHub CSP",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "targets/github.html"
+     ],
+     "instruction": "While content-injection vulnerabilities are already in-scope for our [GitHub.com bounty](https://bounty.github.com/targets/github.html), we also accept bounty reports for novel [CSP](https://developers.google.com/web/fundamentals/security/csp/) bypasses affecting GitHub.com, even if they do not include a content-injection vulnerability. Using an intercepting proxy or your browser's developer tools, experiment with injecting content into the DOM. See if you can execute arbitrary JavaScript or exfiltrate sensitive page contents such as CSRF tokens. Reports of other previously-unknown impacts fro"
+    },
+    {
+     "identifier": "GitHub Enterprise Server",
+     "type": "HARDWARE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "enterprise/admin"
+     ],
+     "instruction": "GitHub Enterprise Server is the on-premise version of GitHub Enterprise. GitHub Enterprise Server shares a code-base with GitHub.com, is built on Ruby on Rails and leverages a number of open source technologies. GitHub Enterprise Server adds a number of features for enterprise infrastructures, including additional authentication backends and clustering options. Below is a subset of features unique to GitHub Enterprise that might be interesting to investigate. * Bypassing instance-wide authentication, also known as [*private mode*](https://help.github.com/enterprise/admin/guides/installation/en"
+    },
+    {
+     "identifier": "education.github.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "education/classroom"
+     ],
+     "instruction": "GitHub Education offers a variety of tools to help educators and researchers work more effectively inside and outside of the classroom. More details are available at https://education.github.com/. GitHub Classroom is [open-source](https://github.com/education/classroom)"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "HackerOne",
+   "handle": "security",
+   "url": "https://hackerone.com/security",
+   "pays": true,
+   "open": true,
+   "first_response_days": 2.0,
+   "assets": [
+    {
+     "identifier": "*.vpn.hackerone.net",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "droe/sslsplit"
+     ],
+     "instruction": "The HackerOne hacker VPN is used by hackers and HackerOne personnel. We'd be most interested in vulnerabilities that allow you to route traffic to other clients (lack of client isolation), routing traffic to internal HackerOne / Amazon networks, and bypassing [sslsplit](https://github.com/droe/sslsplit). Traffic routed through the VPN will originate from `66.232.20.0/23` or `206.166.248.0/23` (HackerOne netblocks). The VPN is based on OpenVPN."
+    },
+    {
+     "identifier": "https://github.com/Hacker0x01/react-datepicker",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "Hacker0x01/react-datepicker"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://hackerone.com/mcp",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "hostinger ",
+   "handle": "hostinger",
+   "url": "https://hackerone.com/hostinger",
+   "pays": true,
+   "open": true,
+   "first_response_days": 4.0,
+   "assets": [
+    {
+     "identifier": "ai-builder.hostinger.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "HubSpot",
+   "handle": "hubspot",
+   "url": "https://hackerone.com/hubspot",
+   "pays": true,
+   "open": true,
+   "first_response_days": 3.0,
+   "assets": [
+    {
+     "identifier": "chatspot.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "inDrive",
+   "handle": "indrive",
+   "url": "https://hackerone.com/indrive",
+   "pays": true,
+   "open": true,
+   "first_response_days": 15.0,
+   "assets": [
+    {
+     "identifier": "chat.eu-east-1.indriverapp.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Region: eu-east-1"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "KAYAK",
+   "handle": "kayak",
+   "url": "https://hackerone.com/kayak",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "kayak.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Krisp",
+   "handle": "krisp",
+   "url": "https://hackerone.com/krisp",
+   "pays": true,
+   "open": true,
+   "first_response_days": 7.0,
+   "assets": [
+    {
+     "identifier": "*.krisp.ai",
+     "type": "WILDCARD",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Except for OOS domains"
+    },
+    {
+     "identifier": "account.krisp.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Krisp account frontend "
+    },
+    {
+     "identifier": "analytics.krisp.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Krisp analytics"
+    },
+    {
+     "identifier": "api.krisp.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Krisp API"
+    },
+    {
+     "identifier": "app.krisp.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Krisp account frontend "
+    },
+    {
+     "identifier": "help-jp.krisp.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "Misconfigurations are in scope and may be awarded"
+    },
+    {
+     "identifier": "help.krisp.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "Misconfigurations are in scope and may be awarded"
+    },
+    {
+     "identifier": "https://download.krisp.ai/mac",
+     "type": "DOWNLOADABLE_EXECUTABLES",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Krisp MacOS electron app. Bypassing free minutes limitation via changing frontend applications' logic is out of scope"
+    },
+    {
+     "identifier": "https://download.krisp.ai/win",
+     "type": "DOWNLOADABLE_EXECUTABLES",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Krisp Windows electron app. Bypassing free minutes limitation via changing frontend applications' logic is out of scope"
+    },
+    {
+     "identifier": "krisp.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "resources.krisp.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "Misconfigurations are in scope and may be awarded"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Kubernetes",
+   "handle": "kubernetes",
+   "url": "https://hackerone.com/kubernetes",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "github.com/kubernetes-csi",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes-csi/cluster-driver-registrar",
+      "kubernetes-csi/csi-driver-fibre-channel",
+      "kubernetes-csi/csi-driver-flex",
+      "kubernetes-csi/csi-driver-host-path",
+      "kubernetes-csi/csi-driver-image-populator",
+      "kubernetes-csi/csi-driver-iscsi"
+     ],
+     "instruction": "Kubernetes CSI drivers & infrastructure. Not all repos are eligible for bounty. Eligible for bounty: - github.com/kubernetes-csi/external-provisioner - github.com/kubernetes-csi/external-snapshotter - github.com/kubernetes-csi/node-driver-registrar - github.com/kubernetes-csi/livenessprobe - github.com/kubernetes-csi/csi-release-tools - github.com/kubernetes-csi/csi-lib-utils - github.com/kubernetes-csi/kubernetes-csi.github.io - github.com/kubernetes-csi/docs Ineligible: - github.com/kubernetes-csi/driver-registrar (deprecated) - github.com/kubernetes-csi/csi-test - github.com/kubernetes-csi/"
+    },
+    {
+     "identifier": "https://github.com/kubernetes-client",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes-client/gen",
+      "kubernetes-client/java",
+      "kubernetes-client/python",
+      "kubernetes-client/python-base"
+     ],
+     "instruction": "Kubernetes client libraries. The stable libraries are eligible for bounty, including: - https://github.com/kubernetes-client/python - https://github.com/kubernetes-client/java Supporting libraries are also eligible: - https://github.com/kubernetes-client/gen - https://github.com/kubernetes-client/python-base All other libraries are ineligible for bounty due to the alpha status or work in progress status."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/api",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/api"
+     ],
+     "instruction": "The canonical location of the Kubernetes API definition."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/apiextensions-apiserver",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/apiextensions-apiserver"
+     ],
+     "instruction": "API server for API extensions like CustomResourceDefinitions"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/apimachinery",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/apimachinery"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/kubernetes/apiserver",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/apiserver"
+     ],
+     "instruction": "Library for writing a Kubernetes-style API server."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/autoscaler",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/autoscaler"
+     ],
+     "instruction": "Autoscaling components for Kubernetes "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cli-runtime",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/cli-runtime"
+     ],
+     "instruction": "Set of helpers for creating kubectl commands and plugins."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/client-go",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/client-go"
+     ],
+     "instruction": "Go client for Kubernetes."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cloud-provider",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/cloud-provider"
+     ],
+     "instruction": "cloud-provider defines the shared interfaces which Kubernetes cloud providers implement. These interfaces allow various controllers to integrate with any cloud provider in a pluggable fashion. Also serves as an issue tracker for SIG Cloud Provider. "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cloud-provider-alibaba-cloud",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/cloud-provider-alibaba-cloud"
+     ],
+     "instruction": "CloudProvider for Alibaba Cloud Vendor-specific plugins are not eligible for bounty. We recommend reporting vulnerabilities through the vendor's bug bounty program instead."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cloud-provider-aws",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/cloud-provider-aws"
+     ],
+     "instruction": "Vendor-specific plugins are not eligible for bounty. We recommend reporting vulnerabilities through the vendor's bug bounty program instead."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cloud-provider-azure",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/cloud-provider-azure"
+     ],
+     "instruction": "Cloud provider for Azure Vendor-specific plugins are not eligible for bounty. We recommend reporting vulnerabilities through the vendor's bug bounty program instead."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cloud-provider-gcp",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/cloud-provider-gcp"
+     ],
+     "instruction": "Vendor-specific plugins are not eligible for bounty. We recommend reporting vulnerabilities through the vendor's bug bounty program instead."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cloud-provider-openstack",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/cloud-provider-openstack"
+     ],
+     "instruction": "Vendor-specific plugins are not eligible for bounty. We recommend reporting vulnerabilities through the vendor's bug bounty program instead."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cloud-provider-sample",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/cloud-provider-sample"
+     ],
+     "instruction": "Sample of how to build a cloud provider repo. This will build a Kubernetes image which deploys on bare metal. It uses the fake cloud provider. It consumes the K8s/K8s build artifact and adds to it the Cloud Controller Manager and CSI Daemon Set. Example code."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cloud-provider-vsphere",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/cloud-provider-vsphere"
+     ],
+     "instruction": "Kubernetes Cloud Provider for vSphere (Beta) Vendor-specific plugins are not eligible for bounty. We recommend reporting vulnerabilities through the vendor's bug bounty program instead."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cluster-bootstrap",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/cluster-bootstrap"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cluster-registry",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/cluster-registry"
+     ],
+     "instruction": "Cluster Registry API"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/code-generator",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/code-generator"
+     ],
+     "instruction": "Generators for kube-like API types"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/community",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/community"
+     ],
+     "instruction": "Kubernetes community content"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/component-base",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/component-base"
+     ],
+     "instruction": "Shared code for kubernetes core components"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/cri-api",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/cri-api"
+     ],
+     "instruction": "Container Runtime Interface (CRI) \u2013 a plugin interface which enables kubelet to use a wide variety of container runtimes. "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/csi-api",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/csi-api"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/kubernetes/csi-translation-lib",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/csi-translation-lib"
+     ],
+     "instruction": "Staging repo for CSI Migration/Translation libraries "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/dns",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/dns"
+     ],
+     "instruction": "Kubernetes DNS service"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/enhancements",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/enhancements"
+     ],
+     "instruction": "Features tracking repo for Kubernetes releases "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/examples",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/examples"
+     ],
+     "instruction": "Kubernetes application example tutorials"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/frakti",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/frakti"
+     ],
+     "instruction": "The hypervisor-based container runtime for Kubernetes. Vendor-specific plugins are not eligible for bounty. We recommend reporting vulnerabilities through the vendor's bug bounty program instead."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/funding",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/funding"
+     ],
+     "instruction": "Funding requests for project infrastructure, events, and consulting."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/gengo",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/gengo"
+     ],
+     "instruction": "Gengo library for code generation."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/git-sync",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/git-sync"
+     ],
+     "instruction": "A sidecar app which clones a git repo and keeps it in sync with the upstream."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/k8s.io",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/k8s.io"
+     ],
+     "instruction": "Kubernetes files for various *.k8s.io sites"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/klog",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "golang/glog",
+      "kubernetes/klog"
+     ],
+     "instruction": "Forked from golang/glog Leveled execution logs for Go (fork of https://github.com/golang/glog)"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kompose",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kompose"
+     ],
+     "instruction": "Go from Docker Compose to Kubernetes "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kops",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kops"
+     ],
+     "instruction": "Kubernetes Operations (kops) - Production Grade K8s Installation, Upgrades, and Management "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kube-aggregator",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kube-aggregator"
+     ],
+     "instruction": "Aggregator for Kubernetes-style API servers: dynamic registration, discovery summarization, secure proxy"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kube-controller-manager",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kube-controller-manager"
+     ],
+     "instruction": "kube-controller-manager component configs"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kube-deploy",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kube-deploy"
+     ],
+     "instruction": "A place for cluster deployment automation "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kube-openapi",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kube-openapi"
+     ],
+     "instruction": "Kubernetes OpenAPI spec generation & serving"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kube-proxy",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kube-proxy"
+     ],
+     "instruction": "kube-proxy component configs"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kube-scheduler",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kube-scheduler"
+     ],
+     "instruction": "kube-scheduler component configs"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kube-state-metrics",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kube-state-metrics"
+     ],
+     "instruction": "Add-on agent to generate and expose cluster-level metrics. "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kubeadm",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kubeadm"
+     ],
+     "instruction": "Aggregator for issues filed against kubeadm "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kubectl",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kubectl"
+     ],
+     "instruction": "Issue tracker and mirror of kubectl code "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kubelet",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kubelet"
+     ],
+     "instruction": "kubelet component configs"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kubernetes",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/kubernetes"
+     ],
+     "instruction": "Production-Grade Container Scheduling and Management"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kubernetes-anywhere",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/kubernetes-anywhere"
+     ],
+     "instruction": "{concise,reliable,cross-platform} turnup of Kubernetes clusters DEPRECATED"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/kubernetes-template-project",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/kubernetes-template-project"
+     ],
+     "instruction": "A template for starting new projects on the github.com/kubernetes organization"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/legacy-cloud-providers",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/legacy-cloud-providers"
+     ],
+     "instruction": "This repository hosts the legacy in-tree cloud providers. Out-of-tree cloud providers can consume packages in this repo to support legacy implementations of their Kubernetes cloud provider. Vendor-specific plugins are not eligible for bounty. We recommend reporting vulnerabilities through the vendor's bug bounty program instead."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/metrics",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/metrics"
+     ],
+     "instruction": "Kubernetes metrics-related API types and clients"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/minikube",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/minikube"
+     ],
+     "instruction": "Run Kubernetes locally "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/node-api",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/node-api"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/kubernetes/node-problem-detector",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/node-problem-detector"
+     ],
+     "instruction": "This is a place for various problem detectors running on the Kubernetes nodes. "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/org",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/org"
+     ],
+     "instruction": "Meta configuration for Kubernetes Github Org "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/perf-tests",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/perf-tests"
+     ],
+     "instruction": "Performance tests and benchmarks "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/publishing-bot",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/publishing-bot"
+     ],
+     "instruction": "Code behind the robot to publish from staging to real repositories."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/release",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/release"
+     ],
+     "instruction": "Release infrastructure for Kubernetes and related components "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/repo-infra",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/repo-infra"
+     ],
+     "instruction": "Kubernetes repository infrastucture tools "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/sample-apiserver",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/sample-apiserver"
+     ],
+     "instruction": "Reference implementation of an apiserver for a custom Kubernetes API. Example code."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/sample-cli-plugin",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/sample-cli-plugin"
+     ],
+     "instruction": "Sample kubectl plugin"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/sample-controller",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/sample-controller"
+     ],
+     "instruction": "Repository for sample controller. Complements sample-apiserver"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/security",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/security"
+     ],
+     "instruction": "Kubernetes Security Process and Security Committee docs"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/sig-release",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/sig-release"
+     ],
+     "instruction": "Repo for SIG release "
+    },
+    {
+     "identifier": "https://github.com/kubernetes/steering",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes/steering"
+     ],
+     "instruction": "The Kubernetes Steering Committee"
+    },
+    {
+     "identifier": "https://github.com/kubernetes/test-infra",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/test-infra"
+     ],
+     "instruction": "Test infrastructure for the Kubernetes project."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/utils",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/utils"
+     ],
+     "instruction": "Non-Kubernetes-specific utility libraries which are consumed by multiple projects."
+    },
+    {
+     "identifier": "https://github.com/kubernetes/website",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes/website"
+     ],
+     "instruction": "Kubernetes website and documentation repo:"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Matomo",
+   "handle": "matomo",
+   "url": "https://hackerone.com/matomo",
+   "pays": true,
+   "open": true,
+   "first_response_days": 14.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/matomo-org/developer-documentation",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "matomo-org/developer-documentation"
+     ],
+     "instruction": "Developer Documentation. Vulnerabilities are only in scope in case they affect https://developer.matomo.org/"
+    },
+    {
+     "identifier": "https://github.com/matomo-org/docker",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "matomo-org/docker"
+     ],
+     "instruction": " Official Docker project for Matomo Analytics "
+    },
+    {
+     "identifier": "https://github.com/matomo-org/matomo",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "matomo-org/matomo"
+     ],
+     "instruction": "this repository contains the source code of Matomo Analytics"
+    },
+    {
+     "identifier": "https://github.com/matomo-org/tracker-proxy",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "matomo-org/tracker-proxy"
+     ],
+     "instruction": "Matomo Tracker Proxy"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "MongoDB",
+   "handle": "mongodb",
+   "url": "https://hackerone.com/mongodb",
+   "pays": true,
+   "open": true,
+   "first_response_days": 2.0,
+   "assets": [
+    {
+     "identifier": "Evergreen",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "evergreen-ci/evergreen"
+     ],
+     "instruction": "[Non-Core] https://github.com/evergreen-ci/evergreen"
+    },
+    {
+     "identifier": "MongoDB Atlas Agent Engine",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "[Core] https://www.mongodb.com/docs/agentengine/ Customers are responsible for the correct functioning of their MongoDB-hosted agent, so no bug reports will be accepted for misbehaving agents. Bug reports will also not be accepted for agents that violate our Acceptable Use Policy or Terms of Service. Otherwise, security gaps in the Atlas Agent Engine control plane or data plane, especially where cross-customer data access or availability impacts are possible, should be reported."
+    },
+    {
+     "identifier": "MongoDB Atlas Agent Engine CLI and First Party Libraries",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "[Non-Core] Responsible social engineering reports are in scope but not eligible for bounty. "
+    },
+    {
+     "identifier": "MongoDB MCP Server",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "mongodb-js/mongodb-mcp-server"
+     ],
+     "instruction": "[Non-Core] https://github.com/mongodb-js/mongodb-mcp-server"
+    },
+    {
+     "identifier": "MongoDB Owned GitHub Repositories",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "mongodb/kingfisher"
+     ],
+     "instruction": "[Non-Core] Only github.com/mongodb is considered to be eligible for bounty. Other MongoDB owned repositories are in scope, but not eligible for bounty. https://github.com/mongodb/kingfisher is out of scope and not eligible for bounty. "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Netflix",
+   "handle": "netflix",
+   "url": "https://hackerone.com/netflix",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "Open Source - Atlas",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Netflix/atlas"
+     ],
+     "instruction": "## https://github.com/Netflix/atlas **Secondary Target**"
+    },
+    {
+     "identifier": "Open Source - Spectator",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Netflix/spectator"
+     ],
+     "instruction": "## https://github.com/Netflix/spectator **Secondary Target**"
+    },
+    {
+     "identifier": "Open Source - Zuul",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "Netflix/zuul"
+     ],
+     "instruction": "## https://github.com/Netflix/zuul **Primary Target**"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Nextcloud",
+   "handle": "nextcloud",
+   "url": "https://hackerone.com/nextcloud",
+   "pays": true,
+   "open": true,
+   "first_response_days": 14.0,
+   "assets": [
+    {
+     "identifier": "apps.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/appstore"
+     ],
+     "instruction": "Part of the Nextcloud app store which source code is available from [https://github.com/nextcloud/appstore](https://github.com/nextcloud/appstore \"https://github.com/nextcloud/appstore\"). Note that all apps are cryptographically signed by developers and reports thus usually don't qualify for monetary rewards as they don't affect Nextcloud instances. "
+    },
+    {
+     "identifier": "customerupdates.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/client",
+      "nextcloud/client_updater_server",
+      "nextcloud/updater",
+      "nextcloud/updater_server"
+     ],
+     "instruction": "This domain serves updates to Nextcloud server and the Nextcloud desktop client. - Client updater server:[https://github.com/nextcloud/client\\_updater\\_server](https://github.com/nextcloud/client_updater_server \"https://github.com/nextcloud/client\\_updater\\_server\") - Server updater server: [https://github.com/nextcloud/updater\\_server](https://github.com/nextcloud/updater_server \"https://github.com/nextcloud/updater\\_server\") While updates are cryptographically signed this is still a core part of Nextcloud. We thus pay out monetary rewards for issues affecting the integrity of the system. (e."
+    },
+    {
+     "identifier": "docs.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/documentation"
+     ],
+     "instruction": "Static web server serving the generated documentation from [https://github.com/nextcloud/documentation](https://github.com/nextcloud/documentation \"https://github.com/nextcloud/documentation\") "
+    },
+    {
+     "identifier": "https://github.com/nextcloud/collectives",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/collectives"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/collectives](https://github.com/nextcloud/collectives) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "https://github.com/nextcloud/files_confidential",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files_confidential"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files_confidential](https://github.com/nextcloud/files_confidential) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "https://github.com/nextcloud/tables",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/tables"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/tables](https://github.com/nextcloud/tables) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "https://github.com/roundcube/roundcubemail",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "roundcube/roundcubemail"
+     ],
+     "instruction": "Code from [https://github.com/roundcube/roundcubemail](https://github.com/roundcube/roundcubemail) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "lookup.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/lookup-server"
+     ],
+     "instruction": "The Nextcloud lookup server source code can be found at [https://github.com/nextcloud/lookup-server/](https://github.com/nextcloud/lookup-server/ \"https://github.com/nextcloud/lookup-server/\") "
+    },
+    {
+     "identifier": "nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/nextcloud.com"
+     ],
+     "instruction": "The nextcloud.com website is running Wordpress and the source code of our theme and adjustments can be found at [https://github.com/nextcloud/nextcloud.com](https://github.com/nextcloud/nextcloud.com \"https://github.com/nextcloud/nextcloud.com\") "
+    },
+    {
+     "identifier": "nextcloud/3rdparty",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/3rdparty"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/3rdparty](https://github.com/nextcloud/3rdparty \"https://github.com/nextcloud/3rdparty\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. Also note while we are happy to receive reports about all libraries we use, we only pay monetary rewards for \"in-house\" developed libraries in the nextcloud/ subdirectory. If you find issues in other libraries it might make more sense to report it with the respective project instead. If you can not find any, we "
+    },
+    {
+     "identifier": "nextcloud/activity",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/activity"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/activity](https://github.com/nextcloud/activity \"https://github.com/nextcloud/activity\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/approval",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/approval"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/approval](https://github.com/nextcloud/approval) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/bruteforcesettings",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/bruteforcesettings"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/bruteforcesettings](https://github.com/nextcloud/bruteforcesettings) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/calendar",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/calendar"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/calendar](https://github.com/nextcloud/calendar) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/calendar_resource_management",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/calendar_resource_management"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/calendar_resource_management](https://github.com/nextcloud/calendar_resource_management) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/circles",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/circles"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/circles](https://github.com/nextcloud/circles \"https://github.com/nextcloud/circles\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/contacts",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/contacts"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/contacts](https://github.com/nextcloud/contacts) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/data_request",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/data_request"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/data_request](https://github.com/nextcloud/data_request) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/deck",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/deck"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/deck](https://github.com/nextcloud/deck \"https://github.com/nextcloud/deck\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/end_to_end_encryption",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/end_to_end_encryption"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/end_to_end_encryption](https://github.com/nextcloud/end_to_end_encryption \"https://github.com/nextcloud/end_to_end_encryption\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/external",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/external"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/external](https://github.com/nextcloud/external) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/files_accesscontrol",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files",
+      "nextcloud/files_accesscontrol"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files\\_accesscontrol](https://github.com/nextcloud/files_accesscontrol \"https://github.com/nextcloud/files\\_accesscontrol\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/files_antivirus",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files_antivirus"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files_antivirus](https://github.com/nextcloud/files_antivirus) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/files_automatedtagging",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files",
+      "nextcloud/files_automatedtagging"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files\\_automatedtagging](https://github.com/nextcloud/files_automatedtagging \"https://github.com/nextcloud/files\\_automatedtagging\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/files_fulltextsearch",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files_fulltextsearch"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files_fulltextsearch](https://github.com/nextcloud/files_fulltextsearch) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/files_fulltextsearch_tesseract",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files_fulltextsearch_tesseract"
+     ],
+     "instruction": "Code from https://github.com/nextcloud/files_fulltextsearch_tesseract Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/files_lock",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files_lock"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files_lock](https://github.com/nextcloud/files_lock) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/files_pdfviewer",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files",
+      "nextcloud/files_pdfviewer"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files\\_pdfviewer](https://github.com/nextcloud/files_pdfviewer \"https://github.com/nextcloud/files\\_pdfviewer\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/files_retention",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files",
+      "nextcloud/files_retention"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files\\_retention](https://github.com/nextcloud/files_retention \"https://github.com/nextcloud/files\\_retention\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/files_rightclick",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files_rightclick"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files_rightclick](https://github.com/nextcloud/files_rightclick \"https://github.com/nextcloud/files_rightclick\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/files_texteditor",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/files",
+      "nextcloud/files_texteditor"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/files\\_texteditor](https://github.com/nextcloud/files_texteditor \"https://github.com/nextcloud/files\\_texteditor\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/firstrunwizard",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/firstrunwizard"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/firstrunwizard](https://github.com/nextcloud/firstrunwizard \"https://github.com/nextcloud/firstrunwizard\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/flow_notifications",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/flow_notifications"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/flow_notifications](https://github.com/nextcloud/flow_notifications) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/fulltextsearch",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/fulltextsearch"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/fulltextsearch](https://github.com/nextcloud/fulltextsearch) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/fulltextsearch_elasticsearch",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/fulltextsearch_elasticsearch"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/fulltextsearch_elasticsearch](https://github.com/nextcloud/fulltextsearch_elasticsearch) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/globalsiteselector",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/globalsiteselector"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/globalsiteselector](https://github.com/nextcloud/globalsiteselector) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/groupfolders",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/groupfolders"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/groupfolders](https://github.com/nextcloud/groupfolders) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/guests",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/guests"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/guests](https://github.com/nextcloud/guests) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/logreader",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/logreader"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/logreader](https://github.com/nextcloud/logreader \"https://github.com/nextcloud/logreader\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/mail",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/mail"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/mail](https://github.com/nextcloud/mail \"https://github.com/nextcloud/mail\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/nextcloud_announcements",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/nextcloud",
+      "nextcloud/nextcloud_announcements"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/nextcloud\\_announcements](https://github.com/nextcloud/nextcloud_announcements \"https://github.com/nextcloud/nextcloud\\_announcements\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/notes",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/notes"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/notes](https://github.com/nextcloud/notes \"https://github.com/nextcloud/notes\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/notifications",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/notifications"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/notifications](https://github.com/nextcloud/notifications \"https://github.com/nextcloud/notifications\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/notify_push",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/notify_push"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/notify_push](https://github.com/nextcloud/notify_push) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/password_policy",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/password",
+      "nextcloud/password_policy"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/password\\_policy](https://github.com/nextcloud/password_policy \"https://github.com/nextcloud/password\\_policy\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/photos",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/photos"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/photos](https://github.com/nextcloud/photos \"https://github.com/nextcloud/photos\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/preferred_providers",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/preferred_providers"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/preferred_providers](https://github.com/nextcloud/preferred_providers) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/privacy",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/privacy"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/privacy](https://github.com/nextcloud/privacy \"https://github.com/nextcloud/privacy\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/recommendations",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/recommendations"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/recommendations](https://github.com/nextcloud/recommendations \"https://github.com/nextcloud/recommendations\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/related_resources",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/related_resources"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/related_resources](https://github.com/nextcloud/related_resources) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/richdocuments",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/richdocuments"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/richdocuments](https://github.com/nextcloud/richdocuments) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. **Note:** We only issue monetary awards for issue in our own code base. For any bugs within Collabora Online, please contact [Collabora](https://www.collaboraoffice.com/about-us/)."
+    },
+    {
+     "identifier": "nextcloud/server",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/server"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/server](https://github.com/nextcloud/server \"https://github.com/nextcloud/server\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/serverinfo",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/serverinfo"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/serverinfo](https://github.com/nextcloud/serverinfo \"https://github.com/nextcloud/serverinfo\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/sharepoint",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/sharepoint"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/sharepoint](https://github.com/nextcloud/sharepoint) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/socialsharing",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/socialsharing"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/socialsharing](https://github.com/nextcloud/socialsharing) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/spreed",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/spreed"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/spreed](https://github.com/nextcloud/spreed) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/survey_client",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/survey",
+      "nextcloud/survey_client"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/survey\\_client](https://github.com/nextcloud/survey_client \"https://github.com/nextcloud/survey\\_client\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/suspicious_login",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/suspicious_login"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/suspicious_login](https://github.com/nextcloud/suspicious_login) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/terms_of_service",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/terms_of_service"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/terms_of_service](https://github.com/nextcloud/terms_of_service) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/text",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/text"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/text](https://github.com/nextcloud/text \"https://github.com/nextcloud/text\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/twofactor_totp",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/twofactor_totp"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/twofactor_totp](https://github.com/nextcloud/twofactor_totp) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/twofactor_webauthn",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/twofactor_webauthn"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/twofactor_webauthn](https://github.com/nextcloud/twofactor_webauthn) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/updater",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/updater"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/updater](https://github.com/nextcloud/updater \"https://github.com/nextcloud/updater\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/user_migration",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/user_migration"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/user_migration](https://github.com/nextcloud/user_migration) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/user_oidc",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/user_oidc"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/user_oidc](https://github.com/nextcloud/user_oidc) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/user_saml",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/user",
+      "nextcloud/user_saml"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/user\\_saml](https://github.com/nextcloud/user_saml \"https://github.com/nextcloud/user\\_saml\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases. "
+    },
+    {
+     "identifier": "nextcloud/viewer",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/viewer"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/viewer](https://github.com/nextcloud/viewer \"https://github.com/nextcloud/viewer\") \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "nextcloud/workflow_script",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/workflow_script"
+     ],
+     "instruction": "Code from [https://github.com/nextcloud/workflow_script](https://github.com/nextcloud/workflow_script) \u2013 Note that some folders such as tests and so on will not be packaged. Please make sure that the referenced file is thus also existent in our final releases."
+    },
+    {
+     "identifier": "push-notifications.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/notifications"
+     ],
+     "instruction": "Backend behind the push notification proxy for our mobile apps. Our push notifications are End-To-End encrypted and thus an attacker would not be able to gain access to the content of push notifications. The push notification proxy client can be found at [https://github.com/nextcloud/notifications](https://github.com/nextcloud/notifications \"https://github.com/nextcloud/notifications\") "
+    },
+    {
+     "identifier": "pushfeed.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/announcer",
+      "nextcloud/nextcloud",
+      "nextcloud/nextcloud_announcements"
+     ],
+     "instruction": "pushfeed.nextcloud.com is used to push cryptographically signed announcements to administrators of all Nextcloud instances. The source code for the generation of said announcement feeds can be found at [https://github.com/nextcloud/announcer](https://github.com/nextcloud/announcer \"https://github.com/nextcloud/announcer\") and the client at [https://github.com/nextcloud/nextcloud\\_announcements](https://github.com/nextcloud/nextcloud_announcements \"https://github.com/nextcloud/nextcloud\\_announcements\") "
+    },
+    {
+     "identifier": "static.apps.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/appstore"
+     ],
+     "instruction": "Part of the Nextcloud app store which source code is available from [https://github.com/nextcloud/appstore](https://github.com/nextcloud/appstore \"https://github.com/nextcloud/appstore\"). Note that all apps are cryptographically signed by developers and reports thus usually don't qualify for monetary rewards as they don't affect Nextcloud instances. "
+    },
+    {
+     "identifier": "surveyserver.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/survey",
+      "nextcloud/survey_client",
+      "nextcloud/survey_server"
+     ],
+     "instruction": "The survey server data processes and stores anonymous statistics about deployed Nextcloud instances. Source code of the server can be found at [https://github.com/nextcloud/survey\\_server](https://github.com/nextcloud/survey_server \"https://github.com/nextcloud/survey\\_server\") and source code of the client at [https://github.com/nextcloud/survey\\_client](https://github.com/nextcloud/survey_client \"https://github.com/nextcloud/survey\\_client\") "
+    },
+    {
+     "identifier": "updates.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/client",
+      "nextcloud/client_updater_server",
+      "nextcloud/updater",
+      "nextcloud/updater_server"
+     ],
+     "instruction": "This domain serves updates to Nextcloud server and the Nextcloud desktop client. - Client updater server:[https://github.com/nextcloud/client\\_updater\\_server](https://github.com/nextcloud/client_updater_server \"https://github.com/nextcloud/client\\_updater\\_server\") - Server updater server: [https://github.com/nextcloud/updater\\_server](https://github.com/nextcloud/updater_server \"https://github.com/nextcloud/updater\\_server\") While updates are cryptographically signed this is still a core part of Nextcloud. We thus pay out monetary rewards for issues affecting the integrity of the system. (e."
+    },
+    {
+     "identifier": "usercontent.apps.nextcloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nextcloud/usercontent.apps.nextcloud.com"
+     ],
+     "instruction": "Note that usercontent.apps.nextcloud.com serves potentially untrusted user content and is always setting a Content-Type of attachment. The source code for the software can be found at [https://github.com/nextcloud/usercontent.apps.nextcloud.com](https://github.com/nextcloud/usercontent.apps.nextcloud.com \"https://github.com/nextcloud/usercontent.apps.nextcloud.com\") "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Node.js",
+   "handle": "nodejs",
+   "url": "https://hackerone.com/nodejs",
+   "pays": true,
+   "open": true,
+   "first_response_days": 88.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/nodejs/node",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "nodejs/node"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Notion Labs, Inc.",
+   "handle": "notion",
+   "url": "https://hackerone.com/notion",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "Notion AI",
+     "type": "AI_MODEL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "We are particularly interested in the ability to access data the user lacks permission to view. Prompt engineering for inappropriate AI responses is out of scope. The usage of obfuscated or invisible characters to alter AI responses is in scope if security impact can be demonstrated."
+    },
+    {
+     "identifier": "Notion MCP",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "OKG",
+   "handle": "okg",
+   "url": "https://hackerone.com/okg",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/okx/go-wallet-sdk",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "okx/go-wallet-sdk"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Omarchy",
+   "handle": "omarchy",
+   "url": "https://hackerone.com/omarchy",
+   "pays": true,
+   "open": true,
+   "first_response_days": 39.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/omacom/omarchy",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "omacom/omarchy"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Plaid",
+   "handle": "plaid",
+   "url": "https://hackerone.com/plaid",
+   "pays": true,
+   "open": true,
+   "first_response_days": 3.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/plaid/plaid-link-android",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "plaid/plaid-link-android"
+     ],
+     "instruction": "Plaid's drop-in client-side module for authentication. Available for web, mobile web and iOS."
+    },
+    {
+     "identifier": "https://github.com/plaid/plaid-link-ios",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "plaid/plaid-link-ios"
+     ],
+     "instruction": "Plaid's drop-in client-side module for authentication. Available for web, mobile web and iOS."
+    },
+    {
+     "identifier": "https://github.com/plaid/plaid-ruby",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "plaid/plaid-ruby"
+     ],
+     "instruction": "The official Ruby bindings for the Plaid API. It's generated from our OpenAPI schema"
+    },
+    {
+     "identifier": "https://github.com/plaid/react-native-plaid-link-sdk",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "plaid/react-native-plaid-link-sdk"
+     ],
+     "instruction": "Plaid Link for React Native"
+    },
+    {
+     "identifier": "https://github.com/plaid/react-plaid-link",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "plaid/react-plaid-link"
+     ],
+     "instruction": "React hooks and components for integrating with the Plaid Link drop module"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "PortSwigger Web Security",
+   "handle": "portswigger",
+   "url": "https://hackerone.com/portswigger",
+   "pays": true,
+   "open": true,
+   "first_response_days": 10.0,
+   "assets": [
+    {
+     "identifier": "ai.portswigger.net",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Priceline",
+   "handle": "priceline",
+   "url": "https://hackerone.com/priceline",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "Penny",
+     "type": "AI_MODEL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "https://www.priceline.com/penny"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Reddit",
+   "handle": "reddit",
+   "url": "https://hackerone.com/reddit",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "api.reddit.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "reddit-archive/reddit"
+     ],
+     "instruction": "[Core asset] The Reddit API is used for programmatic access. Please use your own test accounts and do not try to access the private data of other users/mods/admins or Reddit employees. Authentication ([OAUTH](https://github.com/reddit-archive/reddit/wiki/OAuth2)) and authorization are especially important. Docs are available at: https://www.reddit.com/dev/api Please follow Reddit's [rules for API access](https://github.com/reddit-archive/reddit/wiki/API)."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Ruby",
+   "handle": "ruby",
+   "url": "https://hackerone.com/ruby",
+   "pays": true,
+   "open": true,
+   "first_response_days": 107.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/ruby/ruby",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "ruby/ruby"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Slack",
+   "handle": "slack",
+   "url": "https://hackerone.com/slack",
+   "pays": true,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "https://apps.apple.com/us/app/quip-docs-chat-sheets/id647922896",
+     "type": "APPLE_STORE_APP_ID",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Only accepting Critical reports as of 2023-12-01"
+    },
+    {
+     "identifier": "https://github.com/slackhq/nebula",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "slackhq/nebula"
+     ],
+     "instruction": "Accepting Critical severity ONLY as of 2026-05-27. Refer to Out of Scope section for detailed guidance"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Sorare",
+   "handle": "sorare",
+   "url": "https://hackerone.com/sorare",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "api.sorare.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "sorare/api"
+     ],
+     "instruction": "This is Sorare's GraphQL Open API. More documentation about the API can be found on GitHub: https://github.com/sorare/api"
+    },
+    {
+     "identifier": "ws.sorare.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "sorare/api"
+     ],
+     "instruction": "This is Sorare's WebSocket domain, providing GraphQL subscriptions capabilities as described in https://github.com/sorare/api#subscribing-to-graphql-events"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Spotify",
+   "handle": "spotify",
+   "url": "https://hackerone.com/spotify",
+   "pays": true,
+   "open": true,
+   "first_response_days": 13.0,
+   "assets": [
+    {
+     "identifier": "Android SDK",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "spotify/android-sdk"
+     ],
+     "instruction": "[Core asset] * https://developer.spotify.com/documentation/android/ * https://github.com/spotify/android-sdk "
+    },
+    {
+     "identifier": "Core Backstage source code",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "backstage/backstage"
+     ],
+     "instruction": "https://github.com/backstage/backstage [Core asset] Note on severity - per Backstage's [threat model](https://backstage.io/docs/overview/threat-model/), Backstage is primarily designed to be deployed in a protected environment rather than being exposed to the public internet. We assume an **internal** deployment when reviewing the CVSS criteria, such as the attack vector and complexity. The following components are considered Core Assets. Reports on any other component should be submitted to the \"Non-Core Backstage source code\" asset. @backstage/app-defaults @backstage/backend-app-api @backsta"
+    },
+    {
+     "identifier": "Save to Spotify CLI",
+     "type": "DOWNLOADABLE_EXECUTABLES",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "spotify/save-to-spotify"
+     ],
+     "instruction": "[Non-Core asset] This only includes the CLI and the skill. * https://github.com/spotify/save-to-spotify * https://clawhub.ai/spotify/save-to-spotify"
+    },
+    {
+     "identifier": "https://github.com/backstage/backstage",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "backstage/backstage"
+     ],
+     "instruction": "Non-Core Backstage source code https://github.com/backstage/backstage [Non-Core asset] This asset includes all components of the repo that are **not** part of the \"Core Backstage source code\" asset Note on severity - per Backstage's [threat model](https://backstage.io/docs/overview/threat-model/), Backstage is primarily designed to be deployed in a protected environment rather than being exposed to the public internet. We assume an **internal** deployment when reviewing the CVSS criteria, such as the attack vector and complexity. "
+    },
+    {
+     "identifier": "iOS SDK",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "spotify/ios-sdk"
+     ],
+     "instruction": "* https://developer.spotify.com/documentation/ios/ * https://github.com/spotify/ios-sdk [Core asset]"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Stripe",
+   "handle": "stripe",
+   "url": "https://hackerone.com/stripe",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "Munkisrv Open Source Project",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe/munkisrv"
+     ],
+     "instruction": "https://github.com/stripe/munkisrv Stripe's munkisrv open source project is in scope but severity is evaluated using Stripe specific threat models based on how it is used internally. Reports would have to demonstrate impact to Stripe's internal usage of munkisrv as a Munki repository server to be considered in scope. Examples would include a signed URL bypass, unauthorized access to CloudFront resources, and other vulnerabilities that would impact Stripe's internal usage."
+    },
+    {
+     "identifier": "Smokescreen Open Source Project",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe/smokescreen"
+     ],
+     "instruction": "https://github.com/stripe/smokescreen Stripe's Smokescreen open source project is in scope but severity is evaluated using Stripe specific threat models based on how it is used internally. Reports would have to demonstrate impact to Stripe's internal usage of Smokescreen as an egress proxy to be considered in scope. Examples would include a domain allowlist bypass and SSRF where an external attacker could impact Stripe's internal usage. DoS vulnerabilities are out of scope."
+    },
+    {
+     "identifier": "Stripe Billing",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe-samples/checkout-single-subscription",
+      "stripe-samples/subscription-use-cases"
+     ],
+     "instruction": "Create and manage subscriptions, track usage, and issue invoices. See Metronome for Stripe's usage-based billing solution. https://docs.stripe.com/billing/usage-based Documentation: * https://stripe.com/docs/billing * https://docs.stripe.com/subscriptions * https://docs.stripe.com/invoicing Sample Billing applications: * [stripe-samples/subscription-use-cases](https://github.com/stripe-samples/subscription-use-cases): Create subscriptions with fixed prices or usage based billing. * [stripe-samples/checkout-single-subscription](https://github.com/stripe-samples/checkout-single-subscription): Le"
+    },
+    {
+     "identifier": "Stripe Checkout",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe-samples/checkout-one-time-payments",
+      "stripe-samples/checkout-subscription-and-add-on"
+     ],
+     "instruction": "Prebuilt, Stripe hosted checkout page URL: https://checkout.stripe.com/ Docs: https://stripe.com/docs/payments/checkout Sample Checkout applications: * [stripe-samples/checkout-subscription-and-add-on](https://github.com/stripe-samples/checkout-subscription-and-add-on): Uses Stripe Checkout to create a payment page that starts a subscription for a new customer. * [stripe-samples/checkout-one-time-payments](https://github.com/stripe-samples/checkout-one-time-payments): Use Checkout to quickly collect one-time payments."
+    },
+    {
+     "identifier": "Stripe Connect",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe/stripe-connect-rocketrides",
+      "stripe/stripe-demo-connect-kavholm-marketplace"
+     ],
+     "instruction": "Payments for platforms and marketplaces Docs: https://stripe.com/docs/connect Sample Connect applications: * [stripe/stripe-demo-connect-kavholm-marketplace](https://github.com/stripe/stripe-demo-connect-kavholm-marketplace): Demo app for Global Marketplace using Stripe Connect * [stripe/stripe-connect-rocketrides](https://github.com/stripe/stripe-connect-rocketrides): Sample on-demand platform built on Stripe: Connect onboarding for pilots, iOS app for passengers to request rides."
+    },
+    {
+     "identifier": "Stripe Elements",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe/elements-examples"
+     ],
+     "instruction": "Secure frontend UI component Docs: https://stripe.com/docs/stripe-js Sample Stripe Elements application: [stripe/elements-examples](https://github.com/stripe/elements-examples): Stripe Elements examples"
+    },
+    {
+     "identifier": "Stripe Open Source",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe/munkisrv"
+     ],
+     "instruction": "Open source projects authored or maintained by Stripe. Only non-archived and non-demo/non-sample projects are in scope. In addition, if a project's README states that the project is not eligible for bug bounty rewards, reports targeting it will be categorized as Informational. Projects forked from upstream sources are not in scope unless the reported functionality is used by Stripe. Bounty eligibility is restricted to supported main branches, active marketplace releases, and the latest published package releases. Missing security controls in starter code such as CSRF middleware, CSP headers, a"
+    },
+    {
+     "identifier": "Stripe Payments",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe-samples/accept-a-card-payment"
+     ],
+     "instruction": "Online payments Docs: https://stripe.com/docs/payments Sample Payments application: [stripe-samples/accept-a-card-payment](https://github.com/stripe-samples/accept-a-card-payment): Learn how to accept a basic card payment on web, iOS, Android, Stripe Payments also enables Agentic Commerce. Sell through agents, or embed commerce into your AI interface. Documentation: https://docs.stripe.com/agentic-commerce "
+    },
+    {
+     "identifier": "Stripe SDKs",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe/ai"
+     ],
+     "instruction": "Libraries and tools for interacting with your Stripe integration. Includes the Stripe Agent Toolkit. Stripe Agent Toolkit Documentation: https://docs.stripe.com/agents/quickstart Stripe Agent Toolkit Sourcecode: https://github.com/stripe/ai SDK Documentation : https://stripe.com/docs/sdks Terminal SDKs Documentation: https://stripe.com/docs/terminal/payments/setup-integration Bounty eligibility in this tier is strictly restricted to supported main branches, active marketplace releases, or the latest published package releases. Vulnerabilities must break a library security invariant such as cry"
+    },
+    {
+     "identifier": "Stripe Terminal",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe/stripe-terminal-js-demo"
+     ],
+     "instruction": "In-person and omnichannel payments Docs: https://stripe.com/docs/terminal Sample Terminal application: [stripe/stripe-terminal-js-demo](https://github.com/stripe/stripe-terminal-js-demo): Demo app for the Stripe Terminal JS SDK"
+    },
+    {
+     "identifier": "js.stripe.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stripe-samples/accept-a-card-payment"
+     ],
+     "instruction": "https://stripe.com/docs/js Sample Stripe.js application: https://github.com/stripe-samples/accept-a-card-payment"
+    },
+    {
+     "identifier": "mcp.stripe.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "https://docs.stripe.com/mcp Stripe's MCP server implements Dynamic Client Registration by design. This enables any MCP-compatible client \u2014 Cursor, Claude, VS Code, Windsurf, and the broader ecosystem \u2014 to connect to Stripe's MCP server without requiring pre-registration. Requiring authentication at the registration endpoint would prevent interoperability with the open MCP ecosystem. The security model for OAuth relies on an explicit user consent screen. Before any access is granted, the user must be logged in, review the requesting application and its requested permissions, and actively click "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Tools for Humanity",
+   "handle": "toolsforhumanity",
+   "url": "https://hackerone.com/toolsforhumanity",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/worldcoin/orb-core",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "worldcoin/orb-core"
+     ],
+     "instruction": "**Primary Asset**"
+    },
+    {
+     "identifier": "https://github.com/worldcoin/orb-firmware",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "worldcoin/orb-firmware"
+     ],
+     "instruction": "**Primary Asset**"
+    },
+    {
+     "identifier": "https://github.com/worldcoin/orb-messages",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "worldcoin/orb-messages"
+     ],
+     "instruction": "**Secondary Asset**"
+    },
+    {
+     "identifier": "https://github.com/worldcoin/orb-relay-messages",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "worldcoin/orb-relay-messages"
+     ],
+     "instruction": "**Secondary Asset**"
+    },
+    {
+     "identifier": "https://github.com/worldcoin/orb-rustzone",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "worldcoin/orb-rustzone"
+     ],
+     "instruction": "**Primary Asset**"
+    },
+    {
+     "identifier": "https://github.com/worldcoin/orb-secure-element",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "worldcoin/orb-secure-element"
+     ],
+     "instruction": "**Primary Asset**"
+    },
+    {
+     "identifier": "https://github.com/worldcoin/orb-software",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "worldcoin/orb-software"
+     ],
+     "instruction": "**Primary Asset**"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "TRON DAO",
+   "handle": "tron_dao",
+   "url": "https://hackerone.com/tron_dao",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/tronprotocol/java-tron",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "tronprotocol/java-tron"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Twilio",
+   "handle": "twilio",
+   "url": "https://hackerone.com/twilio",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "github.com/stytchauth/is-agent",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/is-agent"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-android",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-android"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-browser",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-browser"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-dotnet",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-dotnet"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-go",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-go"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-ios",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-ios"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-ios-dfp",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-ios-dfp"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-java",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-java"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-management-go",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-management-go"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-management-python",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-management-python"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-mobile",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-mobile"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-node",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-node"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-php",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-php"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-python",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-python"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-ruby",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-ruby"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/stytch-rust",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/stytch-rust"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/stytchauth/terraform-provider-stytch",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "stytchauth/terraform-provider-stytch"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Vercel",
+   "handle": "vercel",
+   "url": "https://hackerone.com/vercel",
+   "pays": true,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/better-auth/better-auth",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "better-auth/better-auth"
+     ],
+     "instruction": "In scope for core library issues, out of scope for example code / reference code or documentation unless documentation is severely putting users in harm way"
+    },
+    {
+     "identifier": "https://github.com/nitrojs/nitro",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "nitrojs/nitro"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/nuxt/nuxt",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "nuxt/nuxt"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/sveltejs/kit",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "sveltejs/kit"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/sveltejs/svelte",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "sveltejs/svelte"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel-labs/agent-skills",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel-labs/agent-skills"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel-labs/skills",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel-labs/skills"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/ai",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/ai"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/async-sema",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/async-sema"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/chat",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/chat"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/eve",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/eve"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/flags",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/flags"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/ms",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/ms"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/next.js",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/next.js"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/swr",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/swr"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/turborepo",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/turborepo"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/vercel",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/vercel"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/vercel/workflow",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/workflow"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "WordPress",
+   "handle": "wordpress",
+   "url": "https://hackerone.com/wordpress",
+   "pays": true,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "Create Block Theme",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "WordPress/create-block-theme"
+     ],
+     "instruction": "The Create Block Theme plugin at https://github.com/WordPress/create-block-theme. Issues are in scope only if they can be exploited without an authenticated user account. Issues that require authenticated roles like Contributor+ or those that can only be granted by an admin are ineligible."
+    },
+    {
+     "identifier": "Gutenberg",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "WordPress/gutenberg"
+     ],
+     "instruction": "Download source code from https://github.com/WordPress/gutenberg"
+    },
+    {
+     "identifier": "Playground",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "WordPress/wordpress-playground"
+     ],
+     "instruction": "Covers https://playground.wordpress.net and https://github.com/WordPress/wordpress-playground . Issues are in scope only if they can be exploited without an authenticated user account. Issues that require authenticated roles like Contributor+ or those that can only be granted by an admin are ineligible unless you can demonstrate a significant and high impact escalation, like a clear path to admin escalation or remote code execution."
+    },
+    {
+     "identifier": "SQLite Database Integration",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "WordPress/sqlite-database-integration"
+     ],
+     "instruction": "The SQLite Database Integration plugin at https://github.com/WordPress/sqlite-database-integration. Issues are in scope only if they can be exploited without an authenticated user account. Issues that require authenticated roles like Contributor+ or those that can only be granted by an admin are ineligible unless you can demonstrate a significant and high impact escalation, like a clear path to admin escalation or remote code execution."
+    },
+    {
+     "identifier": "Secure Custom Fields",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "WordPress/secure-custom-fields"
+     ],
+     "instruction": "The Secure Custom Fields plugin at https://github.com/WordPress/secure-custom-fields. Issues are in scope only if they can be exploited without an authenticated user account. Issues that require authenticated roles like Contributor+ or those that can only be granted by an admin are ineligible unless you can demonstrate a significant and high impact escalation, like a clear path to admin escalation or remote code execution."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "X / xAI",
+   "handle": "spacexsi",
+   "url": "https://hackerone.com/spacexsi",
+   "pays": true,
+   "open": true,
+   "first_response_days": 29.0,
+   "assets": [
+    {
+     "identifier": "*.x.ai",
+     "type": "WILDCARD",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "accounts.x.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai.x.GrokApp",
+     "type": "APPLE_STORE_APP_ID",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Grok iOS App"
+    },
+    {
+     "identifier": "ai.x.grok",
+     "type": "GOOGLE_PLAY_APP_ID",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Grok iOS App"
+    },
+    {
+     "identifier": "ai.x.grok.bot",
+     "type": "GOOGLE_PLAY_APP_ID",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Grok Bot Android App"
+    },
+    {
+     "identifier": "chat.x.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "console.x.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "x.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Aegean Airlines Vulnerability Disclosure",
+   "handle": "aegean_airlines_vdp",
+   "url": "https://hackerone.com/aegean_airlines_vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "agent.travelpackages.aegeanair.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "el.agent.travelpackages.aegeanair.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Anthropic Model Safety",
+   "handle": "anthropic-model-safety",
+   "url": "https://hackerone.com/anthropic-model-safety",
+   "pays": false,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "Fable 5.2",
+     "type": "AI_MODEL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Haiku Class Models",
+     "type": "AI_MODEL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Opus 5.5",
+     "type": "AI_MODEL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Other Fable Class Models",
+     "type": "AI_MODEL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Other Opus Class Models",
+     "type": "AI_MODEL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Sonnet Class Models",
+     "type": "AI_MODEL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "AWS VDP",
+   "handle": "aws_vdp",
+   "url": "https://hackerone.com/aws_vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": 230.0,
+   "assets": [
+    {
+     "identifier": "AWS Backint Agent",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "AWS Serverless Application Model (AWS SAM)",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Amazon AI Operations",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Amazon Augmented AI (Amazon A2I)",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Amazon Interactive Video Service Chat",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Amazon Q Developer Agent",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Vector Engine for Amazon OpenSearch Serverless",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/amazonlinux/amazon-linux-2023",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "amazonlinux/amazon-linux-2023"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws/amazon-ecs-agent",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws/amazon-ecs-agent"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws/amazon-ecs-cli",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws/amazon-ecs-cli"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws/amazon-vpc-cni-k8s",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws/amazon-vpc-cni-k8s"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws/aws-cdk",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws/aws-cdk"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws/aws-cli",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws/aws-cli"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws/aws-sdk",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws/aws-sdk"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws/s2n-quic",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws/s2n-quic"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws/s2n-tls",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws/s2n-tls"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Bitwarden",
+   "handle": "bitwarden",
+   "url": "https://hackerone.com/bitwarden",
+   "pays": false,
+   "open": true,
+   "first_response_days": 15.0,
+   "assets": [
+    {
+     "identifier": "Bitwarden Browser Extension",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/clients"
+     ],
+     "instruction": "Official extension builds on all stores linked from https://bitwarden.com/download/#web-browser. The Safari extension ships with the Mac App Store desktop app. Links: https://chromewebstore.google.com/detail/nngceckbapebfimnlniiiahkandclblb https://addons.mozilla.org/en-US/firefox/addon/bitwarden-password-manager/ https://microsoftedge.microsoft.com/addons/detail/jbkfoedolllekgbhcbcoahefnbanhhlh https://addons.opera.com/extensions/details/bitwarden-free-password-manager/ Source: https://github.com/bitwarden/clients/tree/main/apps/browser"
+    },
+    {
+     "identifier": "Bitwarden CLI",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/clients"
+     ],
+     "instruction": "Official Password Manager CLI builds from any listed distribution channel. Links: https://bitwarden.com/download/?app=cli https://www.npmjs.com/package/@bitwarden/cli https://snapcraft.io/bw https://community.chocolatey.org/packages/bitwarden-cli https://formulae.brew.sh/formula/bitwarden-cli Source: https://github.com/bitwarden/clients/tree/main/apps/cli"
+    },
+    {
+     "identifier": "Bitwarden Desktop",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/clients"
+     ],
+     "instruction": "Official desktop builds for Windows, macOS and Linux from any listed distribution channel. Includes the Safari extension bundled with the Mac App Store app. Links: https://bitwarden.com/download/?app=desktop https://www.microsoft.com/store/apps/9PJSDV0VPK04 https://apps.apple.com/us/app/bitwarden/id1352778147 https://flathub.org/apps/com.bitwarden.desktop https://snapcraft.io/bitwarden https://formulae.brew.sh/cask/bitwarden Source: https://github.com/bitwarden/clients/tree/main/apps/desktop https://github.com/bitwarden/clients/tree/main/apps/browser/src/safari"
+    },
+    {
+     "identifier": "Bitwarden Directory Connector",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/directory-connector"
+     ],
+     "instruction": " Official Directory Connector desktop app and CLI. Links: https://github.com/bitwarden/directory-connector/releases Source: https://github.com/bitwarden/directory-connector"
+    },
+    {
+     "identifier": "Bitwarden Key Connector",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/key-connector",
+      "orgs/bitwarden"
+     ],
+     "instruction": "Official Key Connector container image. Links: https://github.com/orgs/bitwarden/packages/container/package/key-connector Source: https://github.com/bitwarden/key-connector"
+    },
+    {
+     "identifier": "Bitwarden MCP Server",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/mcp-server"
+     ],
+     "instruction": "Official MCP server npm package. Links: https://www.npmjs.com/package/@bitwarden/mcp-server Source: https://github.com/bitwarden/mcp-server"
+    },
+    {
+     "identifier": "Bitwarden Secrets Manager - CLI (bws)",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/sdk-sm",
+      "orgs/bitwarden"
+     ],
+     "instruction": "Official bws binaries, crate and container image. Links: https://crates.io/crates/bws https://github.com/bitwarden/sdk-sm/releases https://github.com/orgs/bitwarden/packages/container/package/bws Source: https://github.com/bitwarden/sdk-sm/tree/main/crates/bws"
+    },
+    {
+     "identifier": "Bitwarden Secrets Manager - Integrations",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/sm-action",
+      "bitwarden/sm-ansible",
+      "bitwarden/sm-kubernetes",
+      "bitwarden/terraform-provider-bitwarden-secrets",
+      "marketplace/actions",
+      "orgs/bitwarden"
+     ],
+     "instruction": "Official GitHub Action, Ansible collection, Terraform provider and Kubernetes operator. Links: https://github.com/marketplace/actions/bitwarden-secrets-manager-github-action https://galaxy.ansible.com/ui/repo/published/bitwarden/secrets/ https://registry.terraform.io/providers/bitwarden/bitwarden-secrets https://github.com/orgs/bitwarden/packages/container/package/sm-operator Source: https://github.com/bitwarden/sm-action https://github.com/bitwarden/sm-ansible https://github.com/bitwarden/terraform-provider-bitwarden-secrets https://github.com/bitwarden/sm-kubernetes"
+    },
+    {
+     "identifier": "Bitwarden Secrets Manager - SDKs",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/sdk-go",
+      "bitwarden/sdk-sm"
+     ],
+     "instruction": "Official Secrets Manager SDK packages (Node.js, Python, .NET, Go). Links: https://www.npmjs.com/package/@bitwarden/sdk-napi https://pypi.org/project/bitwarden-sdk/ https://www.nuget.org/packages/Bitwarden.Secrets.Sdk https://github.com/bitwarden/sdk-go Source: https://github.com/bitwarden/sdk-sm/tree/main/languages https://github.com/bitwarden/sdk-go"
+    },
+    {
+     "identifier": "Bitwarden Self-Host",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/helm-charts",
+      "bitwarden/self-host",
+      "bitwarden/server",
+      "orgs/bitwarden"
+     ],
+     "instruction": "Official self-host deployment tooling: the installer script, setup and nginx images, the lite image packaging, and Helm charts. Server services inside the self-host images are covered by the Bitwarden Server asset. QA/dev images (web-*-cloud, web-usdev, seederapi, passwordless-test-api) are out of scope. Links: https://func.bitwarden.com/api/dl/?app=self-host&platform=linux https://charts.bitwarden.com/ https://github.com/orgs/bitwarden/packages Source: https://github.com/bitwarden/self-host https://github.com/bitwarden/helm-charts/tree/main/charts/self-host https://github.com/bitwarden/server"
+    },
+    {
+     "identifier": "Bitwarden Server",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/server",
+      "orgs/bitwarden"
+     ],
+     "instruction": "Bitwarden server services, both as run in Bitwarden cloud (US and EU regions) and as shipped in the official self-host server images. Cloud hosts: https://api.bitwarden.com https://api.bitwarden.eu https://identity.bitwarden.com https://identity.bitwarden.eu https://notifications.bitwarden.com https://notifications.bitwarden.eu https://events.bitwarden.com https://events.bitwarden.eu https://icons.bitwarden.net https://icons.bitwarden.eu. Self-host images: api, identity, admin, notifications, events, icons, attachments. Public API documentation: https://bitwarden.com/help/article/public-api/. "
+    },
+    {
+     "identifier": "Bitwarden Splunk App",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/splunk"
+     ],
+     "instruction": "Bitwarden Event Logs app for Splunk. Links: https://splunkbase.splunk.com/app/6592 Source: https://github.com/bitwarden/splunk"
+    },
+    {
+     "identifier": "com.8bit.bitwarden",
+     "type": "APPLE_STORE_APP_ID",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/ios"
+     ],
+     "instruction": "Official Bitwarden Password Manager iOS app. Links: https://apps.apple.com/app/bitwarden-password-manager/id1137397744 Source: https://github.com/bitwarden/ios"
+    },
+    {
+     "identifier": "com.bitwarden.authenticator",
+     "type": "GOOGLE_PLAY_APP_ID",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/android",
+      "bitwarden/ios"
+     ],
+     "instruction": "Official Bitwarden Authenticator Android app. Links: https://play.google.com/store/apps/details?id=com.bitwarden.authenticator Source: https://github.com/bitwarden/android Official Bitwarden Authenticator iOS app. Links: https://apps.apple.com/app/bitwarden-authenticator/id6497335175 Source: https://github.com/bitwarden/ios"
+    },
+    {
+     "identifier": "com.x8bit.bitwarden",
+     "type": "GOOGLE_PLAY_APP_ID",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/android"
+     ],
+     "instruction": " Official Bitwarden Password Manager Android app (Google Play and Bitwarden-hosted F-Droid builds). Links: https://play.google.com/store/apps/details?id=com.x8bit.bitwarden https://mobileapp.bitwarden.com/fdroid/repo Source: https://github.com/bitwarden/android"
+    },
+    {
+     "identifier": "https://contributing.bitwarden.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/contributing-docs"
+     ],
+     "instruction": "Contributing documentation. Source: https://github.com/bitwarden/contributing-docs"
+    },
+    {
+     "identifier": "https://passkeyindex.io/",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/passkeys-index"
+     ],
+     "instruction": "Source: https://github.com/bitwarden/passkeys-index"
+    },
+    {
+     "identifier": "https://scim.bitwarden.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/server"
+     ],
+     "instruction": " Source: https://github.com/bitwarden/server/tree/main/bitwarden_license/src/Scim"
+    },
+    {
+     "identifier": "https://send.bitwarden.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/clients"
+     ],
+     "instruction": "Bitwarden Send. Source: https://github.com/bitwarden/clients/tree/main/apps/web/src/app/tools/send"
+    },
+    {
+     "identifier": "https://sso.bitwarden.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/server"
+     ],
+     "instruction": " Also covers the EU region: https://sso.bitwarden.eu. Source: https://github.com/bitwarden/server/tree/main/bitwarden_license/src/Sso"
+    },
+    {
+     "identifier": "https://vault.bitwarden.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bitwarden/clients"
+     ],
+     "instruction": "Also covers the EU region: https://vault.bitwarden.eu. Source: https://github.com/bitwarden/clients/tree/main/apps/web https://github.com/bitwarden/clients/tree/main/bitwarden_license/bit-web"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "CBRE",
+   "handle": "cbre",
+   "url": "https://hackerone.com/cbre",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "agent.cbre.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "agent.gallileo-frankfurt.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "chat.gallileo-frankfurt.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Clarivate",
+   "handle": "clarivate",
+   "url": "https://hackerone.com/clarivate",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "appliedhealthintelligence.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "darts.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Cognition",
+   "handle": "cognition",
+   "url": "https://hackerone.com/cognition",
+   "pays": false,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "*.cognition.ai",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "*.devin.ai",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Concrete CMS",
+   "handle": "concretecms",
+   "url": "https://hackerone.com/concretecms",
+   "pays": false,
+   "open": true,
+   "first_response_days": 92.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/concrete5/concrete5",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "concrete5/concrete5"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "curl",
+   "handle": "curl",
+   "url": "https://hackerone.com/curl",
+   "pays": false,
+   "open": true,
+   "first_response_days": 2.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/curl/curl",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "curl/curl"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "DefectDojo",
+   "handle": "defectdojo",
+   "url": "https://hackerone.com/defectdojo",
+   "pays": false,
+   "open": true,
+   "first_response_days": 115.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/DefectDojo/django-DefectDojo",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "DefectDojo/django-DefectDojo"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "DuckDuckGo",
+   "handle": "duckduckgo",
+   "url": "https://hackerone.com/duckduckgo",
+   "pays": false,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/duckduckgo/duckduckgo-privacy-extension",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "duckduckgo/duckduckgo-privacy-extension"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Epic Games VDP",
+   "handle": "epicgames-vdp",
+   "url": "https://hackerone.com/epicgames-vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "Player Support Chatbot",
+     "type": "AI_MODEL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "Sketchfab ripping\" 3D model / mesh / texture / etc. content out of the 3D web viewer",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Ferrero",
+   "handle": "ferrero",
+   "url": "https://hackerone.com/ferrero",
+   "pays": false,
+   "open": true,
+   "first_response_days": 4.0,
+   "assets": [
+    {
+     "identifier": "https://preprod.nutella.ai/admin/#/",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Fiserv",
+   "handle": "fiserv",
+   "url": "https://hackerone.com/fiserv",
+   "pays": false,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "copilot.cardpointe.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "http://cert.agent.checkfreepay.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "http://copilot.cardconnect.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "http://model.wirexchange.goxroads.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "http://model.wirexchangeservices.goxroads.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://agent.checkfreepay.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://test.agent.checkfreepay.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Hack The Box",
+   "handle": "hack_the_box",
+   "url": "https://hackerone.com/hack_the_box",
+   "pays": false,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "https://range.hackthebox.ai/",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "ION Group",
+   "handle": "ion",
+   "url": "https://hackerone.com/ion",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "ai-u.spaziodati.eu",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai.spaziodati.eu",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "atoka-mcp-extended.spaziodati.eu",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "atoka-mcp-limited.spaziodati.eu",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "llm-webui.spaziodati.eu",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "lume-mcp.spaziodati.eu",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "John Deere",
+   "handle": "john-deere",
+   "url": "https://hackerone.com/john-deere",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "ai-gateway-moxie-mcp.ae-frontier-ai-gateway-devl-vpn.use1.e18.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai-lab-code-interpreter-api.ae-machine-learning-operations-devl-vpn.us.e18.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai-lab.ae-machine-learning-operations-prod-vpn.us.e18.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai-platform.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai-playbook-kit.mfg-material-management-devl-vpn.us.e11.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai-quest.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "amd-ai.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "app.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "This domain, its subdomains, and content hosted on this domain are in scope. "
+    },
+    {
+     "identifier": "atlantis.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "auth.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "blueriver.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "bom-chat.pdp-epdm-product-structure-devl-vpn.us.e20.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "channel-ai-solutions.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "cogi-ai-srv.ghns-web-platform-prod-standalone4.us.e00.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "deploy.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "divops-mcp.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "docs.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "email.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "eng-manual.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "help-ai.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "isg-digital-context-extraction-mcp.isg-et-tag-qual-floating.us.e01.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "local-auth.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "mac-ai-devl.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "maintenance-manager-ai.channel-owner-portal-myjohndeere-qual-vpn.us.e06.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "mcp-api.ghns-web-platform-prod-standalone5.us.e00.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "mcp-dev.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "redirect.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "sandbox.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "staging-auth.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "staging-sandbox.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "This domain, its subdomains, and content hosted on this domain are in scope. "
+    },
+    {
+     "identifier": "staging.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "GCP Load Balancer: 34.120.0.212"
+    },
+    {
+     "identifier": "storybook.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "subtier-langchain-api.supplymgmt-compliance-risk-prod-vpn2.us.e15.c01.johndeerecloud.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "udp-ai-studio.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "v1docs.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "vector.sentera.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "webapp-staging.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "wiki.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "www.blueriver.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "www.spark.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Kaseya",
+   "handle": "kaseya",
+   "url": "https://hackerone.com/kaseya",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "*.graphus.ai",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "KKR-VDP",
+   "handle": "kkr_vdp",
+   "url": "https://hackerone.com/kkr_vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "kkr.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "LATAM Airlines",
+   "handle": "latamairlines",
+   "url": "https://hackerone.com/latamairlines",
+   "pays": false,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "chat.latamairlines.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Lovable VDP",
+   "handle": "lovable-vdp",
+   "url": "https://hackerone.com/lovable-vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": 2.0,
+   "assets": [
+    {
+     "identifier": "mcp.lovable.dev",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Mintel",
+   "handle": "mintel",
+   "url": "https://hackerone.com/mintel",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "https://policy-agent.mintel.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "Python, SQLAlchemy"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "MTN Group",
+   "handle": "mtn_group",
+   "url": "https://hackerone.com/mtn_group",
+   "pays": false,
+   "open": true,
+   "first_response_days": 25.0,
+   "assets": [
+    {
+     "identifier": "http://www.mtn.co.za/business/ebu-prepaid/agent",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://www.mtn.co.za/business/ebu-prepaid/agent",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://www.mtn.co.za/home/help/content/mtn-chat",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Nebius AI Vulnerability Disclosure",
+   "handle": "nebius_ai_vdp",
+   "url": "https://hackerone.com/nebius_ai_vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/nebius/gosdk",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nebius/gosdk"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/nebius/js-sdk",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nebius/js-sdk"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/nebius/nebius-observability-agent-updater",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nebius/nebius-observability-agent-updater"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/nebius/pysdk",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nebius/pysdk"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/nebius/terraform-provider-nebius",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "nebius/terraform-provider-nebius"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "OpenMage",
+   "handle": "openmage",
+   "url": "https://hackerone.com/openmage",
+   "pays": false,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "https://github.com/OpenMage/magento-lts",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "OpenMage/magento-lts"
+     ],
+     "instruction": "The source code for OpenMage LTS is provided via github.com/OpenMage/magento-lts and is publicly available. The attack surface for this source code can vary widely based on how it is deployed. If there is a security vulnerability with a specific installation that does not widely affect other OpenMage LTS users please disclose the issue directly to the affected party. The OpenMage program covers only vulnerabilities that exist within the source code that is available on github.com/OpenMage/magento-lts and you are responsible for setting up your own test environment to hack on this source code. "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "PagerDuty",
+   "handle": "pagerduty",
+   "url": "https://hackerone.com/pagerduty",
+   "pays": false,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/rundeck/rundeck",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "rundeck/rundeck"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/rundeck/rundeck-cli",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "rundeck/rundeck-cli"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "phpBB",
+   "handle": "phpbb",
+   "url": "https://hackerone.com/phpbb",
+   "pays": false,
+   "open": true,
+   "first_response_days": 123.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/phpbb/phpbb",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "phpbb/phpbb"
+     ],
+     "instruction": "The Admin Control Panel allows adminstrators to create custom BBcodes. This feature also allows the use of JavaScript, therefore XSS created by an adminstrator is out of scope."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Picsart",
+   "handle": "picsart",
+   "url": "https://hackerone.com/picsart",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "ai.picsart.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Redis VDP",
+   "handle": "redis-vdp",
+   "url": "https://hackerone.com/redis-vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": 5.0,
+   "assets": [
+    {
+     "identifier": "Redis Community Edition",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "redis/redis"
+     ],
+     "instruction": "Redis Open Source Software (Redis OSS) or Redis Community Edition Source code can be found at: https://github.com/redis/redis/ Product documentation at: https://redis.io/docs/latest/operate/oss_and_stack/ Please take special note of the security section of the documentation: https://redis.io/docs/latest/operate/oss_and_stack/management/security/ Please perform all testing on the most recent GA version or in-support GA version of Redis only. For each submission, please identify which installation method you have chosen (eg, Docker, binaries). Redis is primarily tested on modern Linux distributi"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Revive Adserver",
+   "handle": "revive_adserver",
+   "url": "https://hackerone.com/revive_adserver",
+   "pays": false,
+   "open": true,
+   "first_response_days": 20.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/revive-adserver/revive-adserver",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "revive-adserver/revive-adserver"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Ruby on Rails",
+   "handle": "rails",
+   "url": "https://hackerone.com/rails",
+   "pays": false,
+   "open": true,
+   "first_response_days": 11.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/rails/rails",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "rails/rails"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "RubyGems",
+   "handle": "rubygems",
+   "url": "https://hackerone.com/rubygems",
+   "pays": false,
+   "open": true,
+   "first_response_days": 402.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/rubygems/rubygems",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "rubygems/rubygems"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Semtech",
+   "handle": "semtech",
+   "url": "https://hackerone.com/semtech",
+   "pays": false,
+   "open": true,
+   "first_response_days": 2.0,
+   "assets": [
+    {
+     "identifier": "Any LoRa Software product",
+     "type": "DOWNLOADABLE_EXECUTABLES",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "Lora-net/LoRa_Basics_ModemE",
+      "Lora-net/gateway_2g4_hal",
+      "Lora-net/lora_gateway",
+      "Lora-net/one_channel_hub",
+      "Lora-net/packet_forwarder",
+      "Lora-net/sx1302_hal"
+     ],
+     "instruction": "NOTE THESE ARE THE IN-SCOPE ASSETS FOR LORA SOFTWARE: \u2022 https://github.com/Lora-net/usp \u2022 https://github.com/Lora-net/usp_zephyr \u2022 https://github.com/Lora-net/sx1302_hal \u2022 https://github.com/Lora-net/sx1302_spi_usb_bridge \u2022 https://github.com/Lora-net/LoRa_Basics_ModemE Older or secondary repositories related to gateway products which are still relevant for products available on the market: \u2022 https://github.com/Lora-net/one_channel_hub \u2022 https://github.com/Lora-net/lora_gateway \u2022 https://github.com/Lora-net/packet_forwarder \u2022 https://github.com/Lora-net/gateway_2g4_hal "
+    },
+    {
+     "identifier": "chat.semtech.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "SingleStore",
+   "handle": "singlestore",
+   "url": "https://hackerone.com/singlestore",
+   "pays": false,
+   "open": true,
+   "first_response_days": 0.0,
+   "assets": [
+    {
+     "identifier": "mcp.singlestore.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "Upcoming public-facing MCP server for SingleStore Helios."
+    },
+    {
+     "identifier": "singlestoredb-server",
+     "type": "DOWNLOADABLE_EXECUTABLES",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "singlestore-labs/singlestoredb-dev-image"
+     ],
+     "instruction": "SingleStoreDB server image for self-managed customers. Can be obtained from https://hub.docker.com/r/memsql/node. A development/test image is available at without license restrictions at https://github.com/singlestore-labs/singlestoredb-dev-image. By using our software you agree to our free/trial license conditions. Please refer to https://www.singlestore.com/legal/. More details or installation alternatives for self-managed deployments available at https://docs.singlestore.com/db/v9.0/deploy/."
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Solidus",
+   "handle": "solidus",
+   "url": "https://hackerone.com/solidus",
+   "pays": false,
+   "open": true,
+   "first_response_days": 67.0,
+   "assets": [
+    {
+     "identifier": "https://github.com/solidusio/solidus",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "solidusio/solidus"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/solidusio/solidus_auth_devise",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "solidusio/solidus_auth_devise"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Supabase",
+   "handle": "supabase",
+   "url": "https://hackerone.com/supabase",
+   "pays": false,
+   "open": true,
+   "first_response_days": 99.0,
+   "assets": [
+    {
+     "identifier": "https://mcp.supabase.com/mcp",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "Please consult our docs about this resource: https://supabase.com/docs/guides/getting-started/mcp `SQL injection` on the `executeSQL` function will not be accepted. This is intended functionality. "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Tenable",
+   "handle": "tenable",
+   "url": "https://hackerone.com/tenable",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "Nessus Agent",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Vectra AI, Inc. (Response)",
+   "handle": "vectra_ai_vdp",
+   "url": "https://hackerone.com/vectra_ai_vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "*.vectra-svc.ai",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "Vectra domain used for various services, if you have identified something interesting or impactful on this primary domain or on one of the subdomians let us know!"
+    },
+    {
+     "identifier": "*.vectra.ai",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "Found something interesting or impactful on our primary or subdomains let us know!"
+    },
+    {
+     "identifier": "https://203074349567.uw2.portal.vectra.ai/api",
+     "type": "API",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "vectra.ai",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Veeam",
+   "handle": "veeam",
+   "url": "https://hackerone.com/veeam",
+   "pays": false,
+   "open": true,
+   "first_response_days": 7.0,
+   "assets": [
+    {
+     "identifier": "*.securiti.ai",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": "***The following are IN scope for this asset:*** Cross-Site Scripting (XSS) Open redirect Cross-site Request Forgery (CSRF) Command/File/URL inclusion Authentication issues Code execution Code or database injections ***The following are OUT of scope for this asset:*** Account/email enumerations Denial of Service (DoS) Attacks that could harm the reliability/integrity of our business Spam attacks Clickjacking on pages without authentication and/or sensitive state changes Mixed content warnings Lack of DNSSEC Content spoofing / text injection Timing attacks Social engineering Phishing Insecure c"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Version Cake",
+   "handle": "versioncake",
+   "url": "https://hackerone.com/versioncake",
+   "pays": false,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "https://github.com/bwillis/versioncake",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "bwillis/versioncake"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "WHO COVID-19 Mobile App",
+   "handle": "who-covid-19-mobile-app",
+   "url": "https://hackerone.com/who-covid-19-mobile-app",
+   "pays": false,
+   "open": true,
+   "first_response_days": null,
+   "assets": [
+    {
+     "identifier": "https://github.com/WorldHealthOrganization/app",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "WorldHealthOrganization/app"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Zebra VDP",
+   "handle": "zebra_vdp",
+   "url": "https://hackerone.com/zebra_vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "assets": [
+    {
+     "identifier": "*.antuit.ai",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  }
+ ]
+}

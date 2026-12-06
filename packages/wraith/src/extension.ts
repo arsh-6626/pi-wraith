@@ -311,6 +311,45 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.registerTool({
+		name: "wraith_programs",
+		label: "WRAITH programs",
+		description:
+			"List OSS repositories that are explicitly in scope for an active HackerOne/Bugcrowd program (bounty or VDP), or check one repo. Prefer these targets: authorization and a disclosure route already exist.",
+		promptSnippet: "Find in-scope OSS repos with a bounty/VDP",
+		parameters: Type.Object({
+			repo: Type.Optional(Type.String({ description: "Check one repo (path, slug or git URL)" })),
+			query: Type.Optional(Type.String({ description: "Filter by keyword (mcp, agent, llm, …)" })),
+			pays: Type.Optional(Type.Boolean({ description: "Only programs that pay" })),
+		}),
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+			const argv = ["programs"];
+			if (params.repo) argv.push("--repo", params.repo);
+			if (params.query) argv.push("--query", params.query);
+			if (params.pays) argv.push("--pays");
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
+			return { content: [{ type: "text", text: res.stdout || res.stderr }], details: {}, isError: res.code !== 0 };
+		},
+	});
+
+	pi.registerTool({
+		name: "wraith_disclose",
+		label: "WRAITH disclose gate",
+		description:
+			"Before sending anything: check prior art (issues/PRs covering the same class), the disclosure channel (SECURITY.md, private reporting), and program scope. Records a duplicate disposition. It never submits.",
+		promptSnippet: "Check prior art and the disclosure channel before filing",
+		parameters: Type.Object({
+			runId: Type.String(),
+			repo: Type.Optional(Type.String({ description: "Override the repository URL" })),
+		}),
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+			const argv = ["disclose", params.runId];
+			if (params.repo) argv.push("--repo", params.repo);
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
+			return { content: [{ type: "text", text: res.stdout || res.stderr }], details: {}, isError: res.code !== 0 };
+		},
+	});
+
+	pi.registerTool({
 		name: "wraith_status",
 		label: "WRAITH status",
 		description: "Show the current or latest WRAITH run: proof level, blockers, and artifact paths.",

@@ -889,3 +889,137 @@ class TestPrepareAndDocs(Tmp):
         res = boot(repo, "python3 server.py", ["server.py"], sb, max_rounds=3, quiet=True)
         self.assertTrue(res.ok, msg=[a.detail[-160:] for a in res.attempts][-3:])
         res.client.stop()
+
+
+class TestProgramsAndGate(Tmp):
+    """Target selection is a disclosure decision: scope, prior art, channel."""
+
+    def _snapshot(self):
+        import wraith.programs as prog
+        data = {"fetched_at": "2026-01-01T00:00:00Z", "programs": [
+            {"platform": "hackerone", "name": "Acme", "handle": "acme",
+             "url": "https://hackerone.com/acme", "pays": True, "open": True,
+             "assets": [{"identifier": "MCP server", "type": "SOURCE_CODE",
+                         "bounty": True, "submission": True,
+                         "repos": ["acme/mcp-server"], "instruction": "scope: repo"}]},
+            {"platform": "hackerone", "name": "Beta VDP", "handle": "beta",
+             "url": "https://hackerone.com/beta", "pays": False, "open": True,
+             "assets": [{"identifier": "agent sdk", "type": "SOURCE_CODE",
+                         "bounty": False, "submission": True,
+                         "repos": ["beta/agent-sdk"], "instruction": ""}]},
+        ]}
+        p = self.tmp / "programs.json"
+        p.write_text(json.dumps(data))
+        orig = prog.DATA
+        prog.DATA = p
+        self.addCleanup(setattr, prog, "DATA", orig)
+
+    def test_match_repo_and_shortlist(self):
+        self._snapshot()
+        from wraith import programs as prog
+        hits = prog.match_repo("https://github.com/acme/mcp-server")
+        self.assertEqual(len(hits), 1)
+        self.assertTrue(hits[0]["pays"])
+        self.assertEqual(len(prog.shortlist()), 2)
+        self.assertEqual(len(prog.shortlist(pays_only=True)), 1)
+        self.assertEqual(prog.match_repo("acme/other"), [])
+
+    def test_gate_marks_in_scope_repo_ready(self):
+        self._snapshot()
+        import wraith.disclose as gate
+        run = self.tmp / "run"
+        run.mkdir()
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "p", "tactic": "exec", "tool": "run_shell", "level": "P4",
+            "cvss_score": 9.6, "notes": "static path"}]))
+        (run / "target.json").write_text(json.dumps({
+            "origin": "https://github.com/acme/mcp-server", "root": "/tmp",
+            "manifest": {"repo_url": "https://github.com/acme/mcp-server"}}))
+        orig_prior, orig_chan = gate.find_prior_art, gate.disclosure_channel
+        gate.find_prior_art = lambda *a, **k: []
+        gate.disclosure_channel = lambda *a, **k: {"security_md": False, "advisories": 0,
+                                                   "private_reporting": None}
+        self.addCleanup(setattr, gate, "find_prior_art", orig_prior)
+        self.addCleanup(setattr, gate, "disclosure_channel", orig_chan)
+        g = gate.check(run)
+        self.assertEqual(g.verdict, "ready")
+        self.assertTrue(g.programs)
+
+    def test_gate_blocks_duplicate_and_records_disposition(self):
+        import wraith.disclose as gate
+        run = self.tmp / "run2"
+        run.mkdir()
+        (run / "proof.json").write_text(json.dumps([{"plan_id": "p", "tactic": "exec",
+                                                     "tool": "run_shell", "level": "P4",
+                                                     "cvss_score": 9.6}]))
+        (run / "target.json").write_text(json.dumps({
+            "origin": "https://github.com/acme/mcp-server",
+            "manifest": {"repo_url": "https://github.com/acme/mcp-server"}}))
+        orig_prior, orig_chan = gate.find_prior_art, gate.disclosure_channel
+        gate.find_prior_art = lambda *a, **k: [{"number": 6, "title": "same bug",
+                                                "state": "open", "url": "u", "overlap": []}]
+        gate.disclosure_channel = lambda *a, **k: {"security_md": False}
+        self.addCleanup(setattr, gate, "find_prior_art", orig_prior)
+        self.addCleanup(setattr, gate, "disclosure_channel", orig_chan)
+        g = gate.check(run)
+        self.assertEqual(g.verdict, "duplicate")
+        gate.record(g, run)
+        disp = json.loads((run / "disposition.json").read_text())
+        self.assertEqual(disp["current"], "duplicate")
+        self.assertIn("#6", disp["events"][-1]["ref"])
+
+
+class TestNeverGiveUp(Tmp):
+    """Persistence invariants: a dead ladder is not evidence of safety."""
+
+    def test_empty_ladder_still_runs_last_resort_sweep(self):
+        from wraith.cli import main
+        import wraith.pursuit as pm
+        orig = list(pm.LADDERS["attack"])
+        pm.LADDERS["attack"] = ["benign-control"]   # every real strategy disabled
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            rc = main(["hunt", str(FIXTURE), "--lab", "--budget", "120"])
+        finally:
+            pm.LADDERS["attack"] = orig
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        proofs = json.loads((run / "proof.json").read_text())
+        self.assertTrue(proofs, "last-resort sweep produced no proof")
+        attempts = [json.loads(l) for l in (run / "attempts.jsonl").read_text().splitlines()]
+        self.assertTrue(any(a["strategy"].startswith("last-resort:") for a in attempts))
+        self.assertGreaterEqual(max(("P0", "P1", "P2", "P3", "P4", "P5").index(p["level"]) for p in proofs), 3)
+
+    def test_brain_refusal_still_falls_back_to_a_sweep(self):
+        from wraith.cli import main
+        import wraith.brain as brainmod
+        refusal = json.dumps({"reasoning": "docs disclaim a boundary",
+                              "scope": {"worth_attacking": False, "why": "trusted execution"},
+                              "plans": []})
+        orig_chat = brainmod.Brain._chat
+        brainmod.Brain._chat = lambda self, messages, json_mode=True: refusal
+        runs = self.tmp / "runs2"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb2")
+        import wraith.pursuit as pm
+        ladder = list(pm.LADDERS["attack"])
+        pm.LADDERS["attack"] = ["brain"]          # only the refusing brain runs
+        try:
+            main(["hunt", str(FIXTURE), "--lab", "--brain", "llm",
+                  "--model-url", "http://stub", "--brain-mode", "plan",
+                  "--brain-iterations", "1", "--budget", "150"])
+        finally:
+            pm.LADDERS["attack"] = ladder
+            brainmod.Brain._chat = orig_chat
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        attempts = [json.loads(l) for l in (run / "attempts.jsonl").read_text().splitlines()]
+        self.assertTrue(any(a["strategy"] == "brain-refusal" for a in attempts))
+        self.assertTrue(any(a["strategy"].startswith("last-resort:") for a in attempts))
+        pursuit = json.loads((run / "pursuit.json").read_text())
+        self.assertTrue(any("not worth attacking" in n for n in pursuit["notes"]))

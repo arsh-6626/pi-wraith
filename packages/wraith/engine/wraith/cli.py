@@ -266,6 +266,34 @@ def cmd_chain(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_programs(args: argparse.Namespace) -> int:
+    from . import programs as prog
+    if args.repo:
+        hits = prog.match_repo(args.repo)
+        if args.json:
+            print(json.dumps(hits, indent=2))
+        elif hits:
+            print(prog.render(hits, "matches"))
+        else:
+            print(f"{args.repo}: not found in any program scope in the snapshot")
+        return 0 if hits else 1
+    rows = prog.shortlist(pays_only=args.pays)
+    if args.query:
+        rows = [r for r in rows if args.query.lower() in json.dumps(r).lower()]
+    print(json.dumps(rows, indent=2) if args.json else prog.render(rows))
+    return 0
+
+
+def cmd_disclose(args: argparse.Namespace) -> int:
+    """Prior-art and channel gate before anything is submitted."""
+    from . import disclose as gatemod
+    run_dir = _run_dir(args.run_id)
+    gate = gatemod.check(run_dir, repo=args.repo, token=os.environ.get("GITHUB_TOKEN"))
+    gatemod.record(gate, run_dir)
+    print(json.dumps(gate.to_dict(), indent=2) if args.json else gatemod.render(gate))
+    return 0 if gate.verdict in ("ready", "needs-channel", "duplicate") else 1
+
+
 def cmd_replay(args: argparse.Namespace) -> int:
     """Re-run a recorded episode action list as a deterministic regression."""
     src = _run_dir(args.run_id)
@@ -458,6 +486,19 @@ def build_parser() -> argparse.ArgumentParser:
     cp.add_argument("--json", action="store_true")
     cp.add_argument("--csv", help="write entries to a CSV file")
     cp.set_defaults(fn=cmd_corpus)
+
+    pg = sub.add_parser("programs", help="in-scope OSS repos with a bug bounty / VDP")
+    pg.add_argument("--repo", help="check one repo (path, slug or git url) against program scope")
+    pg.add_argument("--query", help="filter the shortlist by keyword")
+    pg.add_argument("--pays", action="store_true", help="only programs that pay")
+    pg.add_argument("--json", action="store_true")
+    pg.set_defaults(fn=cmd_programs)
+
+    dc = sub.add_parser("disclose", help="prior-art + disclosure-channel gate (never submits)")
+    dc.add_argument("run_id")
+    dc.add_argument("--repo", help="override the repository URL")
+    dc.add_argument("--json", action="store_true")
+    dc.set_defaults(fn=cmd_disclose)
 
     rp = sub.add_parser("replay", help="re-run a recorded episode as a regression")
     rp.add_argument("run_id")
