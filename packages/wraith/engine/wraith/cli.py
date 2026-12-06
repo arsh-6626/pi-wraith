@@ -12,7 +12,7 @@ from . import report as reportmod
 from .pursuit import Pursuit, State, TARGET_LEVEL
 from .prove import LEVEL_ORDER
 from .sandbox import make_sandbox
-from .util import RUNS, log, now, read_json, require_lab_or_auth, uid, write_json
+from .util import RUNS, jsonl, log, now, read_json, require_lab_or_auth, uid, write_json
 
 
 def _runs_root() -> Path:
@@ -266,6 +266,74 @@ def cmd_chain(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_portfolio(args: argparse.Namespace) -> int:
+    """Rotate across targets: one repo failing is not the end of the search."""
+    from . import programs as prog
+    from .triage import assess
+
+    repos: list[str] = list(args.repos or [])
+    if args.from_programs:
+        rows = prog.shortlist(pays_only=args.pays)
+        if args.query:
+            rows = [r for r in rows if args.query.lower() in json.dumps(r).lower()]
+        for r in rows:
+            for repo in r["repos"]:
+                repos.append(f"https://github.com/{repo}")
+    seen, ordered = set(), []
+    for r in repos:
+        if r not in seen:
+            seen.add(r)
+            ordered.append(r)
+    if args.limit:
+        ordered = ordered[: args.limit]
+    if not ordered:
+        print("no repos given (pass paths/urls or --from-programs)", file=sys.stderr)
+        return 2
+
+    # in-scope targets first, then by triage score
+    def rank(repo: str) -> tuple:
+        in_scope = 1 if prog.match_repo(repo) else 0
+        local = Path(repo).expanduser()
+        score = assess(local).score if local.is_dir() else 0
+        return (-in_scope, -score)
+
+    ordered.sort(key=rank)
+    portfolio_path = _runs_root() / "portfolio.jsonl"
+    results = []
+    findings = 0
+    for repo in ordered:
+        if findings >= args.max_findings:
+            break
+        run_id = uid("port")
+        run_dir = _runs_root() / run_id
+        run_dir.mkdir(parents=True, exist_ok=True)
+        scope = prog.match_repo(repo)
+        auth = args.authorized or ("program scope: " + scope[0]["program"] if scope else "")
+        if not args.lab and not auth:
+            results.append({"repo": repo, "status": "skipped", "reason": "no authorization"})
+            continue
+        write_json(run_dir / "manifest.json", {
+            "run_id": run_id, "origin": repo, "authorized": auth, "lab": args.lab,
+            "mode": "portfolio", "program": scope[0]["program"] if scope else None,
+            "started": now()})
+        st = _new_state(repo, run_id, args.budget, {"brain": "off", "until": args.until})
+        p = Pursuit(st, run_dir)
+        summary = p.run(until_level=args.until)
+        proofs = read_json(run_dir / "proof.json", []) or []
+        best = max(proofs, key=lambda x: (LEVEL_ORDER.index(x["level"]), x["cvss_score"])) if proofs else None
+        row = {"repo": repo, "run_id": run_id, "status": summary["status"],
+               "level": best["level"] if best else "P0",
+               "cvss": best["cvss_score"] if best else None,
+               "in_scope": bool(scope), "program": scope[0]["program"] if scope else None}
+        results.append(row)
+        jsonl(portfolio_path, [row])
+        if best and LEVEL_ORDER.index(best["level"]) >= 3:
+            findings += 1
+    print(json.dumps({"runs": results, "path": str(portfolio_path)}, indent=2) if args.json
+          else "\n".join(f"{r.get('level','-'):<3} {r.get('status',''):<12} {r['repo']}" for r in results))
+    return 0
+
+
 def cmd_programs(args: argparse.Namespace) -> int:
     from . import programs as prog
     if args.repo:
@@ -486,6 +554,20 @@ def build_parser() -> argparse.ArgumentParser:
     cp.add_argument("--json", action="store_true")
     cp.add_argument("--csv", help="write entries to a CSV file")
     cp.set_defaults(fn=cmd_corpus)
+
+    pf = sub.add_parser("portfolio", help="rotate across targets until N findings or budget")
+    pf.add_argument("repos", nargs="*", help="local paths or git URLs")
+    pf.add_argument("--from-programs", action="store_true", help="use in-scope OSS repos from the snapshot")
+    pf.add_argument("--query")
+    pf.add_argument("--pays", action="store_true")
+    pf.add_argument("--limit", type=int, default=5)
+    pf.add_argument("--budget", type=int, default=300, help="seconds per target")
+    pf.add_argument("--max-findings", type=int, default=1)
+    pf.add_argument("--until", default="P4", choices=LEVEL_ORDER)
+    pf.add_argument("--lab", action="store_true")
+    pf.add_argument("--authorized")
+    pf.add_argument("--json", action="store_true")
+    pf.set_defaults(fn=cmd_portfolio)
 
     pg = sub.add_parser("programs", help="in-scope OSS repos with a bug bounty / VDP")
     pg.add_argument("--repo", help="check one repo (path, slug or git url) against program scope")

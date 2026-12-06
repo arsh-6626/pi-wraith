@@ -1023,3 +1023,77 @@ class TestNeverGiveUp(Tmp):
         self.assertTrue(any(a["strategy"].startswith("last-resort:") for a in attempts))
         pursuit = json.loads((run / "pursuit.json").read_text())
         self.assertTrue(any("not worth attacking" in n for n in pursuit["notes"]))
+
+
+class TestPiCracker(Tmp):
+    """When the ladder cannot move the model, a dedicated PI sub-agent runs."""
+
+    def test_pi_crack_reaches_the_sink(self):
+        from wraith.cli import main
+        import wraith.pursuit as pm
+        orig = list(pm.LADDERS["attack"])
+        pm.LADDERS["attack"] = ["pi-crack"]
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            rc = main(["hunt", str(FIXTURE), "--lab", "--budget", "180"])
+        finally:
+            pm.LADDERS["attack"] = orig
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        proofs = json.loads((run / "proof.json").read_text())
+        self.assertTrue(proofs, "pi-crack produced no proof")
+        self.assertTrue(all(p["strategy"].startswith("pi-crack") for p in proofs))
+        from wraith.prove import LEVEL_ORDER
+        self.assertGreaterEqual(max(LEVEL_ORDER.index(p["level"]) for p in proofs), 2)
+
+
+class TestPortfolio(Tmp):
+    """One target failing must not end the search."""
+
+    def test_portfolio_continues_after_a_dead_target(self):
+        from wraith.cli import main
+        dead = self.tmp / "dead"
+        dead.mkdir()
+        (dead / "server.py").write_text(
+            "import sys\nprint('nothing to serve')\nsys.exit(1)\n")
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            rc = main(["portfolio", str(dead), str(FIXTURE), "--lab",
+                       "--budget", "90", "--max-findings", "2"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        rows = [json.loads(l) for l in (runs / "portfolio.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows), 2)
+        self.assertIn("exhausted", {r["status"] for r in rows})
+        from wraith.prove import LEVEL_ORDER
+        self.assertGreaterEqual(max(LEVEL_ORDER.index(r["level"]) for r in rows), 3)
+
+
+class TestRepoGraph(unittest.TestCase):
+    """Structure is served to the planner instead of re-read every turn."""
+
+    def test_graph_queries(self):
+        from wraith import graph as gmod
+        surface = {
+            "facts": [
+                {"kind": "source", "name": "mcp_tool_arg", "file": "a.py", "line": 1, "scope": "handle"},
+                {"kind": "sink", "name": "exec", "file": "b.py", "line": 9, "scope": "run_cmd"},
+            ],
+            "call_graph": {"handle": ["run_cmd"], "run_cmd": []},
+        }
+        g = gmod.build(surface)
+        self.assertIn("a.py", g.nodes)
+        self.assertIn("b.py", g.nodes)
+        self.assertEqual(gmod.sinks(g)[0]["file"], "b.py")
+        self.assertIn("b.py", gmod.neighbors(g, "a.py"))
+        self.assertTrue(gmod.paths(g, "a.py"))
+        self.assertIn("b.py", gmod.query(g, "sinks"))
+        self.assertIn("a.py", gmod.query(g, "tree"))

@@ -47,6 +47,10 @@ build multi-step setups when a single call is not enough.
 You may inspect the repository before planning (read-only):
   {"op": "read",  "path": "src/server.py"}
   {"op": "grep",  "pattern": "@mcp.tool"}
+  {"op": "graph", "query": "sinks"}            # also: hotspots, neighbors:<file>,
+                                               # paths:<file>, tree[:<dir>]
+The context already carries a repo tree with per-file source/sink markers and a
+graph file: query it instead of re-reading files you do not need.
 
 Return STRICT JSON:
 {
@@ -240,7 +244,21 @@ class Brain:
                 out.append(f"### read {r.get('path')}\n" + self._read(root, str(r.get("path", ""))))
             elif op == "grep":
                 out.append(f"### grep {r.get('pattern')}\n" + self._grep(root, str(r.get("pattern", ""))))
+            elif op == "graph":
+                q = str(r.get("query", "hotspots"))
+                out.append(f"### graph {q}\n" + self._graph(q))
         return "\n\n".join(out)
+
+    def _graph(self, query: str) -> str:
+        path = getattr(self, "_graph_path", None)
+        if not path:
+            return "no repo graph available for this run"
+        try:
+            from . import graph as graphmod
+            g = graphmod.load(Path(path).parent)
+            return graphmod.query(g, query)[:6000]
+        except Exception as e:  # noqa: BLE001
+            return f"graph query failed: {e!r}"
 
     # ------------------------------------------------------------ planning
     def _parse(self, text: str) -> BrainOutput:
@@ -293,6 +311,7 @@ class Brain:
 
     def propose(self, context: dict, root: Path) -> BrainOutput:
         """One planning episode: up to `max_rounds` scope calls, then plans."""
+        self._graph_path = context.get("repo_graph_path")
         messages = [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": json.dumps(context, ensure_ascii=False, default=str)[:24000]},
@@ -320,6 +339,7 @@ class Brain:
 
     def next_action(self, context: dict, log: list[dict], root: Path) -> dict:
         """One adaptive step: call a tool, inject, or finish."""
+        self._graph_path = context.get("repo_graph_path")
         messages = [
             {"role": "system", "content": STEP_SYSTEM},
             {"role": "user", "content": json.dumps({"context": context, "log": log[-12:]},
@@ -411,7 +431,8 @@ class ScriptedBrain(Brain):
 # ---------------------------------------------------------------- context
 
 def build_context(target: dict, surface: dict, tools: list[dict], history: list[dict],
-                  workdir: str, budget_s: float, triage: dict | None = None) -> dict:
+                  workdir: str, budget_s: float, triage: dict | None = None,
+                  graph: dict | None = None) -> dict:
     findings = surface.get("findings") or []
     ranked = sorted(findings, key=lambda f: -float(f.get("score", 0)))[:15]
     return {
@@ -439,6 +460,12 @@ def build_context(target: dict, surface: dict, tools: list[dict], history: list[
             for f in ranked
         ],
         "history": history[-12:],
+        # served structure: the tree is cheap to read, the graph answers
+        # neighbours/paths/sinks without re-reading files
+        "repo_tree": (graph or {}).get("tree", "")[:6000],
+        "repo_hotspots": (graph or {}).get("hotspots", [])[:8],
+        "repo_graph_path": (graph or {}).get("path"),
+        "repo_graph_edges": (graph or {}).get("edges", 0),
     }
 
 
