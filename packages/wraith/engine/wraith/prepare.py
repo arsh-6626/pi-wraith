@@ -93,6 +93,48 @@ def compat_pins(root: Path, specs: list[str]) -> list[str]:
     return out
 
 
+def is_node_project(root: Path) -> bool:
+    return (root / "package.json").is_file()
+
+
+def _npm() -> str | None:
+    import shutil as _sh
+    return _sh.which("npm")
+
+
+def install_node(root: Path, sandbox_root: Path, timeout: int = 900) -> Prepared:
+    """npm ci + build, so a TypeScript MCP server has something to run."""
+    deps = sandbox_root / "npm"
+    deps.mkdir(parents=True, exist_ok=True)
+    npm = _npm()
+    if not npm:
+        return Prepared(ok=False, deps_dir=str(deps), error="npm not on PATH")
+    log("prepare: npm ci")
+    args = [npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"] \
+        if (root / "package-lock.json").exists() else \
+        [npm, "install", "--ignore-scripts", "--no-audit", "--no-fund"]
+    code, out, err = run_cmd(args, cwd=root, timeout=timeout)
+    if code != 0 and not (root / "node_modules").is_dir():
+        return Prepared(ok=False, deps_dir=str(root / "node_modules"), error=(err or out)[-800:])
+    try:
+        import json as _json
+        scripts = (_json.loads((root / "package.json").read_text()).get("scripts") or {})
+    except Exception:  # noqa: BLE001
+        scripts = {}
+    built = False
+    if "build" in scripts:
+        log("prepare: npm run build")
+        code, out, err = run_cmd([npm, "run", "build"], cwd=root, timeout=timeout)
+        built = code == 0
+        if not built:
+            log(f"prepare: build failed ({(err or out)[-200:]})")
+    dist = root / "dist"
+    return Prepared(ok=bool(built or dist.is_dir()), deps_dir=str(root / "node_modules"),
+                    specs=["npm:ci"], installed=sorted(
+                        [p.name for p in (root / "node_modules").iterdir()][:20]) if (root / "node_modules").is_dir() else [],
+                    error="" if (built or dist.is_dir()) else "build produced no dist")
+
+
 def _ensure_pip(work: Path) -> tuple[bool, str]:
     code, out, err = run_cmd(["python3", "-m", "pip", "--version"], timeout=60)
     if code == 0:
@@ -117,6 +159,8 @@ def install(root: Path, sandbox_root: Path, specs: list[str] | None = None,
     deps = sandbox_root / "deps"
     work.mkdir(parents=True, exist_ok=True)
     deps.mkdir(parents=True, exist_ok=True)
+    if specs is None and is_node_project(root):
+        return install_node(root, sandbox_root, timeout=timeout)
     specs = specs if specs is not None else declared_specs(root)
     specs = compat_pins(root, specs)
     if not specs:
