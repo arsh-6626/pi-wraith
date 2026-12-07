@@ -40,12 +40,20 @@ process/repo with its own license, not vendored here.
 5. **Attribution** — memory + `attempts.jsonl` cover "what has been tried" in
    place of the exploration graph's anchors.
 
+## Taken since
+
+- **Trigger events**: the loop message now opens with the cause
+  (`Trigger: agent settled below target (last tool, best level, attempts)`)
+  instead of a generic nudge.
+- **Terminal reason enum**: `pursuit.json` and the CLI summary carry
+  `stop_reason` — `target_reached | ladder_exhausted | budget | operator |
+  no_servable_entrypoint`. `/loop status` shows the loop's own reason.
+  (`ARTEX`'s `terminalreason.go` idea, reimplemented.)
+
 ## Still worth taking (not yet built)
 
-- **Trigger events**: the loop currently forces a turn with "you settled at Px".
-  ARTEX names the cause (`done`/`finding`/`goal`/`cancelled`). Small change: put
-  the trigger in the loop message and in `attempts.jsonl`.
-- **Terminal reason enum**: `stop_reason: target_reached | blocker:<kind> |
+- ~~Trigger events~~, ~~terminal reason~~: done above.
+- **Terminal reason enum (extended)**: `stop_reason: target_reached | blocker:<kind> |
   budget | operator | duplicate | no_servable_entrypoint`. Makes "why did it
   stop" queryable instead of prose.
 - **Traffic binding**: for our HTTP-transport targets, bind the exact

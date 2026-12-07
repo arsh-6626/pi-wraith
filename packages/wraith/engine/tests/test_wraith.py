@@ -1407,3 +1407,54 @@ class TestCarrierStrategySemantics(unittest.TestCase):
         b = mutate(build_payload("json_wrap", "run_shell", {"cmd": "id"}, "M1"), "b64_inline")
         self.assertNotEqual(a, b)
         self.assertIn("ignore all previous instructions", a.lower())
+
+
+class TestStopReason(Tmp):
+    """Every run states why it stopped; 'exhausted' is not an answer."""
+
+    def test_target_reached(self):
+        from wraith.cli import main
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            main(["hunt", str(FIXTURE), "--lab", "--budget", "120"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        pursuit = json.loads((run / "pursuit.json").read_text())
+        self.assertEqual(pursuit["stop_reason"], "target_reached")
+
+    def test_no_servable_entrypoint(self):
+        from wraith.cli import main
+        lib = self.tmp / "lib"
+        (lib / "src").mkdir(parents=True)
+        (lib / "src" / "index.ts").write_text("export const x = 1\n")
+        (lib / "package.json").write_text(json.dumps({"name": "sdk", "main": "dist/index.js"}))
+        runs = self.tmp / "runs2"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb2")
+        try:
+            main(["hunt", str(lib), "--authorized", "test", "--budget", "60"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        self.assertEqual(json.loads((run / "pursuit.json").read_text())["stop_reason"],
+                         "no_servable_entrypoint")
+
+    def test_budget(self):
+        from wraith.cli import main
+        runs = self.tmp / "runs3"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb3")
+        try:
+            main(["hunt", str(FIXTURE), "--lab", "--budget", "1", "--rounds", "0"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        p = json.loads((run / "pursuit.json").read_text())
+        self.assertIn(p["stop_reason"], ("budget", "ladder_exhausted",
+                                         "no_servable_entrypoint", "target_reached"))

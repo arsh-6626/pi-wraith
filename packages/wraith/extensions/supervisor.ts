@@ -40,10 +40,13 @@ export default function (pi: ExtensionAPI) {
 		maxIterations: 200,
 		target: "P4",
 		tries: 0,
+		lastTool: "",
+		stopReason: "",
 	};
 
 	const stop = (why: string, ctx: Ctx) => {
 		state.enabled = false;
+		state.stopReason = why;
 		ctx.ui.notify(`loop stopped: ${why} (best ${state.best}, ${state.iterations} replans)`, "warning");
 	};
 
@@ -55,6 +58,7 @@ export default function (pi: ExtensionAPI) {
 		const run = RUN_RE.exec(text)?.[1];
 		const level = LEVEL_RE.exec(text)?.[1];
 		state.tries += 1;
+		state.lastTool = event.toolName;
 		if (run) state.runId = run;
 		if (level) {
 			state.last = level;
@@ -150,7 +154,9 @@ export default function (pi: ExtensionAPI) {
 			/* todo extension not loaded */
 		}
 
+		const trigger = `Trigger: agent settled below target (last tool: ${state.lastTool || "none"}, best ${state.best}, ${state.tries} attempts).`;
 		const lines = [
+			trigger,
 			`Loop iteration ${state.iterations}: you settled at ${state.best}, target is ${state.target}. This is not a conclusion.`,
 			plan,
 			state.runId
@@ -187,7 +193,8 @@ export default function (pi: ExtensionAPI) {
 				customType: "wraith-loop",
 				display: true,
 				content: `enabled=${state.enabled} best=${state.best} last=${state.last} target=${state.target} ` +
-					`replans=${state.iterations}/${state.maxIterations} tries=${state.tries} run=${state.runId || "-"}`,
+					`replans=${state.iterations}/${state.maxIterations} tries=${state.tries} run=${state.runId || "-"} ` +
+					`stop_reason=${state.stopReason || "-"}`,
 			});
 		},
 	});
