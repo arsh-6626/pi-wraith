@@ -79,6 +79,7 @@ class State:
     started: float = field(default_factory=time.time)
     level: str = "P0"
     status: str = "running"
+    stop_reason: str = ""
     notes: list[str] = field(default_factory=list)
     opts: dict = field(default_factory=dict)
 
@@ -185,6 +186,7 @@ class Pursuit:
         while self.s.queue:
             if self.budget_left() <= 0:
                 self.s.status = "exhausted"
+                self.s.stop_reason = "budget"
                 self.s.notes.append("wall-clock budget exhausted")
                 break
             task = Task(**self.s.queue.pop(0)) if isinstance(self.s.queue[0], dict) else self.s.queue.pop(0)
@@ -196,6 +198,7 @@ class Pursuit:
                 outcome, detail = self._execute(task)
             except KeyboardInterrupt:
                 self.s.status = "interrupted"
+                self.s.stop_reason = "operator"
                 self.save()
                 raise
             except Exception as e:  # noqa: BLE001 - exceptions are data
@@ -208,9 +211,11 @@ class Pursuit:
             self.save()
             if outcome == "target":
                 self.s.status = "found"
+                self.s.stop_reason = "target_reached"
                 break
         if not self.s.queue and self.s.status == "running":
             self.s.status = "exhausted" if LEVEL_ORDER.index(self.s.level) < LEVEL_ORDER.index(until_level) else "found"
+            self.s.stop_reason = ("ladder_exhausted" if self.s.status == "exhausted" else "target_reached")
         # a dead ladder is not the end while untried combinations remain:
         # rotate strategies from persistent memory (ARTEX/PentAGI-style replan)
         while (self.s.status != "found" and LEVEL_ORDER.index(self.s.level) < 3
@@ -337,6 +342,7 @@ class Pursuit:
                        {"servable": ok or declared, "why": why, "cmd": self.s.opts.get("cmd") or ""})
             if not ok and not declared:
                 self.s.status = "not-servable"
+                self.s.stop_reason = "no_servable_entrypoint"
                 self.s.queue = []
                 return "empty", why
             if not ok:
@@ -1339,6 +1345,7 @@ class Pursuit:
             "status": self.s.status,
             "level": self.s.level,
             "stage": self.s.stage,
+            "stop_reason": self.s.stop_reason,
             "attempts": len(attempts),
             "strategies": sorted({a["strategy"] for a in attempts}),
             "blockers": self.s.blockers[-10:],

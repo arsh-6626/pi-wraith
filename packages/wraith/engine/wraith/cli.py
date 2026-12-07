@@ -588,6 +588,7 @@ def _print_summary(run_id: str, summary: dict, run_dir: Path) -> None:
     print(f"status:   {summary['status']}")
     print(f"level:    {summary['level']}")
     print(f"stage:    {summary['stage']}")
+    print(f"stopped:  {summary.get('stop_reason') or '-'}")
     print(f"attempts: {summary['attempts']}  proofs: {summary['proofs']}")
     print(f"dir:      {run_dir}")
     if summary.get("blockers"):
