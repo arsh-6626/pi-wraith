@@ -47,6 +47,9 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "brain_mode": getattr(args, "brain_mode", "episode"),
             "brain_rounds": getattr(args, "brain_rounds", 6),
             "brain_script": getattr(args, "brain_script", "") or "",
+            "phase_budget": {"boot": getattr(args, "boot_budget", 180),
+                             "attack": getattr(args, "attack_budget", 420),
+                             "surface": getattr(args, "surface_budget", 120)},
             "brain_plans": args.brain_plans,
             "model_url": model_url,
             "model": args.model or os.environ.get("WRAITH_MODEL", ""),
@@ -329,7 +332,9 @@ def cmd_portfolio(args: argparse.Namespace) -> int:
             "started": now()})
         st = _new_state(repo, run_id, args.budget,
                         {"brain": "off", "until": args.until,
-                         "install": getattr(args, "install", False)})
+                         "install": getattr(args, "install", False),
+                         "phase_budget": {"boot": 180, "attack": max(120, args.budget),
+                                          "surface": 120}})
         p = Pursuit(st, run_dir)
         summary = p.run(until_level=args.until)
         proofs = read_json(run_dir / "proof.json", []) or []
@@ -490,6 +495,9 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--triage-only", action="store_true", help="asses the target, do not attack")
     h.add_argument("--mcp-url", help="use a live Streamable-HTTP MCP endpoint instead of stdio boot")
     h.add_argument("--install", action="store_true", help="install the target's declared dependencies into the sandbox before booting")
+    h.add_argument("--boot-budget", type=int, default=180, help="seconds allowed for boot+enumerate")
+    h.add_argument("--attack-budget", type=int, default=420, help="seconds allowed for the attack phase")
+    h.add_argument("--surface-budget", type=int, default=120, help="seconds allowed for static analysis")
     h.add_argument("--brain", choices=["llm", "off"], help="LLM attack planner (default: llm when a model URL is set)")
     h.add_argument("--brain-iterations", type=int, default=3)
     h.add_argument("--brain-plans", type=int, default=3)

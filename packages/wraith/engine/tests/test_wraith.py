@@ -1072,7 +1072,7 @@ class TestPortfolio(Tmp):
         self.assertEqual(rc, 0)
         rows = [json.loads(l) for l in (runs / "portfolio.jsonl").read_text().splitlines()]
         self.assertEqual(len(rows), 2)
-        self.assertIn("exhausted", {r["status"] for r in rows})
+        self.assertTrue({"exhausted", "not-servable"} & {r["status"] for r in rows})
         from wraith.prove import LEVEL_ORDER
         self.assertGreaterEqual(max(LEVEL_ORDER.index(r["level"]) for r in rows), 3)
 
@@ -1202,3 +1202,46 @@ class TestSubmissionPacket(Tmp):
         self.assertTrue(meta["duplicate"])
         sub = (run / "packet" / "SUBMISSION.md").read_text()
         self.assertIn("DO NOT SUBMIT", sub)
+
+
+class TestServableAndPhaseBudget(Tmp):
+    """Do not spend an attack budget on something that cannot serve tools."""
+
+    def test_library_is_not_servable(self):
+        from wraith.boot import servable
+        lib = self.tmp / "lib"
+        (lib / "src").mkdir(parents=True)
+        (lib / "src" / "index.ts").write_text("export const x = 1\n")
+        (lib / "package.json").write_text(json.dumps({
+            "name": "sdk", "main": "dist/index.js",
+            "dependencies": {"axios": "^1"}}))
+        ok, why = servable(lib)
+        self.assertFalse(ok)
+        self.assertIn("no servable", why)
+
+    def test_mcp_server_is_servable(self):
+        from wraith.boot import servable
+        srv = self.tmp / "srv"
+        srv.mkdir()
+        (srv / "server.py").write_text("from mcp.server.fastmcp import FastMCP\n")
+        ok, why = servable(srv)
+        self.assertTrue(ok)
+
+    def test_not_servable_target_stops_before_boot(self):
+        from wraith.cli import main
+        lib = self.tmp / "lib2"
+        (lib / "src").mkdir(parents=True)
+        (lib / "src" / "index.ts").write_text("export const x = 1\n")
+        (lib / "package.json").write_text(json.dumps({"name": "sdk", "main": "dist/index.js"}))
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            rc = main(["hunt", str(lib), "--authorized", "test", "--budget", "60"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        self.assertEqual(json.loads((run / "pursuit.json").read_text())["status"], "not-servable")
+        self.assertFalse((run / "boot.json").exists())

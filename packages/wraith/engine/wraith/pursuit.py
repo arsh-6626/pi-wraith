@@ -136,6 +136,31 @@ class Pursuit:
         return total - (time.time() - self.s.started)
 
     # ------------------------------------------------------------ loop
+    def _phase_allows(self, task: Task) -> bool:
+        """Per-phase wall clock: boot cannot eat the attack budget."""
+        caps = self.s.opts.get("phase_budget") or {}
+        phase = {"boot": "boot", "enumerate": "boot", "surface": "surface",
+                 "attack": "attack", "acquire": "acquire"}.get(task.kind, task.kind)
+        cap = caps.get(phase)
+        if not cap:
+            return True
+        if getattr(self, "_phase", None) != phase:
+            self._phase, self._phase_start = phase, time.time()
+            return True
+        if time.time() - getattr(self, "_phase_start", time.time()) <= cap:
+            return True
+        # drop the rest of this phase, keep the run alive
+        dropped = [t for t in self.s.queue
+                   if t.get("kind") in {"boot": {"boot", "enumerate"},
+                                        "attack": {"attack"},
+                                        "surface": {"surface"}}.get(phase, set())]
+        self.s.queue = [t for t in self.s.queue if t not in dropped]
+        self._attempt(task.kind, f"phase-budget:{phase}", "empty",
+                      f"{phase} exceeded {cap}s; dropped {len(dropped)} task(s)")
+        self.s.notes.append(f"phase budget exhausted: {phase} ({cap}s)")
+        self._phase, self._phase_start = phase, time.time()
+        return False
+
     def run(self, until_level: str = TARGET_LEVEL, exhaust: bool = False) -> dict:
         if not self.s.queue:
             self._seed()
@@ -145,6 +170,8 @@ class Pursuit:
                 self.s.notes.append("wall-clock budget exhausted")
                 break
             task = Task(**self.s.queue.pop(0)) if isinstance(self.s.queue[0], dict) else self.s.queue.pop(0)
+            if not self._phase_allows(task):
+                continue
             t0 = time.time()
             log(f"{self.s.stage}/{task.strategy}")
             try:
@@ -248,6 +275,17 @@ class Pursuit:
             self.s.notes.append(f"graph build failed: {e!r}")
         n = out["summary"]["findings"]
         self.s.notes.append(f"surface: {n} taint paths")
+        try:
+            from .boot import servable
+            ok, why = servable(Path(t.root))
+            self.s.notes.append(f"servable: {ok} ({why})")
+            write_json(self.run_dir / "servable.json", {"servable": ok, "why": why})
+            if not ok:
+                self.s.status = "not-servable"
+                self.s.queue = []
+                return "empty", why
+        except Exception as e:  # noqa: BLE001
+            self.s.notes.append(f"servable check failed: {e!r}")
         try:
             from .triage import assess
             tri = assess(t.root, out)
