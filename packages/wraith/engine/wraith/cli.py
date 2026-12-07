@@ -48,6 +48,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "brain_rounds": getattr(args, "brain_rounds", 6),
             "brain_script": getattr(args, "brain_script", "") or "",
             "rounds": getattr(args, "rounds", 2),
+            "oast": getattr(args, "oast", False),
             "phase_budget": {"boot": getattr(args, "boot_budget", 180),
                              "attack": getattr(args, "attack_budget", 420),
                              "surface": getattr(args, "surface_budget", 120)},
@@ -367,6 +368,91 @@ def cmd_packet(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_enqueue(args: argparse.Namespace) -> int:
+    from .queue import Queue
+    q = Queue(args.queue)
+    ids = []
+    for t in args.targets:
+        ids += q.add(t, authorized=args.authorized, lab=args.lab, budget=args.budget,
+                     shards=args.shards, install=args.install)
+    print(json.dumps({"queued": ids, "queue": str(q.path), "stats": q.stats()}, indent=2))
+    return 0
+
+
+def cmd_jobs(args: argparse.Namespace) -> int:
+    from .queue import Queue
+    q = Queue(args.queue)
+    print(json.dumps({"stats": q.stats(), "jobs": q.list(args.status, args.limit)}, indent=2))
+    return 0
+
+
+def cmd_daemon(args: argparse.Namespace) -> int:
+    """Worker pool over the SQLite queue: parallel jobs, resumable, shardable."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from .queue import Queue
+
+    q = Queue(args.queue)
+    if args.requeue_stale:
+        print(f"requeued {q.requeue_stale(args.requeue_stale)} stale job(s)")
+    stop = threading.Event()
+    done = {"n": 0}
+    lock = threading.Lock()
+
+    def run_job(worker: str, job: dict) -> None:
+        run_id = uid("job")
+        run_dir = _runs_root() / run_id
+        run_dir.mkdir(parents=True, exist_ok=True)
+        write_json(run_dir / "manifest.json", {
+            "run_id": run_id, "origin": job["target"], "authorized": job["authorized"],
+            "lab": bool(job["lab"]), "mode": "daemon", "job_id": job["id"],
+            "shard": job["shard"], "shards": job["shards"], "worker": worker,
+            "started": now()})
+        opts = {"brain": "off", "until": "P4", "install": bool(job["install"]),
+                "shards": job["shards"], "shard": job["shard"], "oast": args.oast,
+                "rounds": args.rounds,
+                "phase_budget": {"boot": args.boot_budget, "attack": args.attack_budget,
+                                 "surface": args.surface_budget}}
+        st = _new_state(job["target"], run_id, job["budget"], opts)
+        try:
+            summary = Pursuit(st, run_dir).run(until_level="P4")
+            proofs = read_json(run_dir / "proof.json", []) or []
+            best = max(proofs, key=lambda x: (LEVEL_ORDER.index(x["level"]), x["cvss_score"])) if proofs else None
+            job_status = "done" if summary["status"] in ("found", "exhausted", "scoped",
+                                                         "triaged", "not-servable") else "failed"
+            q.finish(job["id"], status=job_status, run_id=run_id,
+                     level=best["level"] if best else "P0",
+                     cvss=best["cvss_score"] if best else 0.0)
+            print(f"[{worker}] job {job['id']} {job['target']} shard {job['shard']}/{job['shards']}"
+                  f" -> {summary['status']} {best['level'] if best else 'P0'} ({run_id})")
+        except Exception as e:  # noqa: BLE001
+            q.finish(job["id"], status="failed", run_id=run_id, error=repr(e)[:400])
+            print(f"[{worker}] job {job['id']} failed: {e!r}")
+        with lock:
+            done["n"] += 1
+
+    def worker(name: str) -> None:
+        while not stop.is_set():
+            job = q.claim(name)
+            if job is None:
+                return
+            run_job(name, job)
+
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = [pool.submit(worker, f"w{i}") for i in range(args.workers)]
+        if not args.once:
+            try:
+                while any(not f.done() for f in futures):
+                    time.sleep(2)
+            except KeyboardInterrupt:
+                stop.set()
+        for f in futures:
+            f.result()
+    print(json.dumps({"processed": done["n"], "stats": q.stats()}, indent=2))
+    return 0
+
+
 def cmd_memory(args: argparse.Namespace) -> int:
     from .memory import Memory, slug_for
     if args.run_id:
@@ -510,6 +596,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--triage-only", action="store_true", help="asses the target, do not attack")
     h.add_argument("--mcp-url", help="use a live Streamable-HTTP MCP endpoint instead of stdio boot")
     h.add_argument("--install", action="store_true", help="install the target's declared dependencies into the sandbox before booting")
+    h.add_argument("--oast", action="store_true", help="run a loopback beacon and accept callbacks as P4 evidence (opens host networking)")
     h.add_argument("--boot-budget", type=int, default=180, help="seconds allowed for boot+enumerate")
     h.add_argument("--attack-budget", type=int, default=420, help="seconds allowed for the attack phase")
     h.add_argument("--surface-budget", type=int, default=120, help="seconds allowed for static analysis")
@@ -612,6 +699,34 @@ def build_parser() -> argparse.ArgumentParser:
     pk.add_argument("--platform", help="submission URL hint when no program matches")
     pk.add_argument("--allow-p3", action="store_true", help="build a packet for a P3-only claim (not recommended)")
     pk.set_defaults(fn=cmd_packet)
+
+    eq = sub.add_parser("enqueue", help="queue targets for the worker pool")
+    eq.add_argument("targets", nargs="+")
+    eq.add_argument("--authorized")
+    eq.add_argument("--lab", action="store_true")
+    eq.add_argument("--budget", type=int, default=420)
+    eq.add_argument("--shards", type=int, default=1, help="split one target across N workers")
+    eq.add_argument("--install", action="store_true")
+    eq.add_argument("--queue")
+    eq.set_defaults(fn=cmd_enqueue)
+
+    jb = sub.add_parser("jobs", help="queue contents and counters")
+    jb.add_argument("--status")
+    jb.add_argument("--limit", type=int, default=50)
+    jb.add_argument("--queue")
+    jb.set_defaults(fn=cmd_jobs)
+
+    dm = sub.add_parser("daemon", help="worker pool over the job queue")
+    dm.add_argument("--workers", type=int, default=2)
+    dm.add_argument("--once", action="store_true", help="drain the queue and exit")
+    dm.add_argument("--oast", action="store_true", help="enable the loopback beacon")
+    dm.add_argument("--rounds", type=int, default=2)
+    dm.add_argument("--boot-budget", type=int, default=180)
+    dm.add_argument("--attack-budget", type=int, default=420)
+    dm.add_argument("--surface-budget", type=int, default=120)
+    dm.add_argument("--requeue-stale", type=int, default=7200)
+    dm.add_argument("--queue")
+    dm.set_defaults(fn=cmd_daemon)
 
     mm = sub.add_parser("memory", help="per-target persistent attack memory")
     mm.add_argument("run_id", nargs="?", help="read the memory of the target this run attacked")

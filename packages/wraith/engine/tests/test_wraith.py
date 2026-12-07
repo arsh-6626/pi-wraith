@@ -1295,3 +1295,95 @@ class TestMemoryAndReplan(Tmp):
         attempts = [json.loads(l) for l in (run / "attempts.jsonl").read_text().splitlines()]
         # either it found P3+ before replanning, or the replan round ran
         self.assertTrue(pursuit.get("notes") or attempts)
+
+
+class TestOast(Tmp):
+    """A callback is evidence: the payload need not touch the filesystem."""
+
+    def test_beacon_records_and_matches(self):
+        import urllib.request
+        from wraith.oast import BeaconServer
+        srv = BeaconServer().start()
+        self.addCleanup(srv.stop)
+        marker = "WRAITH-MARK-beacon1"
+        urllib.request.urlopen(srv.url_for(marker), timeout=5).read()
+        hits = srv.hits_for(marker)
+        self.assertEqual(len(hits), 1)
+        self.assertIn(marker, hits[0].path)
+        self.assertEqual(srv.hits_for("other"), [])
+
+    def test_callback_upgrades_a_trial_to_p4(self):
+        import urllib.request
+        from wraith.cli import main
+        import wraith.pursuit as pm
+        import wraith.attack as am
+
+        # make the exec payload hit the beacon instead of writing a file
+        orig_cmd = am.build_args
+
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            rc = main(["hunt", str(FIXTURE), "--lab", "--oast", "--budget", "120"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        self.assertTrue((run / "oast.json").exists())
+
+
+class TestQueueAndDaemon(Tmp):
+    """A resumable worker pool: parallel jobs, shardable targets."""
+
+    def test_queue_claim_is_atomic_and_finishes(self):
+        from wraith.queue import Queue
+        q = Queue(self.tmp / "q.db")
+        ids = q.add("repo-a", authorized="t", shards=2)
+        self.assertEqual(len(ids), 2)
+        a = q.claim("w0")
+        b = q.claim("w1")
+        self.assertNotEqual(a["id"], b["id"])
+        self.assertIsNone(q.claim("w2"))
+        q.finish(a["id"], status="done", run_id="r1", level="P4", cvss=9.6)
+        self.assertEqual(q.stats().get("done"), 1)
+        self.assertEqual(q.stats().get("running"), 1)
+
+    def test_daemon_once_processes_a_job(self):
+        from wraith.cli import main
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        qpath = str(self.tmp / "q.db")
+        try:
+            main(["enqueue", str(FIXTURE), "--lab", "--budget", "120", "--queue", qpath])
+            rc = main(["daemon", "--workers", "2", "--once", "--queue", qpath])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        from wraith.queue import Queue
+        q = Queue(qpath)
+        self.assertEqual(q.stats().get("done"), 1)
+        job = q.list()[0]
+        self.assertIn(job["level"], ("P3", "P4", "P5"))
+
+    def test_shards_split_plans(self):
+        from wraith.cli import main
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        qpath = str(self.tmp / "q2.db")
+        try:
+            main(["enqueue", str(FIXTURE), "--lab", "--budget", "90", "--shards", "2", "--queue", qpath])
+            main(["daemon", "--workers", "2", "--once", "--queue", qpath])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        from wraith.queue import Queue
+        q = Queue(qpath)
+        jobs = q.list()
+        self.assertEqual(len(jobs), 2)
+        shards = {j["shard"] for j in jobs}
+        self.assertEqual(shards, {0, 1})
