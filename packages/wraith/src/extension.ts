@@ -148,6 +148,7 @@ export default function (pi: ExtensionAPI) {
 			brain: Type.Optional(Type.String({ description: "llm to let an external planner drive, off to use only fixed ladders (default: off; you are the brain)" })),
 			brainMode: Type.Optional(Type.String({ description: "episode (step-by-step with observations) or plan (one proposal per round)" })),
 			brainRounds: Type.Optional(Type.Number({ description: "max actions in an episode" })),
+			install: Type.Optional(Type.Boolean({ description: "Install the target's dependencies before boot" })),
 		}),
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			if (!params.lab && !params.authorized) {
@@ -175,6 +176,7 @@ export default function (pi: ExtensionAPI) {
 			if (params.brain) argv.push("--brain", params.brain);
 			if (params.brainMode) argv.push("--brain-mode", params.brainMode);
 			if (params.brainRounds !== undefined) argv.push("--brain-rounds", String(params.brainRounds));
+			if (params.install) argv.push("--install");
 			onUpdate?.({ content: [{ type: "text", text: `hunting ${params.target} (${runId})…` }], details: {} });
 			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
 			const runDir = join(ctx.cwd, ".wraith", "runs", runId);
@@ -207,6 +209,7 @@ export default function (pi: ExtensionAPI) {
 			lab: Type.Optional(Type.Boolean({ description: "Bundled fixture; skips authorization" })),
 			cmd: Type.Optional(Type.String({ description: "Explicit launch command for the target" })),
 			net: Type.Optional(Type.Boolean({ description: "Allow network inside the target sandbox" })),
+			install: Type.Optional(Type.Boolean({ description: "Install the target's dependencies (npm/pip) before boot" })),
 		}),
 		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
 			if (!params.lab && !params.authorized) {
@@ -220,6 +223,7 @@ export default function (pi: ExtensionAPI) {
 			if (params.authorized) argv.push("--authorized", params.authorized);
 			if (params.cmd) argv.push("--cmd", params.cmd);
 			if (params.net) argv.push("--net");
+			if (params.install) argv.push("--install");
 			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
 			return {
 				content: [{ type: "text", text: res.stdout || res.stderr }],
@@ -255,6 +259,8 @@ export default function (pi: ExtensionAPI) {
 			lab: Type.Optional(Type.Boolean()),
 			cmd: Type.Optional(Type.String()),
 			net: Type.Optional(Type.Boolean()),
+			install: Type.Optional(Type.Boolean({ description: "Install the target's dependencies first" })),
+			reuse: Type.Optional(Type.String({ description: "Reuse a previous run's target tree and sandbox (deps already installed)" })),
 		}),
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			if (!params.lab && !params.authorized) {
@@ -281,6 +287,8 @@ export default function (pi: ExtensionAPI) {
 			if (params.authorized) argv.push("--authorized", params.authorized);
 			if (params.cmd) argv.push("--cmd", params.cmd);
 			if (params.net) argv.push("--net");
+			if (params.install) argv.push("--install");
+			if (params.reuse) argv.push("--reuse", params.reuse);
 			onUpdate?.({ content: [{ type: "text", text: `trying ${params.tactic} via ${params.tool}…` }], details: {} });
 			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
 			return {

@@ -94,7 +94,8 @@ class Pursuit:
         self.state_path = run_dir / "pursuit.json"
         self.trial_path = run_dir / "trials.jsonl"
         self.attempt_path = run_dir / "attempts.jsonl"
-        self.sandbox: Sandbox = make_sandbox(state.run_id, net=bool(state.opts.get("net")))
+        sandbox_name = state.opts.get("reuse_sandbox") or state.run_id
+        self.sandbox: Sandbox = make_sandbox(sandbox_name, net=bool(state.opts.get("net")))
         self.boot_res: BootResult | None = None
         self.baseline: dict = {}
         self.plans: list[attackmod.Plan] = []
