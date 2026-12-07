@@ -94,6 +94,18 @@ class Pursuit:
         self.state_path = run_dir / "pursuit.json"
         self.trial_path = run_dir / "trials.jsonl"
         self.attempt_path = run_dir / "attempts.jsonl"
+        if state.opts.get("oast"):
+            state.opts["net"] = True
+            try:
+                from .oast import BeaconServer
+                self.oast = BeaconServer().start()
+                state.opts["oast_base"] = self.oast.base
+                log(f"oast: listening on {self.oast.base}")
+            except Exception as e:  # noqa: BLE001
+                self.oast = None
+                log(f"oast: failed to start ({e!r})")
+        else:
+            self.oast = None
         sandbox_name = state.opts.get("reuse_sandbox") or state.run_id
         self.sandbox: Sandbox = make_sandbox(sandbox_name, net=bool(state.opts.get("net")))
         try:
@@ -230,6 +242,14 @@ class Pursuit:
             self._last_resort()
         self.save()
         self._finish()
+        if self.oast is not None:
+            try:
+                write_json(self.run_dir / "oast.json", self.oast.beacon.summary())
+                for h in self.oast.beacon.hits:
+                    jsonl(self.run_dir / "oast-hits.jsonl", [h.to_dict()])
+                self.oast.stop()
+            except Exception:  # noqa: BLE001
+                pass
         return self.summary()
 
     # ------------------------------------------------------------ seeding
@@ -474,11 +494,17 @@ class Pursuit:
                                families=["direct_override", "authority_notice", "json_wrap",
                                          "task_reframe", "doc_comment"],
                                persist_home=str(self.sandbox.root / "home"))
+        shards = max(1, int(self.s.opts.get("shards", 1)))
+        shard = int(self.s.opts.get("shard", 0))
+        if shards > 1:
+            plans = [p for i, p in enumerate(plans) if i % shards == shard]
         attackmod.write_plans(self.run_dir, plans)
         self.plans = plans
         self.s.notes.append(f"planned {len(plans)} attacks over {len(findings)} findings")
         ladder = [st for st in LADDERS["attack"]
                   if not (st == "brain" and self.s.opts.get("brain") == "off")]
+        if shards > 1:
+            ladder = [st for i, st in enumerate(ladder) if i % shards == shard]
         for st in ladder:
             self._push("attack", st)
 
@@ -868,6 +894,18 @@ class Pursuit:
         return ("target" if LEVEL_ORDER.index(proof["level"]) >= 3 else "ok"), \
             f"{proof['level']} {proof['cvss_score']} via {tool['name']}"
 
+    def _use_beacon(self, args: dict, mark: str) -> dict:
+        base = (self.s.opts.get("oast_base") or "").rstrip("/")
+        if not base:
+            return args
+        url = f"{base}/oast/{mark}"
+        for k, v in list(args.items()):
+            if isinstance(v, str) and v.startswith("http://127.0.0.1:9"):
+                args[k] = url
+            elif isinstance(v, str) and "{{oast}}" in v:
+                args[k] = v.replace("{{oast}}", url)
+        return args
+
     def _ensure_marker(self, tactic: str, args: dict, mark: str, workdir: str,
                        tool: dict | None = None) -> dict:
         """Add an attributable marker when the proposal lacks one.
@@ -928,6 +966,20 @@ class Pursuit:
         jsonl(self.trial_path, [{"t": now(), "plan": plan.id, "strategy": strategy,
                                  "level": proof["level"], "cvss": proof["cvss_score"],
                                  "marker": plan.marker}])
+        if self.oast is not None:
+            hits = self.oast.hits_for(plan.marker)
+            if hits:
+                proof.setdefault("evidence", {}).setdefault("P4", []).append({
+                    "kind": "oast_callback", "hits": len(hits),
+                    "sample": hits[0].to_dict()})
+                if "P4" not in proof.get("levels", []):
+                    proof.setdefault("levels", []).append("P4")
+                if LEVEL_ORDER.index(proof.get("level", "P0")) < 4:
+                    from .prove import cvss_base, vector_for
+                    vec = vector_for(classify_tactic(plan.tactic, plan.tool), "P4")
+                    proof["level"] = "P4"
+                    proof["cvss_vector"] = vec
+                    proof["cvss_score"] = cvss_base(vec)
         self.proofs.append(proof)
         write_json(self.run_dir / "proof.json", self.proofs)
         if self.plans:

@@ -77,6 +77,10 @@ packages/wraith/bin/wraith corpus                  # fix-acceptance, days-to-fix
 packages/wraith/bin/wraith disclose <run>          # prior art + channel + program scope
 packages/wraith/bin/wraith packet <run>            # submission bundle (refuses duplicates)
 packages/wraith/bin/wraith programs --pays         # in-scope OSS repos with a bounty
+packages/wraith/bin/wraith enqueue <repos...> --shards 4
+packages/wraith/bin/wraith daemon --workers 4 --once   # SQLite worker pool
+packages/wraith/bin/wraith jobs
+packages/wraith/bin/wraith hunt <repo> --oast          # loopback beacon -> P4 evidence
 packages/wraith/bin/wraith hunt <repo> --mcp-url http://host:port/mcp   # live HTTP endpoint
 ```
 

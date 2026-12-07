@@ -44,8 +44,9 @@ re-plan. A failed action is a row, not a dead end.
 | asset structure | asset graph | knowledge graph | `repo-graph.json` | same |
 | restart/resume | Postgres | Postgres | `resume` from `pursuit.json` | same |
 | sub-agents | workers | specialists | `pi-crack` | same |
-| OAST / callbacks | yes | todo (post-exploit) | no (sandbox network off) | **gap** |
-| parallel workers per target | yes | yes | no | **gap** |
+| OAST / callbacks | yes | todo (post-exploit) | no (sandbox network off) | **`--oast` beacon** |
+| parallel workers per target | yes | yes | no | **`--shards` + daemon** |
+| persistent job queue | Postgres | Postgres | run queue + resume | **SQLite `queue.db`** |
 
 ## The two gaps we just closed
 
@@ -66,9 +67,21 @@ re-plan. A failed action is a row, not a dead end.
 - We keep the **deterministic oracle**. Their agents decide both what to try and
   what counts; we only let the model decide what to try.
 
+## Closed since the comparison
+
+- **OAST**: `--oast` starts a loopback beacon; a callback from the target is
+  recorded as `oast_callback` evidence and promotes a trial to P4. It opens host
+  networking, so it is opt-in and logged in the manifest.
+- **Worker pool + queue**: `wraith enqueue` writes shardable jobs to SQLite,
+  `wraith daemon --workers N` claims atomically, runs each job, and survives a
+  restart (`--requeue-stale`). One target can be split across N workers with
+  `--shards N`; plans and ladder strategies are partitioned by shard index.
+- **Memory/replan**: see the earlier row.
+
 ## Still missing (honest list)
 
-- Long-lived daemon with a real task queue (we have a run queue + resume).
-- Parallel workers inside one target (pi sessions are parallel across targets).
-- OAST/callback server for blind injection classes (DNS/HTTP beacons) — needs an
-  explicit `--net` scope decision, not a default.
+- DNS beacons (HTTP only today) and a public callback host (loopback only, by
+  design in this sandbox).
+- Cross-job memory sharing: memory is keyed by target, so shards share it on
+  disk, but there is no locking on concurrent writes.
+- A web UI: ARTEX/PentAGI ship dashboards; we have JSON artifacts.
