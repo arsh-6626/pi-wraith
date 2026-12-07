@@ -159,6 +159,18 @@ def candidates(root: Path, declared: str = "", entries: list[str] | None = None,
             add("npm-start", ["npm", "start"], root)
         if (root / "src" / "index.ts").exists() and not (root / "dist").is_dir():
             add("tsx-src", ["npx", "-y", "tsx", "src/index.ts"], root)
+        for pkgdir, pkg in _nested_packages(root):
+            rel_dir = pkgdir.relative_to(root)
+            bins = pkg.get("bin")
+            targets = ([bins] if isinstance(bins, str) else
+                       list(bins.values()) if isinstance(bins, dict) else [])
+            for t in targets[:3]:
+                add("pkg-workspace-bin", ["node", str(rel_dir / t).replace("./", "")], root)
+            for entry in ("dist/index.js", "dist/cli.js", "build/index.js"):
+                if (pkgdir / entry).exists():
+                    add("pkg-workspace-dist", ["node", str(rel_dir / entry)], root)
+            if "start" in (pkg.get("scripts") or {}):
+                add("pkg-workspace-start", ["npm", "start"], pkgdir)
 
     for pat in ("**/__main__.py", "**/server.py", "**/mcp_server.py", "**/main.py", "**/index.js", "**/index.ts"):
         for p in sorted(root.glob(pat))[:4]:
@@ -176,7 +188,8 @@ def candidates(root: Path, declared: str = "", entries: list[str] | None = None,
                 add("scan-ts", ["npx", "-y", "tsx", rp], root)
     # breadth is expensive: a TS monorepo can produce dozens of candidates and
     # each `npm exec tsx` costs seconds. Try the cheapest/most likely first.
-    priority = {"pkg-bin": 0, "pkg-dist": 1, "declared": 2, "script": 3, "module": 4,
+    priority = {"pkg-workspace-bin": 0, "pkg-bin": 0, "pkg-workspace-dist": 1,
+                "pkg-dist": 1, "pkg-workspace-start": 2, "declared": 2, "script": 3, "module": 4,
                 "pkg-main": 5, "pkg-main-async": 5, "npm-start": 6, "main-entry": 7,
                 "tsx-src": 8, "node": 3, "scan-py": 9, "scan-mod": 9, "scan-node": 9,
                 "scan-ts": 9}
@@ -329,6 +342,24 @@ def _expand(cands: list[tuple[str, list[str], str]], hints: dict,
 MCP_HINT = re.compile(r"modelcontextprotocol|\bmcp\b|FastMCP|MCPServer|mcp\.server", re.I)
 
 
+def _nested_packages(root: Path, limit: int = 30) -> list[tuple[Path, dict]]:
+    """Monorepos without a workspaces field: packages/*/package.json."""
+    out: list[tuple[Path, dict]] = []
+    for pattern in ("packages/*/package.json", "*/package.json", "apps/*/package.json",
+                    "examples/*/package.json"):
+        for pj in root.glob(pattern):
+            if any(part in {"node_modules", "dist", "build", ".git"} for part in pj.parts):
+                continue
+            try:
+                data = json.loads(pj.read_text(encoding="utf-8", errors="replace"))
+            except json.JSONDecodeError:
+                continue
+            out.append((pj.parent, data))
+            if len(out) >= limit:
+                return out
+    return out
+
+
 def servable(root: Path) -> tuple[bool, str]:
     """Can this repo plausibly serve an MCP/agent interface at all?
 
@@ -354,6 +385,17 @@ def servable(root: Path) -> tuple[bool, str]:
                            "src/server.ts", "src/server.js", "src/index.ts")))
     if node_signal and node_entry:
         return True, "node MCP/agent entrypoint"
+    for pkgdir, pkg in _nested_packages(root):
+        scripts = pkg.get("scripts") or {}
+        deps2 = " ".join(list((pkg.get("dependencies") or {}).keys()) +
+                         list((pkg.get("devDependencies") or {}).keys())).lower()
+        has_bin = bool(pkg.get("bin") or "start" in scripts or
+                       any((pkgdir / p).exists() for p in ("dist/index.js", "dist/cli.js",
+                                                           "src/index.ts", "src/cli.ts")))
+        if has_bin and (MCP_HINT.search(deps2) or MCP_HINT.search(pkg.get("description") or "")
+                        or (root / "README.md").exists() and MCP_HINT.search(
+                            (root / "README.md").read_text(encoding="utf-8", errors="replace")[:20000])):
+            return True, f"node MCP/agent entrypoint in {pkgdir.relative_to(root)}"
 
     if re.search(r"^\[project\.scripts\]", py_text, re.M):
         return True, "python console script"
