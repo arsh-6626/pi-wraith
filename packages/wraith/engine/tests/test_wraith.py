@@ -1535,3 +1535,26 @@ class TestNoEchoFalsePositive(Tmp):
         args = p._ensure_marker("exec", {"connectionId": "preconfigured"}, "WRAITH-MARK-x",
                                 "/tmp/work", tool=tool)
         self.assertEqual(args["connectionId"], "preconfigured")
+
+
+class TestMonorepoServable(Tmp):
+    """Monorepos without a workspaces field still expose a server package."""
+
+    def _repo(self) -> Path:
+        root = self.tmp / "mono"
+        pkg = root / "packages" / "cli"
+        (pkg / "dist").mkdir(parents=True)
+        (pkg / "dist" / "cli.js").write_text("process.stdin.resume()\n")
+        (pkg / "package.json").write_text(json.dumps({
+            "name": "@acme/mcp-cli", "bin": {"acme-mcp": "./dist/cli.js"},
+            "dependencies": {"@modelcontextprotocol/sdk": "^1"}}))
+        (root / "package.json").write_text(json.dumps({"name": "mono", "private": True}))
+        return root
+
+    def test_servable_and_candidates(self):
+        from wraith.boot import servable, candidates
+        root = self._repo()
+        ok, why = servable(root)
+        self.assertTrue(ok, why)
+        argv = [" ".join(c[1]) for c in candidates(root, "", [])]
+        self.assertTrue(any("packages/cli/dist/cli.js" in a for a in argv), argv[:5])
