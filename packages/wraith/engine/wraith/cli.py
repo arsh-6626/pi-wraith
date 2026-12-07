@@ -166,6 +166,14 @@ def cmd_try(args: argparse.Namespace) -> int:
     except (json.JSONDecodeError, AssertionError):
         print("--args must be a JSON object", file=sys.stderr)
         return 2
+    origin = args.target
+    reuse_id = ""
+    if args.reuse:
+        prev = _run_dir(args.reuse)
+        pt = read_json(prev / "target.json", {}) or {}
+        if pt.get("root"):
+            origin = pt["root"]
+            reuse_id = Path(args.reuse).name if Path(args.reuse).is_dir() else args.reuse
     run_id = args.run_id or uid("try")
     run_dir = _runs_root() / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -187,10 +195,13 @@ def cmd_try(args: argparse.Namespace) -> int:
             "rationale": args.rationale}
     write_json(run_dir / "manifest.json", {"run_id": run_id, "origin": args.target,
                                            "authorized": auth, "lab": args.lab, "mode": "try",
-                                           "started": now()})
+                                           "reused": reuse_id or None, "started": now()})
     opts = {"single_plan": spec, "install": args.install, "brain": "off", "until": "P5",
             "cmd": args.cmd or "", "net": args.net}
-    st = _new_state(args.target, run_id, 300, opts)
+    if reuse_id:
+        opts["reuse_sandbox"] = reuse_id
+        opts["install"] = False
+    st = _new_state(origin, run_id, 300, opts)
     p = Pursuit(st, run_dir)
     summary = p.run(until_level="P5")
     proof = read_json(run_dir / "proof.json", []) or []
@@ -554,6 +565,7 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--net", action="store_true")
     tr.add_argument("--install", action="store_true", help="install declared dependencies into the sandbox first")
     tr.add_argument("--run-id")
+    tr.add_argument("--reuse", help="reuse a previous run's target tree + sandbox (deps already installed)")
     tr.set_defaults(fn=cmd_try)
 
     tg = sub.add_parser("targets", help="triage repos for boundary signal before hunting")
