@@ -27,6 +27,8 @@ packages/wraith/
 | memory awareness | `wraith memory <run>` | `/memory`, and `before_agent_start` injects the target's best level + killers |
 | fleet / workers | `scripts/pi-attack-fleet.py`, `scan-programs.py` (tmux) | `/fleet`, `wraith_queue` → engine queue + daemon |
 | queue inspection | `wraith jobs` | `/jobs` |
+| disclosure gate | `wraith disclose` | `wraith_gate` (in-process GitHub check) + block on report/packet without it |
+| continuation | `--rounds`, `escalate` | loop extension: replan after every exhaustion until `/stop` |
 
 The engine versions remain because the CLI must work headless (CI, daemons,
 cron). The extension versions are what an operator actually touches.
@@ -42,6 +44,30 @@ cron). The extension versions are what an operator actually touches.
   restart per experiment.
 - **Portability.** The engine stays dependency-free so it can run in CI and in
   sandboxes; extensions can use pi APIs, the filesystem, and the network.
+
+## Feasibility matrix
+
+| piece | extension? | why |
+|---|---|---|
+| policy, authorization, scope | yes | needs to run before the tool call |
+| memory / loop / continuation | yes | session-level; must survive model intent |
+| disclosure gate | yes | plain HTTP + JSON; a hook can block reporting |
+| payload authoring + grading + CVSS | yes (ported, `engine-ts`) | pure computation |
+| static taint analysis | later | cheap to port; parity needed first |
+| boot ladder + dependency install | no | spawns processes with network; engine owns it |
+| namespace sandbox, rlimits, evidence hashing | no | OS primitives; must stay in one place |
+| queue/daemon | engine owns storage, extension drives it | SQLite + workers |
+
+## If it cannot move: force the model to use the engine
+
+Two patterns, both shipped:
+
+1. **Loop** (`extensions/supervisor.ts`): the extension itself runs
+   `wraith escalate` after every exhaustion and reopens a turn. The model cannot
+   forget, and only `/stop` or a named blocker ends it.
+2. **Gate** (`extensions/disclose.ts`): `tool_call` blocks `wraith_report` /
+   `wraith_packet` until `wraith_gate` returned `ready`, so reporting through the
+   engine is impossible without the check.
 
 ## Adding an extension
 

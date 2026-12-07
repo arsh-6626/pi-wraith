@@ -16,7 +16,8 @@
 			"./extensions/guardrails.ts",
 			"./extensions/fleet.ts",
 			"./extensions/native.ts",
-			"./extensions/supervisor.ts"
+			"./extensions/supervisor.ts",
+			"./extensions/disclose.ts"
 		],
 		"skills": [
 			"./skills"
