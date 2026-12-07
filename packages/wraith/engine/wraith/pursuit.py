@@ -330,11 +330,17 @@ class Pursuit:
             from .boot import servable
             ok, why = servable(Path(t.root))
             self.s.notes.append(f"servable: {ok} ({why})")
-            write_json(self.run_dir / "servable.json", {"servable": ok, "why": why})
-            if not ok:
+            # A declared launch command outranks the static guess: entrypoint
+            # scans miss monorepos whose server lives in a workspace package.
+            declared = bool(self.s.opts.get("cmd"))
+            write_json(self.run_dir / "servable.json",
+                       {"servable": ok or declared, "why": why, "cmd": self.s.opts.get("cmd") or ""})
+            if not ok and not declared:
                 self.s.status = "not-servable"
                 self.s.queue = []
                 return "empty", why
+            if not ok:
+                self.s.notes.append("servable gate bypassed: operator declared a launch command")
         except Exception as e:  # noqa: BLE001
             self.s.notes.append(f"servable check failed: {e!r}")
         try:

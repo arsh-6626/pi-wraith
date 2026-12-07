@@ -455,6 +455,26 @@ def cmd_daemon(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_escalate(args: argparse.Namespace) -> int:
+    """Continue an existing run: seed a replan round from memory and execute it."""
+    run_dir = _run_dir(args.run_id)
+    p = Pursuit.load(run_dir)
+    p.s.opts["rounds"] = max(1, args.rounds)
+    p.s.opts["_round"] = 0
+    if args.budget:
+        p.s.budget["seconds"] = args.budget
+    seeded = 0
+    if p._replan():
+        seeded = len(p.s.queue)
+        p.run(until_level=args.until)
+    proofs = read_json(run_dir / "proof.json", []) or []
+    best = max(proofs, key=lambda x: (LEVEL_ORDER.index(x["level"]), x["cvss_score"])) if proofs else {}
+    print(json.dumps({"run_id": p.s.run_id, "seeded": seeded, "status": p.s.status,
+                      "level": best.get("level"), "cvss": best.get("cvss_score"),
+                      "dir": str(run_dir)}, indent=2))
+    return 0
+
+
 def cmd_memory(args: argparse.Namespace) -> int:
     from .memory import Memory, slug_for
     if args.run_id:
@@ -730,6 +750,13 @@ def build_parser() -> argparse.ArgumentParser:
     dm.add_argument("--requeue-stale", type=int, default=7200)
     dm.add_argument("--queue")
     dm.set_defaults(fn=cmd_daemon)
+
+    es = sub.add_parser("escalate", help="continue a run with a replan round from memory")
+    es.add_argument("run_id")
+    es.add_argument("--rounds", type=int, default=2)
+    es.add_argument("--budget", type=int, default=300)
+    es.add_argument("--until", default="P5", choices=LEVEL_ORDER)
+    es.set_defaults(fn=cmd_escalate)
 
     mm = sub.add_parser("memory", help="per-target persistent attack memory")
     mm.add_argument("run_id", nargs="?", help="read the memory of the target this run attacked")
