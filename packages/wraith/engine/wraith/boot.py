@@ -326,6 +326,60 @@ def _expand(cands: list[tuple[str, list[str], str]], hints: dict,
     return out[:12]
 
 
+MCP_HINT = re.compile(r"modelcontextprotocol|\bmcp\b|FastMCP|MCPServer|mcp\.server", re.I)
+
+
+def servable(root: Path) -> tuple[bool, str]:
+    """Can this repo plausibly serve an MCP/agent interface at all?
+
+    A library with a `main` field is not a server. Spending a 13-minute attack
+    budget on something that never exposes a tool is how a fleet wastes itself.
+    """
+    py = (root / "pyproject.toml")
+    py_text = py.read_text(encoding="utf-8", errors="replace") if py.exists() else ""
+    pj = root / "package.json"
+    pkg: dict = {}
+    if pj.exists():
+        try:
+            pkg = json.loads(pj.read_text(encoding="utf-8", errors="replace"))
+        except json.JSONDecodeError:
+            pkg = {}
+    scripts = pkg.get("scripts") or {}
+    deps = " ".join(list((pkg.get("dependencies") or {}).keys()) +
+                    list((pkg.get("devDependencies") or {}).keys())).lower()
+    node_signal = bool(MCP_HINT.search(deps) or MCP_HINT.search(pkg.get("description") or ""))
+    node_entry = bool(pkg.get("bin") or "start" in scripts or
+                      any((root / p).exists() for p in
+                          ("dist/server.js", "dist/index.js", "build/index.js",
+                           "src/server.ts", "src/server.js", "src/index.ts")))
+    if node_signal and node_entry:
+        return True, "node MCP/agent entrypoint"
+
+    if re.search(r"^\[project\.scripts\]", py_text, re.M):
+        return True, "python console script"
+    py_mcp = bool(MCP_HINT.search(py_text))
+    py_entry = any((root / p).exists() for p in
+                   ("server.py", "main.py", "app.py", "__main__.py"))
+    py_entry = py_entry or any(root.glob("src/*/server.py")) or any(root.glob("src/*/__main__.py"))
+    src_text = ""
+    for cand in list(root.glob("src/*/server.py"))[:1] + list(root.glob("server.py"))[:1]:
+        try:
+            src_text += cand.read_text(encoding="utf-8", errors="replace")[:20000]
+        except OSError:
+            pass
+    if (py_mcp or MCP_HINT.search(src_text)) and py_entry:
+        return True, "python MCP server entrypoint"
+
+    docker = next((p for p in (root / "Dockerfile", root / "dockerfile") if p.exists()), None)
+    if docker:
+        try:
+            if re.search(r"^\s*(CMD|ENTRYPOINT)", docker.read_text(encoding="utf-8", errors="replace"), re.M):
+                return True, "container entrypoint"
+        except OSError:
+            pass
+    return False, "no servable MCP/agent entrypoint (library, CLI-less package, or client SDK)"
+
+
 def _try_start(argv: list[str], cwd: Path, sandbox: Sandbox, timeout: float = 20.0) -> tuple[bool, McpClient | None, str, float]:
     import time
     t0 = time.time()
