@@ -445,6 +445,24 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.registerTool({
+		name: "wraith_traffic",
+		label: "WRAITH traffic",
+		description:
+			"The tool calls bound to a run's findings: arguments, output and hash. Use it to cite the exact call that proves the injection instead of describing it.",
+		promptSnippet: "Show the calls bound to a finding",
+		parameters: Type.Object({
+			runId: Type.String(),
+			plan: Type.Optional(Type.String({ description: "Only this plan id" })),
+		}),
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+			const argv = ["traffic", params.runId];
+			if (params.plan) argv.push("--plan", params.plan);
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
+			return { content: [{ type: "text", text: res.stdout || res.stderr }], details: {}, isError: res.code !== 0 };
+		},
+	});
+
+	pi.registerTool({
 		name: "wraith_dispose",
 		label: "WRAITH disposition",
 		description:

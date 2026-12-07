@@ -1458,3 +1458,45 @@ class TestStopReason(Tmp):
         p = json.loads((run / "pursuit.json").read_text())
         self.assertIn(p["stop_reason"], ("budget", "ladder_exhausted",
                                          "no_servable_entrypoint", "target_reached"))
+
+
+class TestTrafficBinding(Tmp):
+    """A finding carries the exact call that proved it."""
+
+    def test_traffic_bound_and_packeted(self):
+        from wraith.cli import main
+        from wraith.packet import build
+        from wraith.util import read_jsonl
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            main(["hunt", str(FIXTURE), "--lab", "--budget", "120"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        traffic = read_jsonl(run / "traffic.jsonl")
+        self.assertTrue(traffic, "no traffic bound")
+        self.assertTrue(traffic[0]["tool"])
+        proof = json.loads((run / "proof.json").read_text())[0]
+        self.assertTrue(proof["evidence"].get("traffic"))
+        meta = build(run)
+        self.assertTrue((run / "packet" / "traffic.json").exists())
+        self.assertIn("traffic.json", meta["files"])
+
+    def test_corpus_counts_stop_reasons(self):
+        from wraith.cli import main
+        from wraith import corpus
+        runs = self.tmp / "runs2"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb2")
+        try:
+            main(["hunt", str(FIXTURE), "--lab", "--budget", "120"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        entries = corpus.collect(runs)
+        self.assertEqual(entries[0].stopped, "target_reached")
+        s = corpus.summarize(entries)
+        self.assertEqual(s["by_stop_reason"].get("target_reached"), 1)

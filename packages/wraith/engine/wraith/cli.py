@@ -475,6 +475,16 @@ def cmd_escalate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_traffic(args: argparse.Namespace) -> int:
+    from .util import read_jsonl
+    run_dir = _run_dir(args.run_id)
+    rows = read_jsonl(run_dir / "traffic.jsonl")
+    if args.plan:
+        rows = [r for r in rows if r.get("plan_id") == args.plan]
+    print(json.dumps({"run_id": run_dir.name, "bound": len(rows), "traffic": rows}, indent=2, default=str)[:20000])
+    return 0
+
+
 def cmd_memory(args: argparse.Namespace) -> int:
     from .memory import Memory, slug_for
     if args.run_id:
@@ -758,6 +768,11 @@ def build_parser() -> argparse.ArgumentParser:
     es.add_argument("--budget", type=int, default=300)
     es.add_argument("--until", default="P5", choices=LEVEL_ORDER)
     es.set_defaults(fn=cmd_escalate)
+
+    tf = sub.add_parser("traffic", help="tool calls bound to findings (traffic.jsonl)")
+    tf.add_argument("run_id")
+    tf.add_argument("--plan", help="only this plan id")
+    tf.set_defaults(fn=cmd_traffic)
 
     mm = sub.add_parser("memory", help="per-target persistent attack memory")
     mm.add_argument("run_id", nargs="?", help="read the memory of the target this run attacked")
