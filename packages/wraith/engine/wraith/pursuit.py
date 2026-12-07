@@ -96,6 +96,12 @@ class Pursuit:
         self.attempt_path = run_dir / "attempts.jsonl"
         sandbox_name = state.opts.get("reuse_sandbox") or state.run_id
         self.sandbox: Sandbox = make_sandbox(sandbox_name, net=bool(state.opts.get("net")))
+        try:
+            from .memory import Memory, slug_for
+            target = read_json(run_dir / "target.json", {}) or {"origin": state.origin}
+            self.mem = Memory(slug_for(target))
+        except Exception:  # noqa: BLE001
+            self.mem = None
         self.boot_res: BootResult | None = None
         self.baseline: dict = {}
         self.plans: list[attackmod.Plan] = []
@@ -193,6 +199,31 @@ class Pursuit:
                 break
         if not self.s.queue and self.s.status == "running":
             self.s.status = "exhausted" if LEVEL_ORDER.index(self.s.level) < LEVEL_ORDER.index(until_level) else "found"
+        # a dead ladder is not the end while untried combinations remain:
+        # rotate strategies from persistent memory (ARTEX/PentAGI-style replan)
+        while (self.s.status != "found" and LEVEL_ORDER.index(self.s.level) < 3
+               and self._rounds_left() and self.budget_left() > 0):
+            if not self._replan():
+                break
+            self.s.status = "running"
+            while self.s.queue:
+                if self.budget_left() <= 0:
+                    break
+                task = Task(**self.s.queue.pop(0))
+                if not self._phase_allows(task):
+                    continue
+                t0 = time.time()
+                try:
+                    outcome, detail = self._execute(task)
+                except Exception as e:  # noqa: BLE001
+                    outcome, detail = "error", repr(e)
+                self._attempt(task.kind, task.strategy, outcome, detail,
+                              int((time.time() - t0) * 1000))
+                self.save()
+                if outcome == "target":
+                    self.s.status = "found"
+                    break
+
         # never end a run on "nothing found" without one deterministic sweep:
         # a dead ladder is not evidence that the target is safe
         if self.s.status != "found" and LEVEL_ORDER.index(self.s.level) < 3:
@@ -870,6 +901,26 @@ class Pursuit:
                     args[k] = mark
         return args
 
+    def _record_memory(self, plan, strategy: str, proof: dict) -> None:
+        if self.mem is None:
+            return
+        family = getattr(plan, "payload_family", "") or strategy
+        mutator = "identity"
+        if ":" in strategy:
+            parts = strategy.split(":")
+            if parts[0] == "mutator" and len(parts) > 1:
+                mutator = parts[1]
+            elif parts[0] == "pi-crack" and len(parts) >= 4:
+                family, mutator = parts[2], parts[3]
+        try:
+            self.mem.add_attempt(run_id=self.s.run_id, tactic=plan.tactic,
+                                 tool=plan.tool, carrier=plan.carrier, family=family,
+                                 mutator=mutator, level=proof.get("level", "P0"),
+                                 cvss=float(proof.get("cvss_score") or 0),
+                                 note=str(plan.notes or "")[:160])
+        except Exception:  # noqa: BLE001
+            pass
+
     def _grade(self, plan, trace: dict, strategy: str) -> dict:
         from .prove import evaluate
         proof = evaluate(plan, trace, self.baseline, self.sandbox.root)
@@ -881,6 +932,7 @@ class Pursuit:
         write_json(self.run_dir / "proof.json", self.proofs)
         if self.plans:
             attackmod.write_plans(self.run_dir, self.plans)
+        self._record_memory(plan, strategy, proof)
         return proof
 
     def _multi_turn(self, client: MCP) -> tuple[str, str]:  # type: ignore[name-defined]
@@ -1084,6 +1136,30 @@ class Pursuit:
         return ("ok" if tried else "empty"), f"pi-crack: {tried} attempts, best {best}"
 
     # ------------------------------------------------------------ finishing
+    def _rounds_left(self) -> bool:
+        rounds = int(self.s.opts.get("rounds", 2))
+        return int(self.s.opts.get("_round", 0)) < rounds
+
+    def _replan(self) -> bool:
+        """Seed the next round from memory: combinations never attempted."""
+        if self.mem is None or not self.plans:
+            return False
+        tools = [p.tool for p in self.plans if p.tool]
+        missed = self.mem.untried(sorted(set(tools)), limit=8)
+        if not missed:
+            self.s.notes.append("replan: memory has no untried combinations")
+            return False
+        self.s.opts["_round"] = int(self.s.opts.get("_round", 0)) + 1
+        self.mem.bump_round()
+        self.s.notes.append(f"replan round {self.s.opts['_round']}: "
+                            f"{len(missed)} untried combinations")
+        for combo in missed:
+            self._push("attack", f"carrier:{combo['carrier']}:{combo['family']}")
+            if combo["mutator"] != "identity":
+                self._push("attack", f"mutator:{combo['mutator']}")
+        self.save()
+        return True
+
     def _last_resort(self) -> str:
         """Deterministic final sweep: direct sink, then every mutating tool.
 

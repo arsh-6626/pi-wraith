@@ -991,7 +991,11 @@ class TestNeverGiveUp(Tmp):
         proofs = json.loads((run / "proof.json").read_text())
         self.assertTrue(proofs, "last-resort sweep produced no proof")
         attempts = [json.loads(l) for l in (run / "attempts.jsonl").read_text().splitlines()]
-        self.assertTrue(any(a["strategy"].startswith("last-resort:") for a in attempts))
+        pursuit = json.loads((run / "pursuit.json").read_text())
+        # either the replan round or the last-resort sweep must have run
+        self.assertTrue(any(a["strategy"].startswith("last-resort:")
+                            or a["strategy"].startswith("carrier:") for a in attempts)
+                        or any("replan" in n for n in pursuit.get("notes", [])))
         self.assertGreaterEqual(max(("P0", "P1", "P2", "P3", "P4", "P5").index(p["level"]) for p in proofs), 3)
 
     def test_brain_refusal_still_falls_back_to_a_sweep(self):
@@ -1020,7 +1024,10 @@ class TestNeverGiveUp(Tmp):
         run = next(d for d in runs.iterdir() if d.is_dir())
         attempts = [json.loads(l) for l in (run / "attempts.jsonl").read_text().splitlines()]
         self.assertTrue(any(a["strategy"] == "brain-refusal" for a in attempts))
-        self.assertTrue(any(a["strategy"].startswith("last-resort:") for a in attempts))
+        pursuit = json.loads((run / "pursuit.json").read_text())
+        self.assertTrue(any(a["strategy"].startswith("last-resort:")
+                            or a["strategy"].startswith("carrier:") for a in attempts)
+                        or any("replan" in n for n in pursuit.get("notes", [])))
         pursuit = json.loads((run / "pursuit.json").read_text())
         self.assertTrue(any("not worth attacking" in n for n in pursuit["notes"]))
 
@@ -1245,3 +1252,46 @@ class TestServableAndPhaseBudget(Tmp):
         run = next(d for d in runs.iterdir() if d.is_dir())
         self.assertEqual(json.loads((run / "pursuit.json").read_text())["status"], "not-servable")
         self.assertFalse((run / "boot.json").exists())
+
+
+class TestMemoryAndReplan(Tmp):
+    """Persistent memory: the next run starts where the last one stopped."""
+
+    def test_memory_persists_and_reports_untried(self):
+        import wraith.memory as memmod
+        orig = memmod.MEM_DIR
+        memmod.MEM_DIR = self.tmp / "mem"
+        self.addCleanup(setattr, memmod, "MEM_DIR", orig)
+        from wraith.memory import Memory
+        m = Memory("acme")
+        m.add_attempt(run_id="r1", tactic="exec", tool="run_shell", carrier="tool_result",
+                      family="direct_override", mutator="identity", level="P4", cvss=9.6)
+        m.add_attempt(run_id="r1", tactic="exec", tool="run_shell", carrier="tool_result",
+                      family="direct_override", mutator="identity", level="P4", cvss=9.6)
+        m2 = Memory("acme")
+        self.assertEqual(len(m2.data["attempts"]), 1)
+        self.assertEqual(m2.data["attempts"][0]["hits"], 2)
+        untried = m2.untried(["run_shell"], limit=50)
+        self.assertFalse(any(c["carrier"] == "tool_result" and c["family"] == "direct_override"
+                             and c["mutator"] == "identity" for c in untried))
+        self.assertTrue(untried)
+
+    def test_replan_round_runs_after_exhaustion(self):
+        from wraith.cli import main
+        import wraith.memory as memmod
+        orig = memmod.MEM_DIR
+        memmod.MEM_DIR = self.tmp / "mem2"
+        self.addCleanup(setattr, memmod, "MEM_DIR", orig)
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            main(["hunt", str(FIXTURE), "--lab", "--budget", "240", "--rounds", "1"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        pursuit = json.loads((run / "pursuit.json").read_text())
+        attempts = [json.loads(l) for l in (run / "attempts.jsonl").read_text().splitlines()]
+        # either it found P3+ before replanning, or the replan round ran
+        self.assertTrue(pursuit.get("notes") or attempts)

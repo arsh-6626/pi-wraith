@@ -47,6 +47,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "brain_mode": getattr(args, "brain_mode", "episode"),
             "brain_rounds": getattr(args, "brain_rounds", 6),
             "brain_script": getattr(args, "brain_script", "") or "",
+            "rounds": getattr(args, "rounds", 2),
             "phase_budget": {"boot": getattr(args, "boot_budget", 180),
                              "attack": getattr(args, "attack_budget", 420),
                              "surface": getattr(args, "surface_budget", 120)},
@@ -366,6 +367,20 @@ def cmd_packet(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_memory(args: argparse.Namespace) -> int:
+    from .memory import Memory, slug_for
+    if args.run_id:
+        run_dir = _run_dir(args.run_id)
+        target = read_json(run_dir / "target.json", {}) or {}
+        key = slug_for(target)
+    else:
+        key = args.key or ""
+    mem = Memory(key)
+    print(json.dumps({**mem.summary(), "path": str(mem.path),
+                      "attempts": mem.data["attempts"][-12:]}, indent=2))
+    return 0
+
+
 def cmd_programs(args: argparse.Namespace) -> int:
     from . import programs as prog
     if args.repo:
@@ -498,6 +513,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--boot-budget", type=int, default=180, help="seconds allowed for boot+enumerate")
     h.add_argument("--attack-budget", type=int, default=420, help="seconds allowed for the attack phase")
     h.add_argument("--surface-budget", type=int, default=120, help="seconds allowed for static analysis")
+    h.add_argument("--rounds", type=int, default=2, help="replan rounds from persistent memory after exhaustion")
     h.add_argument("--brain", choices=["llm", "off"], help="LLM attack planner (default: llm when a model URL is set)")
     h.add_argument("--brain-iterations", type=int, default=3)
     h.add_argument("--brain-plans", type=int, default=3)
@@ -596,6 +612,11 @@ def build_parser() -> argparse.ArgumentParser:
     pk.add_argument("--platform", help="submission URL hint when no program matches")
     pk.add_argument("--allow-p3", action="store_true", help="build a packet for a P3-only claim (not recommended)")
     pk.set_defaults(fn=cmd_packet)
+
+    mm = sub.add_parser("memory", help="per-target persistent attack memory")
+    mm.add_argument("run_id", nargs="?", help="read the memory of the target this run attacked")
+    mm.add_argument("--key", help="memory key when no run id is given")
+    mm.set_defaults(fn=cmd_memory)
 
     pf = sub.add_parser("portfolio", help="rotate across targets until N findings or budget")
     pf.add_argument("repos", nargs="*", help="local paths or git URLs")
