@@ -56,6 +56,17 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False) -> dic
     if poc_dir.is_dir():
         shutil.copytree(poc_dir, packet / "poc")
 
+    # traffic binding: the calls that carried the injection, for this plan only
+    traffic = []
+    try:
+        from .util import read_jsonl
+        plan_id = str(proof.get("plan_id", ""))
+        traffic = [t for t in read_jsonl(run_dir / "traffic.jsonl") if t.get("plan_id") == plan_id]
+        if traffic:
+            write_json(packet / "traffic.json", traffic)
+    except Exception:  # noqa: BLE001
+        traffic = []
+
     files = []
     for name in ("advisory.md", "cve.json", "disclosure.eml", "proof.json",
                  "disclosure-gate.json", "chains.json", "triage.json"):
@@ -65,6 +76,8 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False) -> dic
             files.append(name)
     if (run_dir / "chains.json").exists():
         files.append("chains.json")
+    if traffic:
+        files.append("traffic.json")
 
     injured = verdict == "duplicate"
     sev = proof.get("cvss_score")
@@ -113,6 +126,7 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False) -> dic
 ## Attachments
 
 {chr(10).join('- ' + f for f in files) or '- advisory.md'}
+{('- traffic.json (' + str(len(traffic)) + ' bound call(s))') if traffic else ''}
 - poc/ (standalone repro)
 """
     (packet / "SUBMISSION.md").write_text(submission, encoding="utf-8")

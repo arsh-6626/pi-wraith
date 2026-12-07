@@ -31,6 +31,7 @@ class Entry:
     cvss: float = 0.0
     state: str = "open"
     days_open: float | None = None
+    stopped: str = ""
     events: list = field(default_factory=list)
     cve: str = ""
 
@@ -66,6 +67,7 @@ def collect(runs_root: Path) -> list[Entry]:
         state = disp.get("current", "open")
         first = events[0]["t"] if events else manifest.get("started")
         last = events[-1]["t"] if events else None
+        pursuit = read_json(run_dir / "pursuit.json", {}) or {}
         cve = read_json(run_dir / "cve.json", {}) or {}
         cve_id = (cve.get("cveMetadata") or {}).get("cveId", "")
         entries.append(Entry(
@@ -76,6 +78,7 @@ def collect(runs_root: Path) -> list[Entry]:
             cvss=float(proof.get("cvss_score") or 0.0),
             state=state,
             days_open=_days_between(first, last) if first else None,
+            stopped=pursuit.get("stop_reason", ""),
             events=events,
             cve=cve_id if cve_id and cve_id != "CVE-YYYY-NNNNN" else "",
         ))
@@ -104,8 +107,12 @@ def summarize(entries: list[Entry]) -> dict:
     overall = (round(sum(1 for e in decided_all if e.state in ACCEPT) / len(decided_all), 3)
                if decided_all else None)
     days = [e.days_open for e in entries if e.state in ACCEPT and e.days_open is not None]
+    by_reason: dict[str, int] = {}
+    for e in entries:
+        by_reason[e.stopped or "unknown"] = by_reason.get(e.stopped or "unknown", 0) + 1
     return {
         "runs": len(entries),
+        "by_stop_reason": by_reason,
         "findings_p3_plus": sum(1 for e in entries if LEVEL_ORDER.index(e.level) >= 3),
         "dispositions": {
             "accepted": sum(1 for e in entries if e.state in ACCEPT),
@@ -126,12 +133,12 @@ def render(entries: list[Entry]) -> str:
         f"fix-acceptance: {s['fix_acceptance'] if s['fix_acceptance'] is not None else 'n/a'}   "
         f"median days to fix: {s['median_days_to_fix'] if s['median_days_to_fix'] is not None else 'n/a'}",
         "",
-        f"{'target':<28} {'level':<4} {'cvss':<5} {'tactic':<14} {'state':<13} {'days':<5} cve",
+        f"{'target':<24} {'level':<4} {'tactic':<12} {'state':<12} {'stopped':<24} cve",
         "-" * 88,
     ]
     for e in sorted(entries, key=lambda x: (-LEVEL_ORDER.index(x.level), -x.cvss, x.target)):
-        lines.append(f"{e.target[:27]:<28} {e.level:<4} {e.cvss:<5} {e.tactic[:13]:<14} "
-                     f"{e.state:<13} {(e.days_open if e.days_open is not None else '-'):<5} {e.cve}")
+        lines.append(f"{e.target[:23]:<24} {e.level:<4} {e.tactic[:11]:<12} {e.state:<12} "
+                     f"{(e.stopped or '-')[:23]:<24} {e.cve}")
     if s["by_tactic"]:
         lines += ["", "by tactic:", f"  {'tactic':<16}{'n':>3}{'acc':>5}{'rej':>5}{'pend':>6}{'accept%':>9}"]
         for k, v in sorted(s["by_tactic"].items()):

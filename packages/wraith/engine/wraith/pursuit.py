@@ -1047,6 +1047,14 @@ class Pursuit:
                     proof["level"] = "P4"
                     proof["cvss_vector"] = vec
                     proof["cvss_score"] = cvss_base(vec)
+        traffic = (proof.get("evidence") or {}).get("traffic") or []
+        if traffic:
+            jsonl(self.run_dir / "traffic.jsonl", [{
+                "t": now(), "plan_id": plan.id, "finding_id": plan.finding_id,
+                "strategy": strategy, "level": proof.get("level"),
+                "tool": t.get("tool"), "args": t.get("args"), "result": t.get("result"),
+                "sha256": t.get("sha256"),
+            } for t in traffic])
         self.proofs.append(proof)
         write_json(self.run_dir / "proof.json", self.proofs)
         self._record_memory(plan, strategy, proof)
