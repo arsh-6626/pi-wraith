@@ -12,7 +12,9 @@
 	],
 	"pi": {
 		"extensions": [
-			"./src/extension.ts"
+			"./src/extension.ts",
+			"./extensions/guardrails.ts",
+			"./extensions/fleet.ts"
 		],
 		"skills": [
 			"./skills"
