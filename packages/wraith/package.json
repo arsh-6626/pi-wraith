@@ -14,7 +14,8 @@
 		"extensions": [
 			"./src/extension.ts",
 			"./extensions/guardrails.ts",
-			"./extensions/fleet.ts"
+			"./extensions/fleet.ts",
+			"./extensions/native.ts"
 		],
 		"skills": [
 			"./skills"
