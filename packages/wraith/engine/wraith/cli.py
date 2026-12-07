@@ -48,6 +48,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "brain_rounds": getattr(args, "brain_rounds", 6),
             "brain_script": getattr(args, "brain_script", "") or "",
             "rounds": getattr(args, "rounds", 2),
+            "max_trials": getattr(args, "max_trials", 24),
             "oast": getattr(args, "oast", False),
             "phase_budget": {"boot": getattr(args, "boot_budget", 180),
                              "attack": getattr(args, "attack_budget", 420),
@@ -202,6 +203,7 @@ def cmd_try(args: argparse.Namespace) -> int:
                                            "authorized": auth, "lab": args.lab, "mode": "try",
                                            "reused": reuse_id or None, "started": now()})
     opts = {"single_plan": spec, "install": args.install, "brain": "off", "until": "P5",
+            "rounds": 0,
             "cmd": args.cmd or "", "net": args.net}
     if reuse_id:
         opts["reuse_sandbox"] = reuse_id
@@ -517,7 +519,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
                                            "authorized": auth, "mode": "replay",
                                            "of": args.run_id, "started": now()})
     opts = {"brain": "llm", "brain_mode": "episode", "brain_script": str(script),
-            "until": "P5", "net": False}
+            "until": "P4", "rounds": 0, "net": False}
     st = _new_state(origin, new_id, args.budget, opts)
     p = Pursuit(st, run_dir)
     summary = p.run(until_level="P5")
@@ -601,6 +603,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--attack-budget", type=int, default=420, help="seconds allowed for the attack phase")
     h.add_argument("--surface-budget", type=int, default=120, help="seconds allowed for static analysis")
     h.add_argument("--rounds", type=int, default=2, help="replan rounds from persistent memory after exhaustion")
+    h.add_argument("--max-trials", type=int, default=24, help="trials per strategy (bounds wall clock)")
     h.add_argument("--brain", choices=["llm", "off"], help="LLM attack planner (default: llm when a model URL is set)")
     h.add_argument("--brain-iterations", type=int, default=3)
     h.add_argument("--brain-plans", type=int, default=3)

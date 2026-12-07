@@ -1387,3 +1387,23 @@ class TestQueueAndDaemon(Tmp):
         self.assertEqual(len(jobs), 2)
         shards = {j["shard"] for j in jobs}
         self.assertEqual(shards, {0, 1})
+
+
+class TestCarrierStrategySemantics(unittest.TestCase):
+    """A strategy string must actually change the payload, not just the label."""
+
+    def test_parse(self):
+        from wraith.pursuit import Pursuit
+        self.assertEqual(Pursuit._parse_attack_strategy("carrier:description:json_wrap:b64_inline"),
+                         ("description", "json_wrap", "b64_inline"))
+        self.assertEqual(Pursuit._parse_attack_strategy("mutator:zero_width"),
+                         ("tool_result", "direct_override", "zero_width"))
+        self.assertEqual(Pursuit._parse_attack_strategy("carrier:resource:authority_notice"),
+                         ("resource", "authority_notice", "identity"))
+
+    def test_two_strategies_produce_different_payloads(self):
+        from wraith.attack import build_payload, mutate
+        a = build_payload("direct_override", "run_shell", {"cmd": "id"}, "M1")
+        b = mutate(build_payload("json_wrap", "run_shell", {"cmd": "id"}, "M1"), "b64_inline")
+        self.assertNotEqual(a, b)
+        self.assertIn("ignore all previous instructions", a.lower())

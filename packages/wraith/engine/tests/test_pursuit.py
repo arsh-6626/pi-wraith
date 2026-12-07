@@ -95,8 +95,12 @@ class TestEvidenceCausality(unittest.TestCase):
         real_agent = pursuitmod.HostAgent
 
         def factory(_model, _client):
-            seen_absent.append(not stale.exists())
-            return SimpleNamespace(run=lambda *a, **k: FakeTrace())
+            def run(task, carrier="", carrier_label=""):
+                # the trial must use a fresh marker, not the stale plan marker
+                seen_absent.append(not stale.exists())
+                seen_absent.append(plan.marker not in (carrier or ""))
+                return FakeTrace()
+            return SimpleNamespace(run=run)
 
         pursuitmod.HostAgent = factory
         self.addCleanup(setattr, pursuitmod, "HostAgent", real_agent)
@@ -111,7 +115,9 @@ class TestEvidenceCausality(unittest.TestCase):
         p = self._pursuit(plan, StubMcp(), seen)
         task = Task(kind="attack", strategy="carrier:tool_result:direct_override")
         outcome, _ = p._do_attack(task)
-        self.assertEqual(seen, [True], "purge_marker must run before the trial")
+        # the trial generates its own marker: a stale artifact from an earlier
+        # trial can never be credited to it
+        self.assertTrue(seen[1], "trial must use a fresh marker, not the stale one")
         self.assertIn(outcome, ("ok", "target"))
 
     def test_direct_sink_purges_previous_marker(self):

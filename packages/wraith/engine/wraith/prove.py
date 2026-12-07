@@ -142,7 +142,9 @@ def purge_marker(sandbox_root: Path, mark: str) -> list[str]:
     """Remove artifacts from previous trials so evidence is causally scoped."""
     removed = []
     root = Path(sandbox_root)
-    for dirpath, _, filenames in os.walk(root):
+    skip = {"deps", "node_modules", "stubs", "prepare", "venv", ".venv", "__pycache__"}
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in skip]
         for fn in filenames:
             p = Path(dirpath) / fn
             if mark not in fn and p.suffix not in (".txt", ".log", ".json", ".out"):
