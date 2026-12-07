@@ -36,7 +36,7 @@ def _program(run_dir: Path, slug: str | None) -> dict:
     return {}
 
 
-def build(run_dir: Path, platform_hint: str = "") -> dict:
+def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False) -> dict:
     advisory = (run_dir / "advisory.md")
     text = advisory.read_text(encoding="utf-8") if advisory.exists() else ""
     title = next((l[2:].strip() for l in text.splitlines() if l.startswith("# ")), "untitled finding")
@@ -68,9 +68,12 @@ def build(run_dir: Path, platform_hint: str = "") -> dict:
 
     injured = verdict == "duplicate"
     sev = proof.get("cvss_score")
+    # a P3 is "attacker args reached a tool"; only P4 shows an effect outside
+    # the model. Sending a P3 as a vulnerability is how credibility is lost.
+    thin = LEVEL_ORDER.index(proof.get("level", "P0")) < 4 and not allow_p3
     submission = f"""# Submission — {title}
 
-**Status:** {"DO NOT SUBMIT — duplicate" if injured else "ready for human review"}
+**Status:** {"DO NOT SUBMIT — duplicate" if injured else ("DO NOT SUBMIT — below P4 (no demonstrated effect)" if thin else "ready for human review")}
 **Gate:** {verdict}
 **Program:** {prog.get('program') or 'none matched'} {('(' + ('bounty' if prog.get('pays') else 'VDP') + ')') if prog else ''}
 **Submission URL:** {prog.get('url') or platform_hint or 'find the maintainer channel'}
@@ -113,7 +116,7 @@ def build(run_dir: Path, platform_hint: str = "") -> dict:
 - poc/ (standalone repro)
 """
     (packet / "SUBMISSION.md").write_text(submission, encoding="utf-8")
-    meta = {"built_at": now(), "verdict": verdict, "duplicate": injured,
+    meta = {"built_at": now(), "verdict": verdict, "duplicate": injured, "thin": thin,
             "program": prog.get("program"), "submission_url": prog.get("url"),
             "level": proof.get("level"), "cvss": sev, "title": title,
             "files": files + ["SUBMISSION.md"]}

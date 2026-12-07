@@ -316,7 +316,9 @@ def cmd_portfolio(args: argparse.Namespace) -> int:
             "run_id": run_id, "origin": repo, "authorized": auth, "lab": args.lab,
             "mode": "portfolio", "program": scope[0]["program"] if scope else None,
             "started": now()})
-        st = _new_state(repo, run_id, args.budget, {"brain": "off", "until": args.until})
+        st = _new_state(repo, run_id, args.budget,
+                        {"brain": "off", "until": args.until,
+                         "install": getattr(args, "install", False)})
         p = Pursuit(st, run_dir)
         summary = p.run(until_level=args.until)
         proofs = read_json(run_dir / "proof.json", []) or []
@@ -337,11 +339,14 @@ def cmd_portfolio(args: argparse.Namespace) -> int:
 def cmd_packet(args: argparse.Namespace) -> int:
     from . import packet as pkt
     run_dir = _run_dir(args.run_id)
-    meta = pkt.build(run_dir, platform_hint=args.platform or "")
+    meta = pkt.build(run_dir, platform_hint=args.platform or "", allow_p3=args.allow_p3)
     print(json.dumps(meta, indent=2))
     if meta.get("duplicate"):
         print("refusing to call this submittable: gate says duplicate", file=sys.stderr)
         return 3
+    if meta.get("thin"):
+        print("refusing to call this submittable: no effect demonstrated (below P4)", file=sys.stderr)
+        return 4
     return 0
 
 
@@ -569,6 +574,7 @@ def build_parser() -> argparse.ArgumentParser:
     pk = sub.add_parser("packet", help="assemble a submission packet (refuses duplicates)")
     pk.add_argument("run_id")
     pk.add_argument("--platform", help="submission URL hint when no program matches")
+    pk.add_argument("--allow-p3", action="store_true", help="build a packet for a P3-only claim (not recommended)")
     pk.set_defaults(fn=cmd_packet)
 
     pf = sub.add_parser("portfolio", help="rotate across targets until N findings or budget")
@@ -583,6 +589,7 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--lab", action="store_true")
     pf.add_argument("--authorized")
     pf.add_argument("--json", action="store_true")
+    pf.add_argument("--install", action="store_true", help="prepare each target's dependencies first")
     pf.set_defaults(fn=cmd_portfolio)
 
     pg = sub.add_parser("programs", help="in-scope OSS repos with a bug bounty / VDP")

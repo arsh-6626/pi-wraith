@@ -1183,6 +1183,18 @@ class TestSubmissionPacket(Tmp):
         self.assertTrue(any(n.endswith("advisory.md") for n in names))
         self.assertTrue(any(n.endswith("poc/run.sh") for n in names))
 
+    def test_packet_refuses_p3_only(self):
+        from wraith.packet import build
+        run = self._run("ready")
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "p1", "tactic": "secret_read", "tool": "get", "level": "P3",
+            "cvss_score": 7.4, "cvss_vector": "CVSS:3.1/x", "marker": "M"}]))
+        meta = build(run)
+        self.assertTrue(meta["thin"])
+        self.assertIn("below P4", (run / "packet" / "SUBMISSION.md").read_text())
+        meta2 = build(run, allow_p3=True)
+        self.assertFalse(meta2["thin"])
+
     def test_packet_refuses_duplicate(self):
         from wraith.packet import build
         run = self._run("duplicate")
