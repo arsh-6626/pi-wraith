@@ -131,7 +131,8 @@ a protocol-compatible `mcp` shim so FastMCP servers boot with no install step.
 
 ```
 packages/wraith/
-  src/extension.ts      pi tools, commands, guardrails
+  src/extension.ts      pi tools: hunt, scope, try, chain, report, dispose, programs, disclose
+  extensions/           policy + fleet as separate extensions (see docs/EXTENSIONS.md)
   skills/wraith/        operator skill (methodology + rules)
   prompts/              /hunt, /report templates
   engine/               the Python harness: analysis, sandbox, brain, proof, report
