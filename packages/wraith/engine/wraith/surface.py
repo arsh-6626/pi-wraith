@@ -231,7 +231,7 @@ def analyze(target_root: str, run_dir: Path, max_findings: int = 60) -> dict:
             sw = src.meta.get("weight", 0.5)
             kw = sink.meta.get("weight", 0.5)
             cross = sink.scope != src_scope and sink.file != src.file
-            ctx_bonus = 0.1 if (src_scope in context_scopes or sink_scope in context_scopes) else 0.0
+            ctx_bonus = 0.1 if (src_scope in context_scopes or sink.scope in context_scopes) else 0.0
             score = round(sw * kw * (1.0 + ctx_bonus) * (1.0 if cross else 0.9), 3)
             path_facts = [src]
             if cross and src_scope and sink.scope:

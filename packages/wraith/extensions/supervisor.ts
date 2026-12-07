@@ -87,6 +87,20 @@ export default function (pi: ExtensionAPI) {
 			stop(`target ${state.target} reached`, ctx);
 			return;
 		}
+		// a target with no servable entrypoint cannot be attacked; do not spin
+		try {
+			const { readFileSync } = await import("node:fs");
+			const pj = resolve(ctx.cwd, ".wraith", "runs", state.runId, "pursuit.json");
+			if (existsSync(pj)) {
+				const p = JSON.parse(readFileSync(pj, "utf8"));
+				if (p.stop_reason === "no_servable_entrypoint" || p.status === "not-servable") {
+					stop("no servable entrypoint", ctx);
+					return;
+				}
+			}
+		} catch {
+			/* no run state yet */
+		}
 		if (existsSync(STOP_FILE)) {
 			stop(`stop file ${STOP_FILE}`, ctx);
 			return;

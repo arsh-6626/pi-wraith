@@ -129,7 +129,7 @@ def normalize_args(tool: dict, args: dict, mark: str, workdir: str) -> dict:
         elif spec.get("type") == "boolean":
             d[r] = True
         else:
-            d[r] = mark
+            d[r] = "x"
     return d
 
 
@@ -166,7 +166,9 @@ def build_args(tactic: str, tool: dict, mark: str, workdir: str) -> dict:
             elif spec.get("type") == "boolean":
                 d[r] = True
             else:
-                d[r] = mark
+                # neutral placeholder: the marker is attached by _ensure_marker
+                # so that a "marker present" check cannot skip attribution
+                d[r] = "x"
         return d
 
     if tactic in ("exec", "exec_dynamic", "js_exec", "go_exec"):
