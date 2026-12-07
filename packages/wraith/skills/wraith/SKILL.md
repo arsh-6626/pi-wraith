@@ -90,7 +90,11 @@ Use the interactive loop when judgment matters.
 5. **Report.** `wraith_report` writes `advisory.md`, `cve.json` (CVE 5.0), and
    `disclosure.eml`. The advisory must contain: root-cause `file:line`, chain,
    boundary argument, CVSS, remediation, timeline.
-6. **Chain, then dispose.** `wraith_chain`/`wraith chain <run>` looks for P5
+6. **Do not stop below P4 without a stated blocker.** If your plans stall, call
+   `wraith_escalate <run>` — it seeds untried combinations from memory and runs
+   the engine sweep. Concluding at P0–P3 without naming the deployment blocker
+   (missing session/token, no servable entrypoint, allowlist) is a failure mode.
+7. **Chain, then dispose.** `wraith_chain`/`wraith chain <run>` looks for P5
    escalations (persistence, exfiltration, CI pivot, MCP supply chain). Only a
    `proven` chain is a P5; a `candidate` names the missing edge.
 7. **Dispose.** After a maintainer responds, immediately call `wraith_dispose`

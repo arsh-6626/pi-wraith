@@ -428,6 +428,23 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.registerTool({
+		name: "wraith_escalate",
+		label: "WRAITH escalate",
+		description:
+			"Continue an existing run below P4: seeds a replan round from persistent memory (untried carrier/family/mutator combinations) and runs the engine's last-resort sweep. Use this instead of concluding early.",
+		promptSnippet: "Continue a run with untried strategies",
+		parameters: Type.Object({
+			runId: Type.String(),
+			rounds: Type.Optional(Type.Number({ description: "Replan rounds (default 2)" })),
+		}),
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+			const argv = ["escalate", params.runId, "--rounds", String(params.rounds ?? 2)];
+			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal, timeout: 20 * 60_000 });
+			return { content: [{ type: "text", text: res.stdout || res.stderr }], details: {}, isError: res.code !== 0 };
+		},
+	});
+
+	pi.registerTool({
 		name: "wraith_dispose",
 		label: "WRAITH disposition",
 		description:
