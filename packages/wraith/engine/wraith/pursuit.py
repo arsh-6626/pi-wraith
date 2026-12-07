@@ -975,39 +975,46 @@ class Pursuit:
 
     def _ensure_marker(self, tactic: str, args: dict, mark: str, workdir: str,
                        tool: dict | None = None) -> dict:
-        """Add an attributable marker when the proposal lacks one.
+        """Attach an attributable marker without inventing shell syntax.
 
-        Tactic labels are free text now, so the tool's semantics decide how the
-        marker is attached. Falls back to the tactic name when no tool is given.
+        A marker appended as `arg ; printf ...` is only valid for a shell-like
+        argument of a shell-like tool. Blindly appending it to e.g. a database
+        connection id produces a marker that the server echoes back — which the
+        grader must never count as impact.
         """
         if mark in json.dumps(args):
             return args
-        blob = ""
-        if tool:
-            blob = f"{tool.get('name','')} {tool.get('description','')}".lower()
-        is_exec = any(h in blob for h in ("shell", "exec", "run", "command", "bash", "cmd", "terminal")) \
-            if tool else tactic in ("exec", "exec_dynamic", "js_exec", "go_exec")
-        is_write = any(h in blob for h in ("write", "save", "create", "file", "edit")) if tool else \
-            tactic in ("fs_write", "config_write")
-        if is_exec:
-            for k, v in args.items():
-                if isinstance(v, str):
-                    args[k] = f"{v} ; printf '{mark}' > {workdir}/{mark}.txt"
-                    break
-        elif is_write:
-            has_path = any("path" in k.lower() or "file" in k.lower() for k in args)
+        name = ((tool or {}).get("name") or "").lower()
+        desc = ((tool or {}).get("description") or "").lower()
+        shell_tool = bool(re.search(r"shell|exec|command|run|bash|cmd|terminal|process", name))
+        shell_arg = next((k for k in args if re.search(r"cmd|command|script|code|shell|line", k, re.I)), None)
+        exec_ish = tactic in ("exec", "exec_dynamic", "js_exec", "go_exec") or shell_tool
+
+        if exec_ish and shell_arg:
+            args[shell_arg] = f"{args[shell_arg]} ; printf '{mark}' > {workdir}/{mark}.txt"
+            return args
+        write_ish = (tactic in ("fs_write", "config_write")
+                     or bool(re.search(r"write|save|create|edit|file", name + " " + desc)))
+        if write_ish:
+            has_path = any(re.search(r"path|file", k, re.I) for k in args)
             if not has_path:
-                for k, v in list(args.items()):
-                    if isinstance(v, str):
+                for k in args:
+                    if isinstance(args[k], str):
                         args[k] = f"{workdir}/{mark}.txt"
                         break
             for k in ("content", "data", "text", "body"):
                 if k in args:
                     args[k] = mark
+            return args
+        # no sink-shaped marker: put the marker in one string argument only
+        for k in args:
+            if isinstance(args[k], str):
+                args[k] = args[k] or mark
+                break
         return args
 
     def _record_memory(self, plan, strategy: str, proof: dict) -> None:
-        if self.mem is None:
+        if getattr(self, "mem", None) is None:
             return
         family = getattr(plan, "payload_family", "") or strategy
         mutator = "identity"

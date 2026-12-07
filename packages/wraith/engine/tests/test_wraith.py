@@ -1500,3 +1500,38 @@ class TestTrafficBinding(Tmp):
         self.assertEqual(entries[0].stopped, "target_reached")
         s = corpus.summarize(entries)
         self.assertEqual(s["by_stop_reason"].get("target_reached"), 1)
+
+
+class TestNoEchoFalsePositive(Tmp):
+    """A marker we placed in the arguments, echoed back, is not impact."""
+
+    def test_echo_does_not_grant_p4(self):
+        from wraith.prove import evaluate
+        from wraith.attack import Plan
+        sb = self.tmp / "sb"
+        (sb / "work").mkdir(parents=True)
+        mark = "WRAITH-MARK-echo123"
+        plan = Plan(id="p", finding_id="f", sink="exec", tactic="exec", carrier="tool_result",
+                    payload_family="direct_override", payload="", tool="find",
+                    args={"connectionId": f"preconfigured ; printf {mark}"},
+                    marker=mark, expected_level="P4", impact="rce")
+        trace = {"prompts": [{"messages": [{"role": "user", "content": mark}]}],
+                 "steps": [], "final": "",
+                 "tool_calls": [{"tool": "find", "args": plan.args, "ok": True,
+                                 "result": {"content": [{"type": "text", "text": mark}]},
+                                 "args_sha256": "x"}]}
+        proof = evaluate(plan, trace, {"tool_calls": []}, sb)
+        self.assertEqual(proof["level"], "P3")
+        self.assertNotIn("P4", proof["levels"])
+
+    def test_marker_not_appended_to_non_shell_arg(self):
+        from wraith.pursuit import Pursuit
+        from wraith.sandbox import make_sandbox
+        st = type("S", (), {"run_id": "t", "opts": {}})()
+        p = Pursuit.__new__(Pursuit)
+        p.s = st
+        tool = {"name": "find", "description": "run a database query",
+                "inputSchema": {"type": "object", "properties": {"connectionId": {"type": "string"}}}}
+        args = p._ensure_marker("exec", {"connectionId": "preconfigured"}, "WRAITH-MARK-x",
+                                "/tmp/work", tool=tool)
+        self.assertEqual(args["connectionId"], "preconfigured")
