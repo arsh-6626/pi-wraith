@@ -16,6 +16,8 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { renderTodos, seedTodo } from "./todo.ts";
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ENGINE = resolve(HERE, "..", "engine");
 const STOP_FILE = join(homedir(), ".wraith", "loop.stop");
@@ -137,8 +139,20 @@ export default function (pi: ExtensionAPI) {
 			/* optional */
 		}
 
+		let plan = "";
+		try {
+			plan = renderTodos(ctx.cwd);
+			if (!plan) {
+				seedTodo(ctx.cwd, "Identify the untrusted ingress and the privileged sink for this target");
+				plan = renderTodos(ctx.cwd);
+			}
+		} catch {
+			/* todo extension not loaded */
+		}
+
 		const lines = [
 			`Loop iteration ${state.iterations}: you settled at ${state.best}, target is ${state.target}. This is not a conclusion.`,
+			plan,
 			state.runId
 				? `The engine just ran a replan round on run ${state.runId}. Result:\n${report}`
 				: "No engine run exists yet: call wraith_hunt with install:true so the full ladder runs.",
