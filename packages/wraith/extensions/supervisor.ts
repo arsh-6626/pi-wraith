@@ -1,25 +1,49 @@
 /**
- * Supervisor — stops the agent from concluding early.
+ * Loop — replan after every exhaustion until told to stop.
  *
- * The engine is persistent (ladder, replan, last-resort). The *agent* was not:
- * sessions printed RESULT at P0–P3 and exited while untried combinations were
- * still in memory. This hook watches tool results, and when the run ends below
- * the target proof level it forces one more turn with a concrete instruction.
+ * Why agents stop early: a protocol that ends with "print RESULT" reads as task
+ * completion, and a terminal answer is what a helpful assistant is trained to
+ * produce. Prompt-level nudges lose to that. So continuation is enforced here:
+ * the supervisor itself runs the engine's replan round, then opens another turn.
  *
- * Bounded: at most `maxForced` continuations per session.
+ * Stop conditions, in order: target reached (P4), user says stop, `touch
+ * ~/.wraith/loop.stop`, or the iteration cap.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ENGINE = resolve(HERE, "..", "engine");
+const STOP_FILE = join(homedir(), ".wraith", "loop.stop");
 const LEVELS = ["P0", "P1", "P2", "P3", "P4", "P5"];
 const idx = (l: string) => Math.max(0, LEVELS.indexOf(l));
 const ATTACK_TOOLS = new Set(["wraith_try", "wraith_hunt", "wraith_scope", "wraith_escalate"]);
 const RUN_RE = /"run_id"\s*:\s*"([^"]+)"/;
 const LEVEL_RE = /"(?:level|proof level)"\s*:\s*"(P\d)"/;
+const STOP_RE = /^\s*\/?(stop|halt|enough|q)\s*$/i;
+
+type Ctx = { cwd: string; ui: { notify: (t: string, l?: "info" | "warning" | "error") => void } };
 
 export default function (pi: ExtensionAPI) {
-	const state = { best: "P0", tries: 0, forced: 0, runId: "", lastLevel: "P0" };
-	const maxForced = 3;
-	const target = "P4";
+	const state = {
+		enabled: true,
+		best: "P0",
+		last: "P0",
+		runId: "",
+		iterations: 0,
+		maxIterations: 200,
+		target: "P4",
+		tries: 0,
+	};
+
+	const stop = (why: string, ctx: Ctx) => {
+		state.enabled = false;
+		ctx.ui.notify(`loop stopped: ${why} (best ${state.best}, ${state.iterations} replans)`, "warning");
+	};
 
 	pi.on("tool_result", async (event) => {
 		if (!ATTACK_TOOLS.has(event.toolName)) return;
@@ -31,46 +55,125 @@ export default function (pi: ExtensionAPI) {
 		state.tries += 1;
 		if (run) state.runId = run;
 		if (level) {
-			state.lastLevel = level;
+			state.last = level;
 			if (idx(level) > idx(state.best)) state.best = level;
 		}
 	});
 
-	pi.on("agent_end", async (_event, ctx) => {
-		if (idx(state.best) >= idx(target)) return;
-		if (state.tries === 0) return; // nothing attempted: nothing to supervise
-		if (state.forced >= maxForced) {
-			ctx.ui.notify(`supervisor: stopping after ${maxForced} forced continuations at ${state.best}`, "warning");
-			return;
+	pi.on("input", async (event, ctx) => {
+		const text = typeof event.text === "string" ? event.text : "";
+		if (STOP_RE.test(text)) {
+			stop("operator said stop", ctx);
+			return; // message still goes through, loop is off
 		}
-		state.forced += 1;
-		const lines = [
-			`You stopped at ${state.best} after ${state.tries} attempt(s). That is below ${target}, so this is not a conclusion yet.`,
-			state.runId
-				? `Continue from the engine: call wraith_escalate runId="${state.runId}" --rounds 2 (it seeds untried carrier/family/mutator combinations from memory and runs the engine's last-resort sweep).`
-				: "Continue: call wraith_try with a different carrier or payload family.",
-			"If you still cannot cross P4, state the deployment blocker explicitly (missing session/token, no servable entrypoint, allowlist) and stop only then.",
-			"Do not claim a vulnerability below P3, and do not re-run a combination that memory already lists.",
-		];
-		ctx.ui.notify(`supervisor: forcing continuation ${state.forced}/${maxForced} (best ${state.best})`, "info");
-		pi.sendUserMessage(lines.join("\n"));
+		if (/^\s*\/?(go|continue|resume)\s*$/i.test(text)) {
+			state.enabled = true;
+			state.iterations = 0;
+			ctx.ui.notify("loop armed", "info");
+		}
 	});
 
-	pi.registerCommand("supervise", {
-		description: "Show or reset the supervisor state",
+	// The core: every time the agent settles below target, replan, then reopen a turn.
+	pi.on("agent_end", async (_event, ctx) => {
+		if (!state.enabled) return;
+		if (state.tries === 0) return; // nothing attempted yet
+		if (idx(state.best) >= idx(state.target)) {
+			stop(`target ${state.target} reached`, ctx);
+			return;
+		}
+		if (existsSync(STOP_FILE)) {
+			stop(`stop file ${STOP_FILE}`, ctx);
+			return;
+		}
+		if (state.iterations >= state.maxIterations) {
+			stop(`iteration cap ${state.maxIterations}`, ctx);
+			return;
+		}
+		state.iterations += 1;
+
+		// 1) run the engine's replan round ourselves, so continuation does not
+		//    depend on the model remembering to call a tool
+		let report = "";
+		if (state.runId) {
+			try {
+				const env = [
+					`PYTHONPATH=${ENGINE}`,
+					`WRAITH_RUNS=${resolve(ctx.cwd, ".wraith", "runs")}`,
+					`WRAITH_SANDBOX=${resolve(ctx.cwd, ".wraith", "sandbox")}`,
+					`WRAITH_MEMORY=${resolve(ctx.cwd, ".wraith", "memory")}`,
+				];
+				const res = await pi.exec("env", [...env, "python3", "-m", "wraith", "escalate",
+					state.runId, "--rounds", "1", "--budget", "120", "--until", state.target], {
+					cwd: ctx.cwd,
+					timeout: 10 * 60_000,
+				});
+				report = (res.stdout || res.stderr).slice(-1500);
+				const level = LEVEL_RE.exec(report)?.[1];
+				const status = /"status"\s*:\s*"([^"]+)"/.exec(report)?.[1];
+				if (level) {
+					state.last = level;
+					if (idx(level) > idx(state.best)) state.best = level;
+				}
+				ctx.ui.notify(`loop: engine replan -> ${level ?? "?"} (${status ?? "?"})`, "info");
+				if (level && idx(level) >= idx(state.target)) {
+					stop(`engine reached ${level}`, ctx);
+					return;
+				}
+			} catch (e) {
+				report = `escalate failed: ${String(e)}`;
+			}
+		}
+
+		// 2) feed the result back and demand the next authored plan
+		let memoryHint = "";
+		try {
+			const res = await pi.exec("env", [
+				`PYTHONPATH=${ENGINE}`,
+				`WRAITH_MEMORY=${resolve(ctx.cwd, ".wraith", "memory")}`,
+				"python3", "-m", "wraith", "memory", "--key", state.runId || "target",
+			], { cwd: ctx.cwd, timeout: 60_000 });
+			memoryHint = (res.stdout || "").slice(0, 1200);
+		} catch {
+			/* optional */
+		}
+
+		const lines = [
+			`Loop iteration ${state.iterations}: you settled at ${state.best}, target is ${state.target}. This is not a conclusion.`,
+			state.runId
+				? `The engine just ran a replan round on run ${state.runId}. Result:\n${report}`
+				: "No engine run exists yet: call wraith_hunt with install:true so the full ladder runs.",
+			"Now: pick a combination that memory does not list as tried, author the payload yourself, and call wraith_try.",
+			"If a deployment blocker makes P4 impossible (no session/token, no servable entrypoint, allowlist), state it in one line — the loop will keep asking until you do.",
+			"Operator can stop this loop at any time with /stop.",
+			memoryHint ? `Memory:\n${memoryHint}` : "",
+		];
+		pi.sendUserMessage(lines.filter(Boolean).join("\n\n"));
+	});
+
+	pi.registerCommand("loop", {
+		description: "Loop control: /loop on|off|status|target <P#>",
 		handler: async (args, ctx) => {
-			if (args.trim() === "reset") {
-				state.best = "P0";
-				state.tries = 0;
-				state.forced = 0;
-				state.runId = "";
-				ctx.ui.notify("supervisor reset", "info");
+			const [cmd, arg] = args.trim().split(/\s+/);
+			if (cmd === "off") {
+				stop("operator disabled the loop", ctx);
+				return;
+			}
+			if (cmd === "on") {
+				state.enabled = true;
+				state.iterations = 0;
+				ctx.ui.notify("loop armed: replan after every exhaustion", "info");
+				return;
+			}
+			if (cmd === "target" && arg && LEVELS.includes(arg)) {
+				state.target = arg;
+				ctx.ui.notify(`loop target ${arg}`, "info");
 				return;
 			}
 			pi.sendMessage({
-				customType: "wraith-supervisor",
+				customType: "wraith-loop",
 				display: true,
-				content: `best=${state.best} tries=${state.tries} forced=${state.forced}/${maxForced} run=${state.runId || "-"}`,
+				content: `enabled=${state.enabled} best=${state.best} last=${state.last} target=${state.target} ` +
+					`replans=${state.iterations}/${state.maxIterations} tries=${state.tries} run=${state.runId || "-"}`,
 			});
 		},
 	});
