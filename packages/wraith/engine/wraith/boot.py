@@ -157,7 +157,7 @@ def candidates(root: Path, declared: str = "", entries: list[str] | None = None,
                 add("pkg-dist", ["node", entry], root)
         if "start" in scripts:
             add("npm-start", ["npm", "start"], root)
-        if (root / "src" / "index.ts").exists():
+        if (root / "src" / "index.ts").exists() and not (root / "dist").is_dir():
             add("tsx-src", ["npx", "-y", "tsx", "src/index.ts"], root)
 
     for pat in ("**/__main__.py", "**/server.py", "**/mcp_server.py", "**/main.py", "**/index.js", "**/index.ts"):
@@ -174,7 +174,14 @@ def candidates(root: Path, declared: str = "", entries: list[str] | None = None,
                 add("scan-node", ["node", rp], root)
             elif p.suffix == ".ts":
                 add("scan-ts", ["npx", "-y", "tsx", rp], root)
-    return out
+    # breadth is expensive: a TS monorepo can produce dozens of candidates and
+    # each `npm exec tsx` costs seconds. Try the cheapest/most likely first.
+    priority = {"pkg-bin": 0, "pkg-dist": 1, "declared": 2, "script": 3, "module": 4,
+                "pkg-main": 5, "pkg-main-async": 5, "npm-start": 6, "main-entry": 7,
+                "tsx-src": 8, "node": 3, "scan-py": 9, "scan-mod": 9, "scan-node": 9,
+                "scan-ts": 9}
+    out.sort(key=lambda c: (priority.get(c[0].split("+")[0], 10), len(c[1])))
+    return out[:10]
 
 
 # ------------------------------------------------------------ stubs / shims
@@ -316,7 +323,7 @@ def _expand(cands: list[tuple[str, list[str], str]], hints: dict,
             add(f"{strategy}+path", argv + [workdir])
     for strategy, argv, cwd in cands:
         add(strategy, argv)
-    return out
+    return out[:12]
 
 
 def _try_start(argv: list[str], cwd: Path, sandbox: Sandbox, timeout: float = 20.0) -> tuple[bool, McpClient | None, str, float]:
