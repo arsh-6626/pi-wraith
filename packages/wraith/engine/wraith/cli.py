@@ -359,11 +359,16 @@ def cmd_portfolio(args: argparse.Namespace) -> int:
 def cmd_packet(args: argparse.Namespace) -> int:
     from . import packet as pkt
     run_dir = _run_dir(args.run_id)
-    meta = pkt.build(run_dir, platform_hint=args.platform or "", allow_p3=args.allow_p3)
+    meta = pkt.build(run_dir, platform_hint=args.platform or "", allow_p3=args.allow_p3,
+                     accept_harness=args.accept_harness)
     print(json.dumps(meta, indent=2))
     if meta.get("duplicate"):
         print("refusing to call this submittable: gate says duplicate", file=sys.stderr)
         return 3
+    if meta.get("harness_shaped"):
+        print("refusing: target shape was authored by the harness/agent (see provenance); "
+              "a wrapper proves a pattern, not a vendor deployment", file=sys.stderr)
+        return 5
     if meta.get("thin"):
         print("refusing to call this submittable: no effect demonstrated (below P4)", file=sys.stderr)
         return 4
@@ -744,6 +749,7 @@ def build_parser() -> argparse.ArgumentParser:
     pk.add_argument("run_id")
     pk.add_argument("--platform", help="submission URL hint when no program matches")
     pk.add_argument("--allow-p3", action="store_true", help="build a packet for a P3-only claim (not recommended)")
+    pk.add_argument("--accept-harness", action="store_true", help="accept a harness-authored wrapper as the target shape")
     pk.set_defaults(fn=cmd_packet)
 
     eq = sub.add_parser("enqueue", help="queue targets for the worker pool")

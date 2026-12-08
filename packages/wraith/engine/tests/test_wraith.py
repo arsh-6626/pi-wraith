@@ -1575,3 +1575,43 @@ class TestTryUntil(Tmp):
         run = next(d for d in runs.iterdir() if d.is_dir())
         p = json.loads((run / "pursuit.json").read_text())
         self.assertNotEqual(p["stop_reason"], "target_reached")
+
+
+class TestProvenance(Tmp):
+    """A harness-authored wrapper must not masquerade as a vendor deployment."""
+
+    def _run(self):
+        run = self.tmp / "run"
+        run.mkdir()
+        (run / "advisory.md").write_text("# acme: injection reaches exec\n")
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "p1", "tactic": "exec", "tool": "run_shell", "level": "P4",
+            "cvss_score": 9.6, "cvss_vector": "CVSS:3.1/x", "marker": "M",
+            "impact": "rce", "evidence": {"P4": [{"kind": "artifact_created", "path": "work/x"}]}}]))
+        (run / "target.json").write_text(json.dumps({"origin": "https://github.com/acme/mcp",
+                                                     "root": str(self.tmp / "root")}))
+        root = self.tmp / "root"
+        (root / ".wraith" / "wrappers" / "acme").mkdir(parents=True)
+        (root / ".wraith" / "wrappers" / "acme" / "server.py").write_text("print('wrapper')\n")
+        return run, root
+
+    def test_wrapper_is_detected_and_packet_refuses(self):
+        from wraith.provenance import detect
+        from wraith.packet import build
+        run, root = self._run()
+        prov = detect(run, root)
+        self.assertTrue(prov["harness_authored"])
+        meta = build(run)
+        self.assertTrue(meta["harness_shaped"])
+        sub = (run / "packet" / "SUBMISSION.md").read_text()
+        self.assertIn("harness-authored target shape", sub)
+        meta2 = build(run, accept_harness=True)
+        self.assertFalse(meta2["harness_shaped"])
+
+    def test_vendor_tree_is_not_flagged(self):
+        from wraith.provenance import detect
+        run, root = self._run()
+        import shutil
+        shutil.rmtree(root / ".wraith")
+        prov = detect(run, root)
+        self.assertFalse(prov["harness_authored"])
