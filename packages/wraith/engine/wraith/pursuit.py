@@ -1344,6 +1344,11 @@ class Pursuit:
             jsonl(self.run_dir / "errors.jsonl", [{"t": now(), "stage": "chain", "error": repr(e)}])
         if self.plans:
             attackmod.write_plans(self.run_dir, self.plans)
+        try:
+            from .provenance import detect
+            detect(self.run_dir, self.s.root, since=self.s.started)
+        except Exception:  # noqa: BLE001
+            pass
         self.save()
         if not self.proofs:
             # a negative result is still a deliverable: write the exhaustion

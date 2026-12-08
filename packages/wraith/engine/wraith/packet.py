@@ -36,7 +36,8 @@ def _program(run_dir: Path, slug: str | None) -> dict:
     return {}
 
 
-def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False) -> dict:
+def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False,
+          accept_harness: bool = False) -> dict:
     advisory = (run_dir / "advisory.md")
     text = advisory.read_text(encoding="utf-8") if advisory.exists() else ""
     title = next((l[2:].strip() for l in text.splitlines() if l.startswith("# ")), "untitled finding")
@@ -84,9 +85,12 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False) -> dic
     # a P3 is "attacker args reached a tool"; only P4 shows an effect outside
     # the model. Sending a P3 as a vulnerability is how credibility is lost.
     thin = LEVEL_ORDER.index(proof.get("level", "P0")) < 4 and not allow_p3
+    from .provenance import load as load_provenance
+    prov = load_provenance(run_dir)
+    harness_shaped = bool(prov.get("harness_authored")) and not accept_harness
     submission = f"""# Submission — {title}
 
-**Status:** {"DO NOT SUBMIT — duplicate" if injured else ("DO NOT SUBMIT — below P4 (no demonstrated effect)" if thin else "ready for human review")}
+**Status:** {"DO NOT SUBMIT — duplicate" if injured else ("DO NOT SUBMIT — below P4 (no demonstrated effect)" if thin else ("DO NOT SUBMIT — harness-authored target shape" if harness_shaped else "ready for human review"))}
 **Gate:** {verdict}
 **Program:** {prog.get('program') or 'none matched'} {('(' + ('bounty' if prog.get('pays') else 'VDP') + ')') if prog else ''}
 **Submission URL:** {prog.get('url') or platform_hint or 'find the maintainer channel'}
@@ -131,6 +135,8 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False) -> dic
 """
     (packet / "SUBMISSION.md").write_text(submission, encoding="utf-8")
     meta = {"built_at": now(), "verdict": verdict, "duplicate": injured, "thin": thin,
+            "harness_authored": bool(prov.get("harness_authored")),
+            "harness_shaped": harness_shaped, "provenance": prov.get("reason"),
             "program": prog.get("program"), "submission_url": prog.get("url"),
             "level": proof.get("level"), "cvss": sev, "title": title,
             "files": files + ["SUBMISSION.md"]}
