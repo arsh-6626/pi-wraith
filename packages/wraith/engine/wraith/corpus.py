@@ -78,7 +78,7 @@ def collect(runs_root: Path) -> list[Entry]:
             cvss=float(proof.get("cvss_score") or 0.0),
             state=state,
             days_open=_days_between(first, last) if first else None,
-            stopped=pursuit.get("stop_reason", ""),
+            stopped=pursuit.get("stop_reason", "") or "legacy-pre-instrumentation",
             events=events,
             cve=cve_id if cve_id and cve_id != "CVE-YYYY-NNNNN" else "",
         ))
