@@ -462,7 +462,10 @@ def cmd_escalate(args: argparse.Namespace) -> int:
     p.s.opts["rounds"] = max(1, args.rounds)
     p.s.opts["_round"] = 0
     if args.budget:
+        # the original run may have burned its budget long ago; an escalate round
+        # is a fresh slice of time, otherwise it no-ops and the loop spins
         p.s.budget["seconds"] = args.budget
+        p.s.started = time.time()
     seeded = 0
     if p._replan():
         seeded = len(p.s.queue)
