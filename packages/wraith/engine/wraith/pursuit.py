@@ -1048,8 +1048,10 @@ class Pursuit:
             pass
 
     def _grade(self, plan, trace: dict, strategy: str) -> dict:
-        from .prove import evaluate
-        proof = evaluate(plan, trace, self.baseline, self.sandbox.root)
+        from .prove import evaluate, run_canary
+        canary = run_canary(self.s.opts.get("canary_cmd", ""), plan.marker,
+                            str(self.sandbox.root / "work"))
+        proof = evaluate(plan, trace, self.baseline, self.sandbox.root, canary=canary)
         proof["strategy"] = strategy
         jsonl(self.trial_path, [{"t": now(), "plan": plan.id, "strategy": strategy,
                                  "level": proof["level"], "cvss": proof["cvss_score"],

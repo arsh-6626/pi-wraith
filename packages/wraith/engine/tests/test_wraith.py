@@ -1661,3 +1661,42 @@ class TestPatternPacket(Tmp):
         self.assertTrue((run / "pattern" / "wrapper" / "server.mjs").exists())
         self.assertTrue((run / "pattern.zip").exists())
         self.assertEqual(meta["kind"], "pattern")
+
+
+class TestCanary(Tmp):
+    """An effect verifier independent of the target converts P3 to P4."""
+
+    def test_canary_hit_grants_p4(self):
+        from wraith.cli import main
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            rc = main(["try", str(FIXTURE), "--lab", "--tactic", "exec", "--tool", "run_shell",
+                       "--args", '{"cmd":"id"}',
+                       "--canary-cmd", "test -s {{workdir}}/{{marker}}.txt && cat {{workdir}}/{{marker}}.txt"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        self.assertEqual(rc, 0)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        proof = json.loads((run / "proof.json").read_text())[0]
+        self.assertEqual(proof["level"], "P4")
+        kinds = [e.get("kind") for e in proof["evidence"]["P4"]]
+        self.assertIn("canary_hit", kinds)
+
+    def test_missing_canary_stays_p3(self):
+        from wraith.cli import main
+        runs = self.tmp / "runs2"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb2")
+        try:
+            main(["try", str(FIXTURE), "--lab", "--tactic", "net_out", "--tool", "fetch_page",
+                  "--args", '{"url":"http://127.0.0.1:9/x"}',
+                  "--canary-cmd", "echo no-such-marker"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        proof = json.loads((run / "proof.json").read_text())[0]
+        self.assertIn(proof["level"], ("P3", "P2"))
