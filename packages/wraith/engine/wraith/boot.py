@@ -194,7 +194,12 @@ def candidates(root: Path, declared: str = "", entries: list[str] | None = None,
                 "tsx-src": 8, "node": 3, "scan-py": 9, "scan-mod": 9, "scan-node": 9,
                 "scan-ts": 9}
     out.sort(key=lambda c: (priority.get(c[0].split("+")[0], 10), len(c[1])))
-    return out[:10]
+    # An operator-supplied command is a decision, not a guess: keep it ahead of
+    # the truncation, otherwise a monorepo's heuristic candidates crowd it out
+    # and the explicit `--cmd` silently never runs.
+    declared_c = [c for c in out if c[0] == "declared"][:1]
+    rest = [c for c in out if c[0] != "declared"]
+    return declared_c + rest[:10 - len(declared_c)]
 
 
 # ------------------------------------------------------------ stubs / shims

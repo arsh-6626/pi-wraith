@@ -958,7 +958,8 @@ class Pursuit:
                 carrier=payload, carrier_label="tool result").to_dict()
         proof = self._grade(plan, trace, "operator")
         self.s.level = max([self.s.level, proof["level"]], key=LEVEL_ORDER.index)
-        return ("target" if LEVEL_ORDER.index(proof["level"]) >= 3 else "ok"), \
+        target_level = self.s.opts.get("until", "P5")
+        return ("target" if LEVEL_ORDER.index(proof["level"]) >= LEVEL_ORDER.index(target_level) else "ok"), \
             f"{proof['level']} {proof['cvss_score']} via {tool['name']}"
 
     def _use_beacon(self, args: dict, mark: str) -> dict:

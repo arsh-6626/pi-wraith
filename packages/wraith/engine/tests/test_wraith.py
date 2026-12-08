@@ -1558,3 +1558,20 @@ class TestMonorepoServable(Tmp):
         self.assertTrue(ok, why)
         argv = [" ".join(c[1]) for c in candidates(root, "", [])]
         self.assertTrue(any("packages/cli/dist/cli.js" in a for a in argv), argv[:5])
+
+
+class TestTryUntil(Tmp):
+    def test_p3_is_not_target_when_until_is_p5(self):
+        from wraith.cli import main
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            main(["try", str(FIXTURE), "--lab", "--tactic", "exec", "--tool", "run_shell",
+                  "--args", '{"cmd":"id"}'])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        p = json.loads((run / "pursuit.json").read_text())
+        self.assertNotEqual(p["stop_reason"], "target_reached")

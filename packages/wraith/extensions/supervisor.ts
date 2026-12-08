@@ -10,7 +10,7 @@
  * ~/.wraith/loop.stop`, or the iteration cap.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -44,9 +44,23 @@ export default function (pi: ExtensionAPI) {
 		stopReason: "",
 	};
 
+	const audit = (ctx: Ctx, event: string, extra: Record<string, unknown> = {}) => {
+		try {
+			const dir = resolve(ctx.cwd, ".wraith");
+			mkdirSync(dir, { recursive: true });
+			appendFileSync(join(dir, "loop.jsonl"), JSON.stringify({
+				t: new Date().toISOString(), event, best: state.best, target: state.target,
+				iterations: state.iterations, tries: state.tries, run: state.runId, ...extra,
+			}) + "\n");
+		} catch {
+			/* diagnostics only */
+		}
+	};
+
 	const stop = (why: string, ctx: Ctx) => {
 		state.enabled = false;
 		state.stopReason = why;
+		audit(ctx, "stop", { why });
 		ctx.ui.notify(`loop stopped: ${why} (best ${state.best}, ${state.iterations} replans)`, "warning");
 	};
 
@@ -110,6 +124,7 @@ export default function (pi: ExtensionAPI) {
 			return;
 		}
 		state.iterations += 1;
+		audit(ctx, "force", { lastTool: state.lastTool, lastLevel: state.last });
 
 		// 1) run the engine's replan round ourselves, so continuation does not
 		//    depend on the model remembering to call a tool
