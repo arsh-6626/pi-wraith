@@ -40,13 +40,26 @@ def slug(s: str) -> str:
     return re.sub(r"[^a-zA-Z0-9]+", "-", s).strip("-").lower()
 
 
-def launch(repo: str, program: str, delay: int, logs: Path) -> dict:
+def launch(repo: str, program: str, delay: int, logs: Path, dry: bool = False) -> dict:
     name = "wi-" + slug(repo)[:36]
     log = logs / f"{slug(repo)}.log"
     prompt = PROMPT.format(url=f"https://github.com/{repo}", program=program)
+    # heartbeat: record start and process exit in loop.jsonl so a vanished
+    # session is diagnosable (the loop itself only records its own decisions)
+    audit = shlex.quote(str(ROOT / ".wraith" / "loop.jsonl"))
     inner = (f"cd {shlex.quote(str(ROOT))} && "
              f"export PATH={shlex.quote(str(Path.home() / '.local/node/bin'))}:$PATH && "
-             f"exec ./pi-test.sh -e ./packages/wraith")
+             f"mkdir -p .wraith && "
+             f"printf '{{\"t\":\"%s\",\"event\":\"session-start\",\"session\":\"{name}\",\"repo\":\"{repo}\"}}\\n' "
+             f"\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" >> {audit}; "
+             f"./pi-test.sh -e ./packages/wraith; "
+             f"code=$?; "
+             f"printf '{{\"t\":\"%s\",\"event\":\"process-exit\",\"session\":\"{name}\",\"repo\":\"{repo}\",\"code\":%s}}\\n' "
+             f"\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" \"$code\" >> {audit}; "
+             f"exit $code")
+    if dry:
+        print(inner)
+        return {"repo": repo, "session": name}
     subprocess.run(["tmux", "new-session", "-d", "-s", name, "bash", "-lc", inner], check=False)
     subprocess.run(["tmux", "pipe-pane", "-o", "-t", name, f"cat >> {shlex.quote(str(log))}"], check=False)
     time.sleep(delay)
@@ -61,6 +74,7 @@ def main() -> int:
     ap.add_argument("--repos", help="colon-separated owner/name")
     ap.add_argument("--stagger", type=int, default=25)
     ap.add_argument("--boot-delay", type=int, default=8, help="seconds before typing the prompt")
+    ap.add_argument("--dry-run", action="store_true", help="print the launch command instead of running it")
     args = ap.parse_args()
     if not args.repos:
         print("pass --repos owner/name[:owner/name...]", flush=True)
@@ -87,7 +101,7 @@ def main() -> int:
                 program = hits[0]["program"]
         except Exception:
             pass
-        rows.append(launch(repo, program, args.boot_delay, LOGS))
+        rows.append(launch(repo, program, args.boot_delay, LOGS, dry=args.dry_run))
         print(f"[{i+1}] {repo:<48} session={rows[-1]['session']} program={program}")
     (LOGS / "manifest.json").write_text(json.dumps(
         {"started": datetime.now(timezone.utc).isoformat(), "targets": rows}, indent=2))
