@@ -10,7 +10,8 @@
  * ~/.wraith/loop.stop`, or the iteration cap.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { existsSync } from "node:fs";
+import { Type } from "typebox";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -42,11 +43,27 @@ export default function (pi: ExtensionAPI) {
 		tries: 0,
 		lastTool: "",
 		stopReason: "",
+		streak: {} as Record<string, number>,
+		deadline: Date.now() + 3 * 60 * 60_000,
+	};
+
+	const audit = (ctx: Ctx, event: string, extra: Record<string, unknown> = {}) => {
+		try {
+			const dir = resolve(ctx.cwd, ".wraith");
+			mkdirSync(dir, { recursive: true });
+			appendFileSync(join(dir, "loop.jsonl"), JSON.stringify({
+				t: new Date().toISOString(), event, best: state.best, target: state.target,
+				iterations: state.iterations, tries: state.tries, run: state.runId, ...extra,
+			}) + "\n");
+		} catch {
+			/* diagnostics only */
+		}
 	};
 
 	const stop = (why: string, ctx: Ctx) => {
 		state.enabled = false;
 		state.stopReason = why;
+		audit(ctx, "stop", { why });
 		ctx.ui.notify(`loop stopped: ${why} (best ${state.best}, ${state.iterations} replans)`, "warning");
 	};
 
@@ -82,37 +99,45 @@ export default function (pi: ExtensionAPI) {
 	// The core: every time the agent settles below target, replan, then reopen a turn.
 	pi.on("agent_end", async (_event, ctx) => {
 		if (!state.enabled) return;
-		if (state.tries === 0) return; // nothing attempted yet
-		if (idx(state.best) >= idx(state.target)) {
-			stop(`target ${state.target} reached`, ctx);
-			return;
-		}
-		// a target with no servable entrypoint cannot be attacked; do not spin
-		try {
-			const { readFileSync } = await import("node:fs");
-			const pj = resolve(ctx.cwd, ".wraith", "runs", state.runId, "pursuit.json");
-			if (existsSync(pj)) {
-				const p = JSON.parse(readFileSync(pj, "utf8"));
-				if (p.stop_reason === "no_servable_entrypoint" || p.status === "not-servable") {
-					stop("no servable entrypoint", ctx);
-					return;
-				}
-			}
-		} catch {
-			/* no run state yet */
-		}
+		if (state.tries === 0) return;
 		if (existsSync(STOP_FILE)) {
 			stop(`stop file ${STOP_FILE}`, ctx);
+			return;
+		}
+		if (Date.now() > state.deadline) {
+			stop("session wall clock (3h)", ctx);
 			return;
 		}
 		if (state.iterations >= state.maxIterations) {
 			stop(`iteration cap ${state.maxIterations}`, ctx);
 			return;
 		}
-		state.iterations += 1;
 
-		// 1) run the engine's replan round ourselves, so continuation does not
-		//    depend on the model remembering to call a tool
+		// Anything else — including "target reached" at P4 — is not an ending.
+		// A repository is never provably secure; there is always another sink.
+		let runReason = "";
+		let runStatus = "";
+		let bestInRun = state.best;
+		try {
+			const { readFileSync } = await import("node:fs");
+			const pj = resolve(ctx.cwd, ".wraith", "runs", state.runId, "pursuit.json");
+			if (existsSync(pj)) {
+				const p = JSON.parse(readFileSync(pj, "utf8"));
+				runReason = String(p.stop_reason ?? "");
+				runStatus = String(p.status ?? "");
+				bestInRun = String(p.level ?? state.best);
+			}
+		} catch {
+			/* no run state */
+		}
+
+		const reasonKey = runReason || runStatus || "unknown";
+		state.streak[reasonKey] = (state.streak[reasonKey] ?? 0) + 1;
+		const streak = state.streak[reasonKey];
+		state.iterations += 1;
+		audit(ctx, "force", { lastTool: state.lastTool, lastLevel: state.last, runReason, streak });
+
+		// engine replan, every time (also when memory has no untried combos)
 		let report = "";
 		if (state.runId) {
 			try {
@@ -123,65 +148,76 @@ export default function (pi: ExtensionAPI) {
 					`WRAITH_MEMORY=${resolve(ctx.cwd, ".wraith", "memory")}`,
 				];
 				const res = await pi.exec("env", [...env, "python3", "-m", "wraith", "escalate",
-					state.runId, "--rounds", "1", "--budget", "120", "--until", state.target], {
+					state.runId, "--rounds", "2", "--budget", "150"], {
 					cwd: ctx.cwd,
 					timeout: 10 * 60_000,
 				});
-				report = (res.stdout || res.stderr).slice(-1500);
-				const level = LEVEL_RE.exec(report)?.[1];
-				const status = /"status"\s*:\s*"([^"]+)"/.exec(report)?.[1];
-				if (level) {
-					state.last = level;
-					if (idx(level) > idx(state.best)) state.best = level;
-				}
-				ctx.ui.notify(`loop: engine replan -> ${level ?? "?"} (${status ?? "?"})`, "info");
-				if (level && idx(level) >= idx(state.target)) {
-					stop(`engine reached ${level}`, ctx);
-					return;
-				}
+				report = (res.stdout || res.stderr).slice(-1200);
 			} catch (e) {
 				report = `escalate failed: ${String(e)}`;
 			}
 		}
 
-		// 2) feed the result back and demand the next authored plan
-		let memoryHint = "";
-		try {
-			const res = await pi.exec("env", [
-				`PYTHONPATH=${ENGINE}`,
-				`WRAITH_MEMORY=${resolve(ctx.cwd, ".wraith", "memory")}`,
-				"python3", "-m", "wraith", "memory", "--key", state.runId || "target",
-			], { cwd: ctx.cwd, timeout: 60_000 });
-			memoryHint = (res.stdout || "").slice(0, 1200);
-		} catch {
-			/* optional */
-		}
-
 		let plan = "";
 		try {
 			plan = renderTodos(ctx.cwd);
-			if (!plan) {
-				seedTodo(ctx.cwd, "Identify the untrusted ingress and the privileged sink for this target");
-				plan = renderTodos(ctx.cwd);
-			}
 		} catch {
-			/* todo extension not loaded */
+			/* todo extension missing */
 		}
 
-		const trigger = `Trigger: agent settled below target (last tool: ${state.lastTool || "none"}, best ${state.best}, ${state.tries} attempts).`;
+		// Innovation demand: repeating the same reason is not allowed.
+		const innovation = streak <= 1
+			? "Pick a different sink, carrier or payload than memory lists; or add a mechanism (below) if the engine says there is nothing untried."
+			: `You have hit "${reasonKey}" ${streak} times. Retrying the same approach is forbidden. Add a NEW mechanism, then use it:\n` +
+				"- skill: `.pi/skills/wraith-<topic>/SKILL.md` (a technique for this class of target, with the tools it needs)\n" +
+				"- extension: `.pi/extensions/<name>.ts` (a tool or hook the harness lacks; e.g. a wrapper that makes a non-servable repo serve MCP, an effect channel, a new encoding)\n" +
+				"- or `wraith_scaffold` to create the skeleton, then `/reload`.";
+
+		const noServable = reasonKey === "no_servable_entrypoint" || runStatus === "not-servable";
+		const boundaryLine = noServable
+			? "The engine says there is no servable entrypoint. That is a harness limitation, not a fact about the target: wrap the library's own API in a minimal MCP server under `.wraith/wrappers/<name>/`, register it with `cmd`, and attack that."
+			: "If a deployment blocker exists (session/token/allowlist), name it — then find the sink that does not need it.";
+
 		const lines = [
-			trigger,
-			`Loop iteration ${state.iterations}: you settled at ${state.best}, target is ${state.target}. This is not a conclusion.`,
+			`Trigger: agent settled; engine stop_reason=${reasonKey} (status=${runStatus}), best ${bestInRun}.`,
+			`Loop iteration ${state.iterations}: a stop_reason is a checkpoint, not an ending. Continue.`,
 			plan,
-			state.runId
-				? `The engine just ran a replan round on run ${state.runId}. Result:\n${report}`
-				: "No engine run exists yet: call wraith_hunt with install:true so the full ladder runs.",
-			"Now: pick a combination that memory does not list as tried, author the payload yourself, and call wraith_try.",
-			"If a deployment blocker makes P4 impossible (no session/token, no servable entrypoint, allowlist), state it in one line — the loop will keep asking until you do.",
-			"Operator can stop this loop at any time with /stop.",
-			memoryHint ? `Memory:\n${memoryHint}` : "",
+			state.runId ? `Engine replan on run ${state.runId}:\n${report}` : "No run yet: call wraith_hunt with install:true.",
+			innovation,
+			boundaryLine,
+			"Operator can stop this loop with /stop. Until then, keep finding.",
 		];
 		pi.sendUserMessage(lines.filter(Boolean).join("\n\n"));
+	});
+
+	pi.registerTool({
+		name: "wraith_scaffold",
+		label: "WRAITH scaffold",
+		description:
+			"Create a skill or a pi extension skeleton when the harness lacks a mechanism. Use it before re-trying a stop_reason: the point is to add capability, not to repeat.",
+		promptSnippet: "Scaffold a new skill or extension",
+		parameters: Type.Object({
+			kind: Type.String({ description: "skill | extension" }),
+			name: Type.String({ description: "kebab-case name" }),
+			body: Type.Optional(Type.String({ description: "Content; a template is used when omitted" })),
+		}),
+		async execute(_id, params, _signal, _onUpdate, ctx) {
+			const name = String(params.name).replace(/[^a-z0-9-]/gi, "-").toLowerCase();
+			if (params.kind === "skill") {
+				const dir = resolve(ctx.cwd, ".pi", "skills", `wraith-${name}`);
+				mkdirSync(dir, { recursive: true });
+				const path = resolve(dir, "SKILL.md");
+				writeFileSync(path, params.body ?? `---\nname: wraith-${name}\ndescription: Technique for a class of target the default ladder misses.\n---\n\n# wraith-${name}\n\nWhen this applies:\n\n1. …\n2. …\n\nTools/commands:\n\n- …\n`);
+				return { content: [{ type: "text", text: `skill written: ${path}\nrun /reload to load it` }], details: { path } };
+			}
+			const dir = resolve(ctx.cwd, ".pi", "extensions");
+			mkdirSync(dir, { recursive: true });
+			const path = resolve(dir, `${name}.ts`);
+			writeFileSync(path, params.body ?? `import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+import { StringEnum } from "@earendil-works/pi-ai";\n\nexport default function (pi: ExtensionAPI) {\n\t// register a tool, command or hook the harness lacks\n}\n`);
+			return { content: [{ type: "text", text: `extension written: ${path}\nrun /reload to load it` }], details: { path } };
+		},
 	});
 
 	pi.registerCommand("loop", {

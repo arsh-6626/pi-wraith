@@ -467,6 +467,15 @@ def cmd_escalate(args: argparse.Namespace) -> int:
     if p._replan():
         seeded = len(p.s.queue)
         p.run(until_level=args.until)
+    else:
+        # nothing untried in memory: still never no-op. Re-run the full ladder
+        # as a "novel round" so the engine keeps looking.
+        from .pursuit import LADDERS
+        for st in LADDERS["attack"]:
+            p._push("attack", st)
+        seeded = len(p.s.queue)
+        p.s.notes.append("novel round: memory had no untried combinations; full ladder reseeded")
+        p.run(until_level=args.until)
     proofs = read_json(run_dir / "proof.json", []) or []
     best = max(proofs, key=lambda x: (LEVEL_ORDER.index(x["level"]), x["cvss_score"])) if proofs else {}
     print(json.dumps({"run_id": p.s.run_id, "seeded": seeded, "status": p.s.status,
