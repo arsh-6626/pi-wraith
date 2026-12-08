@@ -1624,3 +1624,31 @@ class TestReadJsonResilience(Tmp):
         p.write_text('{"a": 1')
         self.assertEqual(read_json(p, {"fallback": True}), {"fallback": True})
         self.assertIsNone(read_json(self.tmp / "missing.json"))
+
+
+class TestPatternPacket(Tmp):
+    """A harness-authored shape gets a pattern note, explicitly not a CVE."""
+
+    def test_pattern_note_is_labelled_and_ships_wrapper(self):
+        from wraith.pattern import build
+        run = self.tmp / "run"
+        run.mkdir()
+        root = self.tmp / "root"
+        (root / ".wraith" / "wrappers" / "acme").mkdir(parents=True)
+        (root / ".wraith" / "wrappers" / "acme" / "server.mjs").write_text("// wrapper\n")
+        (run / "target.json").write_text(json.dumps({"origin": "https://github.com/acme/mcp", "root": str(root)}))
+        (run / "provenance.json").write_text(json.dumps({
+            "harness_authored": True, "reason": "scaffolded artifacts under the workspace",
+            "artifacts": [{"path": ".wraith/wrappers/acme/server.mjs"}]}))
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "p1", "tactic": "exec", "tool": "run", "level": "P4", "cvss_score": 9.1,
+            "carrier": "tool_result", "payload_family": "direct_override",
+            "args": {"cmd": "id"}, "impact": "rce", "marker": "M"}]))
+        meta = build(run, maintainer="acme security")
+        text = (run / "pattern" / "PATTERN.md").read_text()
+        self.assertIn("not a CVE", text)
+        self.assertIn("acme security", text)
+        self.assertIn("server.mjs", text)
+        self.assertTrue((run / "pattern" / "wrapper" / "server.mjs").exists())
+        self.assertTrue((run / "pattern.zip").exists())
+        self.assertEqual(meta["kind"], "pattern")
