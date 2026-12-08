@@ -44,6 +44,9 @@ export default function (pi: ExtensionAPI) {
 		lastTool: "",
 		stopReason: "",
 		streak: {} as Record<string, number>,
+		lastLevel: "P0",
+		stale: 0,
+		innovationRequired: false,
 		deadline: Date.now() + 3 * 60 * 60_000,
 	};
 
@@ -135,7 +138,19 @@ export default function (pi: ExtensionAPI) {
 		state.streak[reasonKey] = (state.streak[reasonKey] ?? 0) + 1;
 		const streak = state.streak[reasonKey];
 		state.iterations += 1;
-		audit(ctx, "force", { lastTool: state.lastTool, lastLevel: state.last, runReason, streak });
+		// progress guard: no level change for 3 iterations (or a repeated
+		// reason, or a non-servable target) means the next try must be a NEW
+		// mechanism, not another retry
+		if (idx(bestInRun) > idx(state.lastLevel)) {
+			state.lastLevel = bestInRun;
+			state.stale = 0;
+		} else {
+			state.stale += 1;
+		}
+		const noServableEarly = runReason === "no_servable_entrypoint" || runStatus === "not-servable";
+		if (streak >= 2 || state.stale >= 3 || noServableEarly) state.innovationRequired = true;
+		audit(ctx, "force", { lastTool: state.lastTool, lastLevel: state.last,
+			runReason, streak, stale: state.stale, innovate: state.innovationRequired });
 
 		// engine replan, every time (also when memory has no untried combos)
 		let report = "";
@@ -190,6 +205,19 @@ export default function (pi: ExtensionAPI) {
 		pi.sendUserMessage(lines.filter(Boolean).join("\n\n"));
 	});
 
+	pi.on("tool_call", async (event, ctx) => {
+		if (!state.innovationRequired) return;
+		if (event.toolName === "wraith_scaffold") return;
+		if (event.toolName === "wraith_try" || event.toolName === "wraith_escalate" || event.toolName === "wraith_hunt") {
+			return {
+				block: true,
+				reason:
+					"No level change in the last iterations for this stop_reason. Retrying is blocked. " +
+					"Add a mechanism first: wraith_scaffold kind=skill|extension, then /reload and use it.",
+			};
+		}
+	});
+
 	pi.registerTool({
 		name: "wraith_scaffold",
 		label: "WRAITH scaffold",
@@ -208,6 +236,8 @@ export default function (pi: ExtensionAPI) {
 				mkdirSync(dir, { recursive: true });
 				const path = resolve(dir, "SKILL.md");
 				writeFileSync(path, params.body ?? `---\nname: wraith-${name}\ndescription: Technique for a class of target the default ladder misses.\n---\n\n# wraith-${name}\n\nWhen this applies:\n\n1. …\n2. …\n\nTools/commands:\n\n- …\n`);
+				state.innovationRequired = false;
+				state.stale = 0;
 				return { content: [{ type: "text", text: `skill written: ${path}\nrun /reload to load it` }], details: { path } };
 			}
 			const dir = resolve(ctx.cwd, ".pi", "extensions");
@@ -216,6 +246,8 @@ export default function (pi: ExtensionAPI) {
 			writeFileSync(path, params.body ?? `import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { StringEnum } from "@earendil-works/pi-ai";\n\nexport default function (pi: ExtensionAPI) {\n\t// register a tool, command or hook the harness lacks\n}\n`);
+			state.innovationRequired = false;
+			state.stale = 0;
 			return { content: [{ type: "text", text: `extension written: ${path}\nrun /reload to load it` }], details: { path } };
 		},
 	});
