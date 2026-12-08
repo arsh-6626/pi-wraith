@@ -516,6 +516,18 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_provenance(args: argparse.Namespace) -> int:
+    from .provenance import detect
+    run_dir = _run_dir(args.run_id)
+    target = read_json(run_dir / "target.json", {}) or {}
+    manifest = read_json(run_dir / "manifest.json", {}) or {}
+    since = float(manifest.get("started_ts") or 0) or None
+    workspace = run_dir.parents[2] if len(run_dir.parents) >= 3 else None
+    out = detect(run_dir, target.get("root", "."), since=since, workspace=workspace)
+    print(json.dumps(out, indent=2)[:6000])
+    return 0
+
+
 def cmd_pattern(args: argparse.Namespace) -> int:
     from . import pattern as pat
     run_dir = _run_dir(args.run_id)
@@ -819,6 +831,10 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--json", action="store_true")
     pf.add_argument("--install", action="store_true", help="prepare each target's dependencies first")
     pf.set_defaults(fn=cmd_portfolio)
+
+    pv = sub.add_parser("provenance", help="(re)detect whether the harness/agent authored the target shape")
+    pv.add_argument("run_id")
+    pv.set_defaults(fn=cmd_provenance)
 
     pt = sub.add_parser("pattern", help="pattern note for a harness-authored shape (never a CVE)")
     pt.add_argument("run_id")

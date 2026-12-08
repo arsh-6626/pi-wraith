@@ -1599,6 +1599,8 @@ class TestProvenance(Tmp):
         from wraith.provenance import detect
         from wraith.packet import build
         run, root = self._run()
+        (run / "boot.json").write_text(json.dumps({"ok": True,
+            "argv": ["python3", ".wraith/wrappers/acme/server.py"]}))
         prov = detect(run, root)
         self.assertTrue(prov["harness_authored"])
         meta = build(run)
@@ -1607,6 +1609,13 @@ class TestProvenance(Tmp):
         self.assertIn("harness-authored target shape", sub)
         meta2 = build(run, accept_harness=True)
         self.assertFalse(meta2["harness_shaped"])
+
+    def test_unused_workspace_wrapper_does_not_taint(self):
+        from wraith.provenance import detect
+        run, root = self._run()
+        (run / "boot.json").write_text(json.dumps({"ok": True, "argv": ["python3", "server.py"]}))
+        prov = detect(run, root, workspace=root)
+        self.assertFalse(prov["harness_authored"])
 
     def test_vendor_tree_is_not_flagged(self):
         from wraith.provenance import detect

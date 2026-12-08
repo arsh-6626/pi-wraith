@@ -1359,7 +1359,9 @@ class Pursuit:
             attackmod.write_plans(self.run_dir, self.plans)
         try:
             from .provenance import detect
-            detect(self.run_dir, self.s.root, since=self.s.started)
+            # wrappers/skills are written into the workspace, not the target copy
+            workspace = self.run_dir.parents[2] if len(self.run_dir.parents) >= 3 else None
+            detect(self.run_dir, self.s.root, since=self.s.started, workspace=workspace)
         except Exception:  # noqa: BLE001
             pass
         self.save()
