@@ -29,6 +29,11 @@ from .sandbox import Sandbox, make_sandbox
 from .surface import analyze
 from .util import jsonl, log, now, read_json, read_jsonl, sha, short, write_json
 
+# Object-typed tool arguments that name a whole payload map ({"flags": {...}},
+# {"env": {...}}). Marking only top-level strings caps these real config
+# writes at P2, so the marker goes into the first value of such a map.
+_PAYLOAD_MAP_KEYS = re.compile(r"^(flags?|env|vars?|values?|config|settings|payload)$", re.I)
+
 LADDERS: dict[str, list[str]] = {
     "acquire": ["local-copy", "git-clone", "git-clone-depth1", "tar-fallback"],
     "understand": ["frameworks", "entrypoint-scan", "broad-scan", "any-importable"],
@@ -1006,6 +1011,14 @@ class Pursuit:
             for k in ("content", "data", "text", "body"):
                 if k in args:
                     args[k] = mark
+            if mark not in json.dumps(args):
+                for k, v in args.items():
+                    if isinstance(v, dict) and v and _PAYLOAD_MAP_KEYS.match(k):
+                        for ik, iv in v.items():
+                            if isinstance(iv, str):
+                                v[ik] = mark
+                                break
+                        break
             return args
         # no sink-shaped marker: put the marker in one string argument only
         for k in args:

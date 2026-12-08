@@ -1615,3 +1615,12 @@ class TestProvenance(Tmp):
         shutil.rmtree(root / ".wraith")
         prov = detect(run, root)
         self.assertFalse(prov["harness_authored"])
+
+
+class TestReadJsonResilience(Tmp):
+    def test_corrupt_file_returns_default(self):
+        from wraith.util import read_json
+        p = self.tmp / "x.json"
+        p.write_text('{"a": 1')
+        self.assertEqual(read_json(p, {"fallback": True}), {"fallback": True})
+        self.assertIsNone(read_json(self.tmp / "missing.json"))
