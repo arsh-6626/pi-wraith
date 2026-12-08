@@ -71,6 +71,15 @@ export default function (pi: ExtensionAPI) {
 	};
 
 	pi.on("tool_result", async (event) => {
+		// writing a mechanism anywhere in the workspace also satisfies the
+		// innovation requirement (agents often hand-write wrappers instead of
+		// calling wraith_scaffold; blocking them after that is a deadlock)
+		const input: any = (event as any).input ?? {};
+		const written = String(input.path ?? input.file_path ?? input.filename ?? "");
+		if (/\.(wraith[/\\]wrappers|wraith[/\\]probes|pi[/\\]extensions|pi[/\\]skills)/.test(written)) {
+			state.innovationRequired = false;
+			state.stale = 0;
+		}
 		if (!ATTACK_TOOLS.has(event.toolName)) return;
 		const text = (Array.isArray(event.content) ? event.content : [])
 			.map((c: any) => (typeof c === "string" ? c : c?.text ?? ""))
