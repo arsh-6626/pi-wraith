@@ -516,6 +516,14 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_pattern(args: argparse.Namespace) -> int:
+    from . import pattern as pat
+    run_dir = _run_dir(args.run_id)
+    meta = pat.build(run_dir, maintainer=args.maintainer or "")
+    print(json.dumps(meta, indent=2))
+    return 0
+
+
 def cmd_programs(args: argparse.Namespace) -> int:
     from . import programs as prog
     if args.repo:
@@ -811,6 +819,11 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--json", action="store_true")
     pf.add_argument("--install", action="store_true", help="prepare each target's dependencies first")
     pf.set_defaults(fn=cmd_portfolio)
+
+    pt = sub.add_parser("pattern", help="pattern note for a harness-authored shape (never a CVE)")
+    pt.add_argument("run_id")
+    pt.add_argument("--maintainer")
+    pt.set_defaults(fn=cmd_pattern)
 
     pg = sub.add_parser("programs", help="in-scope OSS repos with a bug bounty / VDP")
     pg.add_argument("--repo", help="check one repo (path, slug or git url) against program scope")
