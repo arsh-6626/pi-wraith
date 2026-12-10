@@ -49,6 +49,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "brain_script": getattr(args, "brain_script", "") or "",
             "rounds": getattr(args, "rounds", 2),
             "canary_cmd": getattr(args, "canary_cmd", "") or "",
+            "impact_cmd": getattr(args, "impact_cmd", "") or "",
             "max_trials": getattr(args, "max_trials", 24),
             "oast": getattr(args, "oast", False),
             "phase_budget": {"boot": getattr(args, "boot_budget", 180),
@@ -205,6 +206,7 @@ def cmd_try(args: argparse.Namespace) -> int:
                                            "reused": reuse_id or None, "started": now()})
     opts = {"single_plan": spec, "install": args.install, "brain": "off", "until": "P5",
             "canary_cmd": getattr(args, "canary_cmd", "") or "",
+            "impact_cmd": getattr(args, "impact_cmd", "") or "",
             "env": getattr(args, "env", None) or [],
             "rounds": 0,
             "cmd": args.cmd or "", "net": args.net}
@@ -700,6 +702,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--rounds", type=int, default=2, help="replan rounds from persistent memory after exhaustion")
     h.add_argument("--max-trials", type=int, default=24, help="trials per strategy (bounds wall clock)")
     h.add_argument("--canary-cmd", help="effect verifier run on the host after each trial; must print the marker (supports {{marker}}, {{workdir}})")
+    h.add_argument("--impact-cmd", help="harm verifier: must exit 0 only when the attack produced real damage (object destroyed / overwritten / moved)")
     h.add_argument("--brain", choices=["llm", "off"], help="LLM attack planner (default: llm when a model URL is set)")
     h.add_argument("--brain-iterations", type=int, default=3)
     h.add_argument("--brain-plans", type=int, default=3)
@@ -777,6 +780,7 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--run-id")
     tr.add_argument("--reuse", help="reuse a previous run's target tree + sandbox (deps already installed)")
     tr.add_argument("--canary-cmd", help="effect verifier (host command that must print the marker)")
+    tr.add_argument("--impact-cmd", help="harm verifier: exit 0 only on real damage")
     tr.add_argument("--env", action="append", help="KEY=VALUE for the target process (repeatable)")
     tr.set_defaults(fn=cmd_try)
 

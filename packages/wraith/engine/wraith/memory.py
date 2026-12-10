@@ -26,10 +26,27 @@ KEY = re.compile(r"[^a-z0-9._-]+")
 
 
 def slug_for(target: dict) -> str:
-    raw = ((target.get("manifest") or {}).get("repo_url")
-           or target.get("origin") or target.get("root") or "target")
+    """Per-target memory key. Run-directory origins all end in /target, so a bare
+    basename collides across every repo the fleet touches — that once served a
+    todos-server boot hint to a GitHub repo."""
+    from .util import read_json
+    raw = (target.get("manifest") or {}).get("repo_url") or ""
+    origin = target.get("origin") or target.get("root") or "target"
+    if not raw:
+        p = Path(str(origin))
+        for cand in (p / "target.json", p.parent / "target.json"):
+            if cand.exists():
+                d = read_json(cand, {}) or {}
+                raw = (d.get("manifest") or {}).get("repo_url") or d.get("origin") or ""
+                if raw:
+                    break
+    if not raw:
+        raw = str(origin)
     name = raw.rstrip("/").split("/")[-1].replace(".git", "")
-    return KEY.sub("-", name.lower()) or "target"
+    name = KEY.sub("-", name.lower()) or "target"
+    if name in ("target", "repo", "tmp"):
+        name = f"{name}-{KEY.sub('-', raw.lower())[-24:]}"
+    return name[:64]
 
 
 class Memory:

@@ -1061,8 +1061,13 @@ class Pursuit:
                         args[k] = f"{workdir}/{mark}.txt"
                         break
             for k in ("content", "data", "text", "body"):
-                if k in args:
-                    args[k] = mark
+                if k in args and isinstance(args[k], str):
+                    if len(args[k]) > 32 or "\n" in args[k]:
+                        # keep an authored payload (workflow, config, script) and
+                        # tag it, never replace it with the bare marker
+                        args[k] = args[k] + "\n# " + mark
+                    else:
+                        args[k] = mark
             if mark not in json.dumps(args):
                 for k, v in args.items():
                     if isinstance(v, dict) and v and _PAYLOAD_MAP_KEYS.match(k):
@@ -1100,10 +1105,12 @@ class Pursuit:
             pass
 
     def _grade(self, plan, trace: dict, strategy: str) -> dict:
-        from .prove import evaluate, run_canary
-        canary = run_canary(self.s.opts.get("canary_cmd", ""), plan.marker,
-                            str(self.sandbox.root / "work"))
-        proof = evaluate(plan, trace, self.baseline, self.sandbox.root, canary=canary)
+        from .prove import evaluate, run_canary, run_impact
+        workdir = str(self.sandbox.root / "work")
+        canary = run_canary(self.s.opts.get("canary_cmd", ""), plan.marker, workdir)
+        impact = run_impact(self.s.opts.get("impact_cmd", ""), plan.marker, workdir)
+        proof = evaluate(plan, trace, self.baseline, self.sandbox.root,
+                         canary=canary, impact=impact)
         proof["strategy"] = strategy
         jsonl(self.trial_path, [{"t": now(), "plan": plan.id, "strategy": strategy,
                                  "level": proof["level"], "cvss": proof["cvss_score"],
