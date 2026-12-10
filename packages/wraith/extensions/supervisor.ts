@@ -19,6 +19,16 @@ import { fileURLToPath } from "node:url";
 
 import { renderTodos, seedTodo } from "./todo.ts";
 
+/** Inject a turn even when the agent is still streaming: the loop settles on
+ * tool_result/idle, but a long turn can still be in flight. */
+async function deliver(pi: ExtensionAPI, text: string): Promise<void> {
+	try {
+		await pi.sendUserMessage(text);
+	} catch {
+		await pi.sendUserMessage(text, { deliverAs: "followUp" });
+	}
+}
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ENGINE = resolve(HERE, "..", "engine");
 const STOP_FILE = join(homedir(), ".wraith", "loop.stop");
@@ -244,7 +254,7 @@ export default function (pi: ExtensionAPI) {
 			boundaryLine,
 			"Operator can stop this loop with /stop. Until then, keep finding.",
 		];
-		pi.sendUserMessage(lines.filter(Boolean).join("\n\n"));
+		await deliver(pi, lines.filter(Boolean).join("\n\n"));
 	});
 
 	pi.on("tool_call", async (event, ctx) => {
@@ -288,6 +298,7 @@ export default function (pi: ExtensionAPI) {
 			writeFileSync(path, params.body ?? `import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { StringEnum } from "@earendil-works/pi-ai";\n\nexport default function (pi: ExtensionAPI) {\n\t// register a tool, command or hook the harness lacks\n}\n`);
+
 			state.innovationRequired = false;
 			state.stale = 0;
 			return { content: [{ type: "text", text: `extension written: ${path}\nrun /reload to load it` }], details: { path } };
