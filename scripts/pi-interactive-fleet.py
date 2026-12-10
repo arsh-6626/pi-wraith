@@ -43,6 +43,8 @@ def slug(s: str) -> str:
 def launch(repo: str, program: str, delay: int, logs: Path, dry: bool = False) -> dict:
     name = "wi-" + slug(repo)[:36]
     log = logs / f"{slug(repo)}.log"
+    if program == "published":
+        program = "open-source security research (local, sandboxed)"
     prompt = PROMPT.format(url=f"https://github.com/{repo}", program=program)
     # heartbeat: record start and process exit in loop.jsonl so a vanished
     # session is diagnosable (the loop itself only records its own decisions)
