@@ -51,7 +51,11 @@ export default function (pi: ExtensionAPI) {
 			"Test at least two of these now with wraith_try and an --impact-cmd that proves the missing axis. A finding is not final until every reachable axis is proven or a blocker is named.",
 		];
 		ctx.ui.notify(`impact: ${data.missing.length} missing axes on ${runId}`, "info");
-		pi.sendUserMessage(lines.join("\n"));
+		try {
+			pi.sendUserMessage(lines.join("\n"));
+		} catch {
+			pi.sendUserMessage(lines.join("\n"), { deliverAs: "followUp" });
+		}
 	});
 
 	pi.registerTool({
