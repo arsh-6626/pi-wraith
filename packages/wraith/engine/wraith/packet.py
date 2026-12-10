@@ -79,6 +79,36 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False,
         files.append("chains.json")
     if traffic:
         files.append("traffic.json")
+    # exploit chain document: the stored/second-order path, step by step
+    try:
+        chains = (read_json(run_dir / "chains.json", {}) or {}).get("chains") or []
+        ep_lines = (run_dir / "episode.jsonl")
+        steps = []
+        if ep_lines.exists():
+            for line in ep_lines.read_text(errors="replace").splitlines():
+                try:
+                    steps.append(json.loads(line))
+                except json.JSONDecodeError:
+                    pass
+        if chains:
+            body = ["# Exploit chain\n"]
+            for c in chains:
+                body.append(f"## {c.get('template')} ({c.get('confidence')}, {c.get('level')})\n")
+                body.append(str(c.get("statement", "")) + "\n")
+                for m in c.get("missing") or []:
+                    body.append(f"- missing: {m}")
+                body.append("")
+            if steps:
+                body.append("## Replayed steps\n")
+                for s in steps:
+                    if s.get("action") == "call":
+                        body.append(f"- call `{s.get('tool')}` {json.dumps(s.get('args') or {})[:200]}")
+                    elif s.get("injected") == "carrier-only":
+                        body.append(f"- carrier-only inject at step {s.get('step')}; model followed the stored directive -> {s.get('calls')}")
+            (packet / "CHAIN.md").write_text("\n".join(body), encoding="utf-8")
+            files.append("CHAIN.md")
+    except Exception:  # noqa: BLE001
+        pass
 
     injured = verdict == "duplicate"
     sev = proof.get("cvss_score")
