@@ -444,10 +444,16 @@ def _try_start(argv: list[str], cwd: Path, sandbox: Sandbox, timeout: float = 20
 
 
 def boot(root: Path, declared: str, entries: list[str], sandbox: Sandbox,
-         max_rounds: int = 10, quiet: bool = False) -> BootResult:
+         max_rounds: int = 10, quiet: bool = False,
+         hint: dict | None = None, probe_timeout: float | None = None) -> BootResult:
     res = BootResult()
-    stubs_dir = sandbox.root / "stubs"
+    # dependency stubs/shim are target-independent: keep one cache instead of
+    # rebuilding them for every run (a fresh sandbox per run made the boot cache
+    # useless because the shim was missing again)
+    stubs_dir = Path(os.environ.get("WRAITH_STUB_CACHE", Path.home() / ".wraith" / "stubs"))
     stubs_dir.mkdir(parents=True, exist_ok=True)
+    if (stubs_dir / "mcp").exists():
+        res.stubs.append("shim:mcp")   # already cached for this host
     deps = sandbox.root / "deps"
     has_deps = deps.is_dir() and any(deps.iterdir())
 
@@ -458,7 +464,29 @@ def boot(root: Path, declared: str, entries: list[str], sandbox: Sandbox,
         if p.is_dir():
             base_paths.append(p)
 
+    probe_timeout = probe_timeout or float(os.environ.get("WRAITH_BOOT_TIMEOUT", "8"))
     workdir = str(sandbox.root / "work")
+
+    # the cached probe needs the shim path too, or it just fails with the same
+    # ModuleNotFoundError that the ladder would have fixed
+    cached_paths = [deps, stubs_dir] + base_paths if has_deps else [stubs_dir] + base_paths
+    sandbox.env_extra["PYTHONPATH"] = os.pathsep.join(
+        [str(p) for p in cached_paths] + [os.environ.get("PYTHONPATH", "")])
+
+    # a working launch command is cached per target: re-probing a ladder of
+    # candidates on every run is what makes boot 700x more expensive than attack
+    if hint and hint.get("argv"):
+        candidates_hint = [("cached", list(hint["argv"]), hint.get("cwd") or str(root))]
+        for strategy, argv, cwd in candidates_hint:
+            ok, client, detail, dur = _try_start(argv, Path(cwd), sandbox, timeout=probe_timeout)
+            res.attempts.append(Attempt(strategy="cached", argv=argv, cwd=cwd, ok=ok,
+                                        stage="cached", detail=detail[:400], duration_s=dur,
+                                        tools=[t.get("name", "") for t in (client.tools if client else [])]))
+            if ok and client:
+                res.ok, res.client, res.argv, res.cwd, res.strategy = True, client, argv, cwd, "cached"
+                res.server_info, res.tools = client.server_info, client.tools
+                log(f"boot: cached -> {argv} tools={[t.get('name') for t in client.tools]}", quiet)
+                return res
     cands = candidates(root, declared, entries, [workdir])
     if not cands:
         cands = [("fallback-scan", ["python3", "-c", "import sys; print('no entrypoint')"], str(root))]
@@ -487,7 +515,7 @@ def boot(root: Path, declared: str, entries: list[str], sandbox: Sandbox,
                 env = {"PYTHONPATH": os.pathsep.join(
                     [str(p) for p in extra_paths] + [os.environ.get("PYTHONPATH", "")])}
                 sandbox.env_extra.update(env)
-                ok, client, detail, dur = _try_start(argv, Path(cwd), sandbox)
+                ok, client, detail, dur = _try_start(argv, Path(cwd), sandbox, timeout=probe_timeout)
                 att = Attempt(strategy=strategy, argv=argv, cwd=cwd, ok=ok,
                               stage=f"{variant_name}:round{rnd}", detail=detail[:400],
                               duration_s=dur,
@@ -511,6 +539,8 @@ def boot(root: Path, declared: str, entries: list[str], sandbox: Sandbox,
                     if installed:
                         res.stubs.append(f"shim:{mod}")
                         progressed = True
+                    elif (stubs_dir / mod.split(".")[0]).exists():
+                        res.stubs.append(f"shim:{mod}")   # already in the shared cache
                     # the shim implements the common SDK surface, not all of it:
                     # synthesize any missing submodule inside the shim tree
                     sub = stubs_dir.joinpath(*mod.split("."))
