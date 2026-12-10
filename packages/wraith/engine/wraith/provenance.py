@@ -31,8 +31,8 @@ def detect(run_dir: Path, root: str | Path, since: float | None = None,
                     st = p.stat()
                 except OSError:
                     continue
-                if since is not None and st.st_mtime < since:
-                    continue
+                # mtime is informational: a wrapper created for an earlier run
+                # can still be the surface this run served
                 entry = {"path": str(p.relative_to(r)), "bytes": st.st_size,
                          "mtime": st.st_mtime, "root": str(r)}
                 if entry not in artifacts:

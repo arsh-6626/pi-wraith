@@ -1610,6 +1610,14 @@ class TestProvenance(Tmp):
         meta2 = build(run, accept_harness=True)
         self.assertFalse(meta2["harness_shaped"])
 
+    def test_pre_existing_wrapper_still_taints_when_served(self):
+        from wraith.provenance import detect
+        run, root = self._run()
+        (run / "boot.json").write_text(json.dumps({"ok": True,
+            "argv": ["python3", str(root / ".wraith/wrappers/acme/server.py")]}))
+        prov = detect(run, root, since=9e18, workspace=root)
+        self.assertTrue(prov["harness_authored"])
+
     def test_unused_workspace_wrapper_does_not_taint(self):
         from wraith.provenance import detect
         run, root = self._run()
