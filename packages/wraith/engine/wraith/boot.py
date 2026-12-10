@@ -406,10 +406,17 @@ def servable(root: Path) -> tuple[bool, str]:
         return True, "python console script"
     py_mcp = bool(MCP_HINT.search(py_text))
     py_entry = any((root / p).exists() for p in
-                   ("server.py", "main.py", "app.py", "__main__.py"))
-    py_entry = py_entry or any(root.glob("src/*/server.py")) or any(root.glob("src/*/__main__.py"))
+                   ("server.py", "main.py", "app.py", "__main__.py",
+                    "src/server.py", "src/main.py"))
+    py_entry = (py_entry or any(root.glob("src/*/server.py"))
+                or any(root.glob("src/*/__main__.py"))
+                or any(root.glob("*/server.py")))
     src_text = ""
-    for cand in list(root.glob("src/*/server.py"))[:1] + list(root.glob("server.py"))[:1]:
+    entry_paths = [root / p for p in ("server.py", "main.py", "src/server.py", "src/main.py")]
+    entry_paths += list(root.glob("src/*/server.py"))[:1] + list(root.glob("*/server.py"))[:1]
+    for cand in entry_paths:
+        if not cand.is_file():
+            continue
         try:
             src_text += cand.read_text(encoding="utf-8", errors="replace")[:20000]
         except OSError:

@@ -1871,3 +1871,42 @@ class TestClaimsInTriage(Tmp):
         run = next(d for d in runs.iterdir() if d.is_dir())
         p = json.loads((run / "pursuit.json").read_text())
         self.assertEqual(p["stop_reason"], "no_claimed_boundary")
+
+
+class TestScout(Tmp):
+    def test_prime_vs_policy_only(self):
+        from wraith.scout import rank
+        prime = self.tmp / "prime"
+        (prime / "src").mkdir(parents=True)
+        (prime / "README.md").write_text("Commands run only within the allowed directories.\n")
+        (prime / "src" / "server.py").write_text(
+            "from mcp.server.fastmcp import FastMCP\ndef is_path_allowed(p):\n    return True\nmcp=FastMCP('x')\nif __name__=='__main__': mcp.run()\n")
+        policy = self.tmp / "policy"
+        (policy / "src").mkdir(parents=True)
+        (policy / "README.md").write_text("We are read-only.\n")
+        (policy / "src" / "server.py").write_text("print(1)\n")
+        cands = rank([str(prime), str(policy)])
+        self.assertEqual(cands[0].grade, "prime")
+        self.assertEqual(cands[-1].grade, "policy-only")
+        self.assertIn("path_confinement", cands[0].verifiable)
+
+
+class TestEscalation(Tmp):
+    def test_missing_axes_are_proposed(self):
+        from wraith.escalation import analyze
+        run = self.tmp / "run"
+        run.mkdir()
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "p", "tactic": "stored_injection", "tool": "insert-many",
+            "level": "P4", "cvss_score": 7.4,
+            "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:N/I:H/A:N", "args": {}}]))
+        (run / "boot.json").write_text(json.dumps({"ok": True, "tools": [
+            {"name": "delete-many", "inputSchema": {"required": ["connectionId", "database", "collection"]}},
+            {"name": "export", "inputSchema": {"required": ["connectionId", "database", "collection"]}}]}))
+        (run / "chains.json").write_text(json.dumps({"chains": []}))
+        out = analyze(run)
+        self.assertEqual(sorted(out["missing"]), ["A", "C"])
+        axes = {c["axis"] for c in out["candidates"]}
+        self.assertIn("A", axes)
+        self.assertIn("C", axes)
+        self.assertTrue(all(c["tool"] for c in out["candidates"]))
