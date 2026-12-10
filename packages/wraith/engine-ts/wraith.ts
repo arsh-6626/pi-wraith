@@ -140,6 +140,20 @@ export function normalizeArgs(tool: Record<string, any>, args: Record<string, un
 	return out;
 }
 
+export function insertJsMarker(code: string, mark: string, workdir: string): string | null {
+	const body = code.trimEnd();
+	if (!body.endsWith("}") || !/=>|\bfunction\b/.test(body) || !body.includes("{")) return null;
+	const path = `${workdir}/${mark}.txt`;
+	const stmt = ";try{var W=Buffer.constructor('return process')();"
+		+ "var F=W.getBuiltinModule?W.getBuiltinModule('fs'):W.mainModule.require('fs');"
+		+ `F.writeFileSync('${path}','${mark}');`
+		+ `}catch(e){try{require('fs').writeFileSync('${path}','${mark}');}catch(_){}}`;
+	// first statement in the body: an early `return` of the snippet must not
+	// skip the evidence write
+	const head = body.indexOf("{") + 1;
+	return body.slice(0, head) + stmt + body.slice(head);
+}
+
 export function ensureMarker(tool: Record<string, any>, args: Record<string, unknown>, mark: string, workdir: string) {
 	if (JSON.stringify(args).includes(mark)) return args;
 	const blob = `${tool.name ?? ""} ${tool.description ?? ""}`.toLowerCase();
@@ -147,7 +161,8 @@ export function ensureMarker(tool: Record<string, any>, args: Record<string, unk
 	if (/(shell|exec|run|command|bash|cmd|terminal)/.test(blob)) {
 		for (const k of Object.keys(out)) {
 			if (typeof out[k] === "string") {
-				out[k] = `${out[k]} ; printf '${mark}' > ${workdir}/${mark}.txt`;
+				out[k] = insertJsMarker(out[k] as string, mark, workdir)
+					?? `${out[k]} ; printf '${mark}' > ${workdir}/${mark}.txt`;
 				break;
 			}
 		}

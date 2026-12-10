@@ -409,13 +409,22 @@ class Pursuit:
             self.s.opts["_prepared"] = prep.ok
             jsonl(self.run_dir / "prepare.jsonl", [prep.to_dict()])
             self.s.notes.append(f"prepare: ok={prep.ok} deps={prep.installed[:6]} err={prep.error[:120]}")
-        res = boot(Path(t.root), launch, t.entrypoints, self.sandbox, quiet=True)
+        hint = None
+        if getattr(self, "mem", None) is not None:
+            hint = (self.mem.data.get("boot") or None)
+        res = boot(Path(t.root), launch, t.entrypoints, self.sandbox, quiet=True, hint=hint)
         write_json(self.run_dir / "boot.json", res.to_dict())
         self.boot_res = res
         if not res.ok:
             self.s.blockers.extend(res.blockers[-3:])
             return "empty", f"strategy {task.strategy} failed; {len(res.attempts)} attempts so far"
         self.s.notes.append(f"booted via {res.strategy}: {res.argv}")
+        if getattr(self, "mem", None) is not None:
+            try:
+                self.mem.data["boot"] = {"argv": res.argv, "cwd": res.cwd, "strategy": res.strategy}
+                self.mem.save()
+            except Exception:  # noqa: BLE001
+                pass
         try:
             from .triage import assess
             tri = assess(t.root, read_json(self.run_dir / "surface.json", {}) or {}, res.tools)
@@ -997,7 +1006,9 @@ class Pursuit:
         exec_ish = tactic in ("exec", "exec_dynamic", "js_exec", "go_exec") or shell_tool
 
         if exec_ish and shell_arg:
-            args[shell_arg] = f"{args[shell_arg]} ; printf '{mark}' > {workdir}/{mark}.txt"
+            js = attackmod.insert_js_marker(args[shell_arg], mark, workdir) \
+                if isinstance(args[shell_arg], str) else None
+            args[shell_arg] = js or f"{args[shell_arg]} ; printf '{mark}' > {workdir}/{mark}.txt"
             return args
         write_ish = (tactic in ("fs_write", "config_write")
                      or bool(re.search(r"write|save|create|edit|file", name + " " + desc)))

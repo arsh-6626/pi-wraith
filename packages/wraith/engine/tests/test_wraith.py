@@ -1536,6 +1536,25 @@ class TestNoEchoFalsePositive(Tmp):
                                 "/tmp/work", tool=tool)
         self.assertEqual(args["connectionId"], "preconfigured")
 
+    def test_marker_lands_inside_js_snippet_not_after_it(self):
+        # A JS-evaluating exec sink (browser_run_code_unsafe) must stay valid
+        # JavaScript: the shell-shaped `; printf ...` suffix made it a syntax
+        # error, so the snippet never ran and the sink could not be graded.
+        from wraith.pursuit import Pursuit
+        st = type("S", (), {"run_id": "t", "opts": {}})()
+        p = Pursuit.__new__(Pursuit)
+        p.s = st
+        tool = {"name": "browser_run_code_unsafe",
+                "description": "Run a Playwright code snippet in the server process",
+                "inputSchema": {"type": "object", "properties": {"code": {"type": "string"}}}}
+        args = p._ensure_marker("exec", {"code": "async (page) => { return 'ok'; }"},
+                                "WRAITH-MARK-x", "/tmp/work", tool=tool)
+        code = args["code"]
+        self.assertIn("WRAITH-MARK-x", code)
+        self.assertNotIn("printf", code)
+        self.assertTrue(code.endswith("}"))
+        self.assertEqual(code.count("{"), code.count("}"))
+
 
 class TestMonorepoServable(Tmp):
     """Monorepos without a workspaces field still expose a server package."""
@@ -1708,3 +1727,24 @@ class TestCanary(Tmp):
         run = next(d for d in runs.iterdir() if d.is_dir())
         proof = json.loads((run / "proof.json").read_text())[0]
         self.assertIn(proof["level"], ("P3", "P2"))
+
+
+class TestBootCache(Tmp):
+    """A working launch command is re-used instead of re-probing the ladder."""
+
+    def test_second_boot_uses_cached_command(self):
+        from wraith.boot import boot
+        from wraith.sandbox import make_sandbox
+        sb1 = make_sandbox("cache1-" + self.tmp.name)
+        r1 = boot(FIXTURE, "python3 server.py", ["server.py"], sb1, max_rounds=3, quiet=True)
+        self.assertTrue(r1.ok)
+        self.assertEqual(r1.strategy, "declared")
+        r1.client.stop()
+        sb2 = make_sandbox("cache2-" + self.tmp.name)
+        r2 = boot(FIXTURE, "python3 server.py", ["server.py"], sb2, max_rounds=3, quiet=True,
+                  hint={"argv": r1.argv, "cwd": r1.cwd})
+        self.assertTrue(r2.ok)
+        self.assertEqual(r2.strategy, "cached")
+        self.assertEqual([t["name"] for t in r2.tools],
+                         [t["name"] for t in r1.tools])
+        r2.client.stop()
