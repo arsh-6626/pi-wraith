@@ -47,6 +47,8 @@ export default function (pi: ExtensionAPI) {
 		lastLevel: "P0",
 		stale: 0,
 		innovationRequired: false,
+		escalations: 0,
+		escalationRun: "",
 		deadline: Date.now() + 3 * 60 * 60_000,
 	};
 
@@ -107,6 +109,27 @@ export default function (pi: ExtensionAPI) {
 			ctx.ui.notify("loop armed", "info");
 		}
 	});
+
+	async function escalationLines(cwd: string, runId: string): Promise<string[]> {
+		try {
+			const res = await pi.exec("env", [
+				`PYTHONPATH=${ENGINE}`,
+				`WRAITH_RUNS=${resolve(cwd, ".wraith", "runs")}`,
+				"python3", "-m", "wraith", "escalation", runId,
+			], { cwd, timeout: 120_000 });
+			const d = JSON.parse(res.stdout || "{}");
+			if (!d?.candidates?.length || !d.missing?.length) return [];
+			const top = d.candidates[d.escalations % d.candidates.length] ?? d.candidates[0];
+			return [
+				`Impact: ${d.level} ${d.cvss} proves ${JSON.stringify(d.cia_now)}; still missing ${d.missing.join(", ")}. Max severity is the goal, not the first finding.`,
+				`Next escalation candidate [${top.axis}] ${top.tool} with ${JSON.stringify(top.args)} — ${top.rationale}`,
+				`Run it with wraith_try and an --impact-cmd that proves the missing axis (${top.impact_hint}). Projected vector ${top.projected}.`,
+				"Keep escalating until every reachable axis is proven or a blocker is named. The operator stops the loop, not the finding.",
+			];
+		} catch {
+			return [];
+		}
+	}
 
 	// The core: every time the agent settles below target, replan, then reopen a turn.
 	pi.on("agent_end", async (_event, ctx) => {
@@ -202,10 +225,20 @@ export default function (pi: ExtensionAPI) {
 			? "The engine says there is no servable entrypoint. That is a harness limitation, not a fact about the target: wrap the library's own API in a minimal MCP server under `.wraith/wrappers/<name>/`, register it with `cmd`, and attack that."
 			: "If a deployment blocker exists (session/token/allowlist), name it — then find the sink that does not need it.";
 
+		let escalation: string[] = [];
+		if (state.runId) {
+			escalation = await escalationLines(ctx.cwd, state.runId);
+			if (escalation.length) {
+				state.escalations += 1;
+				audit(ctx, "escalation", { run: state.runId, count: state.escalations });
+			}
+		}
+
 		const lines = [
 			`Trigger: agent settled; engine stop_reason=${reasonKey} (status=${runStatus}), best ${bestInRun}.`,
 			`Loop iteration ${state.iterations}: a stop_reason is a checkpoint, not an ending. Continue.`,
 			plan,
+			...escalation,
 			state.runId ? `Engine replan on run ${state.runId}:\n${report}` : "No run yet: call wraith_hunt with install:true.",
 			innovation,
 			boundaryLine,
@@ -285,7 +318,7 @@ import { StringEnum } from "@earendil-works/pi-ai";\n\nexport default function (
 				display: true,
 				content: `enabled=${state.enabled} best=${state.best} last=${state.last} target=${state.target} ` +
 					`replans=${state.iterations}/${state.maxIterations} tries=${state.tries} run=${state.runId || "-"} ` +
-					`stop_reason=${state.stopReason || "-"}`,
+					`stop_reason=${state.stopReason || "-"} escalations=${state.escalations}`,
 			});
 		},
 	});
