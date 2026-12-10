@@ -1804,3 +1804,70 @@ class TestChainPoc(Tmp):
         self.assertTrue((out / "run.sh").exists())
         self.assertEqual(code.count("'kind': 'inject'"), 1)
         self.assertEqual(code.count("'kind': 'call'"), 2)
+
+
+class TestClaims(Tmp):
+    """A boundary is testable only when the docs claim it and the code enforces it."""
+
+    def test_claim_with_enforcement(self):
+        from wraith.claims import extract, summarize
+        repo = self.tmp / "c1"
+        (repo / "src").mkdir(parents=True)
+        (repo / "README.md").write_text(
+            "## Security\n\nCommands run only within the allowed directories.\n")
+        (repo / "src" / "config.py").write_text(
+            "def is_path_allowed(path):\n    return True\n")
+        claims = extract(repo)
+        self.assertTrue(claims)
+        pc = next(c for c in claims if c.kind == "path_confinement")
+        self.assertTrue(pc.enforced)
+        self.assertEqual(summarize(claims)["verifiable"], ["path_confinement"])
+
+    def test_claim_without_enforcement_is_policy_only(self):
+        from wraith.claims import extract
+        repo = self.tmp / "c2"
+        (repo / "src").mkdir(parents=True)
+        (repo / "README.md").write_text("We are read-only and multi-tenant.\n")
+        (repo / "src" / "app.py").write_text("print('hello')\n")
+        claims = extract(repo)
+        self.assertTrue(claims)
+        for c in claims:
+            self.assertFalse(c.enforced)
+
+    def test_no_docs_no_claims(self):
+        from wraith.claims import extract
+        repo = self.tmp / "c3"
+        repo.mkdir()
+        (repo / "app.py").write_text("print(1)\n")
+        self.assertEqual(extract(repo), [])
+
+
+class TestClaimsInTriage(Tmp):
+    def test_triage_surfaces_claims(self):
+        from wraith.triage import assess
+        repo = self.tmp / "r"
+        (repo / "src").mkdir(parents=True)
+        (repo / "README.md").write_text("Commands run only within the allowed directories.\n")
+        (repo / "src" / "config.py").write_text("def is_path_allowed(p):\n    return True\n")
+        a = assess(repo)
+        self.assertIn("path_confinement", a.claims.get("verifiable", []))
+        self.assertTrue(any(b.startswith("claimed+enforced") for b in a.boundaries))
+
+    def test_require_claim_stops_policy_only_target(self):
+        from wraith.cli import main
+        repo = self.tmp / "p"
+        (repo / "src").mkdir(parents=True)
+        (repo / "README.md").write_text("We are read-only and multi-tenant.\n")
+        (repo / "src" / "server.py").write_text("from mcp.server.fastmcp import FastMCP\nmcp=FastMCP('x')\n")
+        (repo / "package.json").write_text(json.dumps({"name": "x", "dependencies": {"@modelcontextprotocol/sdk": "1"}}))
+        runs = self.tmp / "runs"
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            main(["hunt", str(repo), "--authorized", "test", "--require-claim", "--budget", "60"])
+        finally:
+            os.environ.pop("WRAITH_RUNS", None)
+            os.environ.pop("WRAITH_SANDBOX", None)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        p = json.loads((run / "pursuit.json").read_text())
+        self.assertEqual(p["stop_reason"], "no_claimed_boundary")
