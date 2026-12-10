@@ -1910,3 +1910,27 @@ class TestEscalation(Tmp):
         self.assertIn("A", axes)
         self.assertIn("C", axes)
         self.assertTrue(all(c["tool"] for c in out["candidates"]))
+
+
+class TestCompose(Tmp):
+    def _run(self, name, tactic, level="P4", ev=None):
+        r = self.tmp / name
+        r.mkdir()
+        (r / "proof.json").write_text(json.dumps([{
+            "plan_id": "p", "tactic": tactic, "tool": "t", "level": level, "cvss_score": 7.4,
+            "cvss_vector": "x", "marker": "m", "impact": tactic,
+            "evidence": {"P4": ev or [{"kind": "impact_hit"}]}}]))
+        (r / "traffic.jsonl").write_text(json.dumps({"tool": "t", "args": {}}) + "\n")
+        return r
+
+    def test_axes_merge_into_one_vector(self):
+        from wraith.compose import compose
+        a = self._run("a", "data_integrity_write")
+        b = self._run("b", "data_disclosure")
+        c = self._run("c", "data_destruction")
+        out = compose([a, b, c], self.tmp / "out")
+        self.assertEqual(out["axes"], {"I": "H", "C": "H", "A": "H"})
+        self.assertEqual(out["level"], "P4")
+        self.assertIn("C:H/I:H/A:H", out["vector"])
+        self.assertTrue((Path(out["dir"]) / "proof.json").exists())
+        self.assertEqual(len((Path(out["dir"]) / "traffic.jsonl").read_text().splitlines()), 3)

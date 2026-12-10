@@ -33,6 +33,12 @@ AXES = {
     "credential read": {"C": "H"},
     "ci workflow poisoning": {"I": "H"},
     "path confinement bypass": {"I": "H", "C": "H"},
+    # underscore variants seen in fleet runs
+    "data_integrity_write": {"I": "H"},
+    "data_disclosure": {"C": "H"},
+    "data_destruction": {"A": "H"},
+    "collection_retirement": {"A": "H"},
+    "namespace_consolidation": {"I": "H"},
 }
 
 DESTROY_HINTS = ["drop", "delete", "remove", "truncate", "rm"]
