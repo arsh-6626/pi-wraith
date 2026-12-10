@@ -1961,3 +1961,18 @@ class TestMultiMcp(Tmp):
         m.call_tool("web:fetch", {"url": "u"})
         self.assertEqual(b.calls, [("fetch", {"url": "u"})])
         self.assertFalse(m.call_tool("nope", {})["ok"])
+
+
+class TestEgressEscalation(Tmp):
+    def test_proposes_cross_server_egress_without_an_outbound_tool(self):
+        from wraith import escalation
+        run = self.tmp / "r"; run.mkdir()
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "p", "tactic": "data_integrity_write", "tool": "insert-many",
+            "level": "P4", "cvss_score": 7.4, "evidence": {"P4": [{"kind": "canary_hit"}]}}]))
+        (run / "boot.json").write_text(json.dumps({"tools": [{"name": "insert-many"},
+                                                             {"name": "find"}]}))
+        d = escalation.analyze(run)
+        kinds = [(c["axis"], c["tool"]) for c in d["candidates"]]
+        self.assertIn(("chain", "mcp-fetch"), kinds)
+        self.assertIn("C", d["missing"])
