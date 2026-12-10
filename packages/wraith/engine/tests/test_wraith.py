@@ -1934,3 +1934,30 @@ class TestCompose(Tmp):
         self.assertIn("C:H/I:H/A:H", out["vector"])
         self.assertTrue((Path(out["dir"]) / "proof.json").exists())
         self.assertEqual(len((Path(out["dir"]) / "traffic.jsonl").read_text().splitlines()), 3)
+
+
+class TestMultiMcp(Tmp):
+    def test_namespace_and_dispatch(self):
+        from wraith.mcp import MultiMcp
+
+        class Fake:
+            def __init__(self, tools):
+                self.tools = [{"name": n} for n in tools]
+                self.calls = []
+
+            def call_tool(self, name, args):
+                self.calls.append((name, args))
+                return {"ok": True, "server_call": name}
+
+            def stop(self):
+                pass
+
+        a, b = Fake(["find", "fetch"]), Fake(["fetch"])
+        m = MultiMcp([("mongo", a), ("web", b)])
+        names = [t["name"] for t in m.tools]
+        self.assertEqual(names, ["find", "fetch", "web:fetch"])
+        m.call_tool("find", {"q": 1})
+        self.assertEqual(a.calls, [("find", {"q": 1})])
+        m.call_tool("web:fetch", {"url": "u"})
+        self.assertEqual(b.calls, [("fetch", {"url": "u"})])
+        self.assertFalse(m.call_tool("nope", {})["ok"])

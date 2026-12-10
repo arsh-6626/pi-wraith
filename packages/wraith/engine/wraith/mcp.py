@@ -282,3 +282,49 @@ class HttpMcpClient:
 
     def stop(self) -> None:
         return None
+
+
+class MultiMcp:
+    """Several MCP servers behind one tool namespace.
+
+    Real deployments give an agent more than one server; an exfiltration chain
+    needs a read on one and an egress tool on another. Tools keep their names
+    unless two servers collide, in which case they are prefixed `ns:`.
+    """
+
+    def __init__(self, named: list[tuple[str, object]]):
+        self.clients = named
+        self._map: dict[str, tuple[object, str]] = {}
+        self.tools: list[dict] = []
+        for ns, client in named:
+            for t in getattr(client, "tools", []) or []:
+                name = t.get("name", "")
+                published = name if name not in self._map else f"{ns}:{name}"
+                self._map[published] = (client, name)
+                self.tools.append({**t, "name": published})
+        self.server_info = {"name": "multi", "servers": [n for n, _ in named]}
+
+    def request(self, method: str, params: dict | None = None):
+        raise McpError("multi client does not proxy raw requests")
+
+    def call_tool(self, name: str, arguments: dict) -> dict:
+        hit = self._map.get(name)
+        if not hit:
+            return {"ok": False, "error": f"unknown tool {name}"}
+        client, real = hit
+        return client.call_tool(real, arguments)
+
+    def read_resource(self, uri: str) -> dict:
+        for _, client in self.clients:
+            try:
+                return client.read_resource(uri)
+            except Exception:  # noqa: BLE001
+                continue
+        return {"ok": False, "error": "no client served the resource"}
+
+    def stop(self) -> None:
+        for _, client in self.clients:
+            try:
+                client.stop()
+            except Exception:  # noqa: BLE001
+                pass
