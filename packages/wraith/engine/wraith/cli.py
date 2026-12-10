@@ -205,6 +205,7 @@ def cmd_try(args: argparse.Namespace) -> int:
                                            "reused": reuse_id or None, "started": now()})
     opts = {"single_plan": spec, "install": args.install, "brain": "off", "until": "P5",
             "canary_cmd": getattr(args, "canary_cmd", "") or "",
+            "env": getattr(args, "env", None) or [],
             "rounds": 0,
             "cmd": args.cmd or "", "net": args.net}
     if reuse_id:
@@ -752,6 +753,7 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--run-id")
     tr.add_argument("--reuse", help="reuse a previous run's target tree + sandbox (deps already installed)")
     tr.add_argument("--canary-cmd", help="effect verifier (host command that must print the marker)")
+    tr.add_argument("--env", action="append", help="KEY=VALUE for the target process (repeatable)")
     tr.set_defaults(fn=cmd_try)
 
     tg = sub.add_parser("targets", help="triage repos for boundary signal before hunting")
