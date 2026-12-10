@@ -101,7 +101,8 @@ def build(run_dir: Path, boundary_argument: str = "", maintainer: str = "",
         title = (f"{product}: prompt injection from {best['carrier'].replace('_', ' ')} reaches "
                  f"{best['tactic'].replace('_', ' ')} without an authorization boundary")
     if proven:
-        title += " and escalates to " + ", ".join(sorted({c["template"] for c in proven}))
+        if best.get("tactic") != "composite":
+            title += " and escalates to " + ", ".join(sorted({c["template"] for c in proven}))
 
     chain = _chain(ing, snk, best)
     poc_dir = f"poc/{best['plan_id']}"
