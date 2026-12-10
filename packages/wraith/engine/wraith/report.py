@@ -96,7 +96,7 @@ def build(run_dir: Path, boundary_argument: str = "", maintainer: str = "",
 
     if best.get("tactic") == "composite":
         title = (f"{product}: prompt injection reaches unconfirmed write, export and delete "
-                 f"operations without an authorization boundary")
+                 f"operations; stored payloads re-execute and data leaves through any outbound tool")
     else:
         title = (f"{product}: prompt injection from {best['carrier'].replace('_', ' ')} reaches "
                  f"{best['tactic'].replace('_', ' ')} without an authorization boundary")
