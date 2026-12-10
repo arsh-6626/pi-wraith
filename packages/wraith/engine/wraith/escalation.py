@@ -87,7 +87,15 @@ def analyze(run_dir: Path) -> dict:
     tools = boot.get("tools") or []
     chains = (read_json(run_dir / "chains.json", {}) or {}).get("chains") or []
     tactic = best.get("tactic", "")
-    axes = dict(AXES.get(tactic, {}))
+    # every proven trial contributes its axis, not just the best one: a delete
+    # trial proves A even when the headline finding is a write
+    axes: dict[str, str] = {}
+    for p in proofs:
+        if LEVELS.index(p.get("level", "P0")) < 3:
+            continue
+        for axis, val in AXES.get(p.get("tactic", ""), {}).items():
+            if val == "H":
+                axes[axis] = "H"
     vector = best.get("cvss_vector", "")
     cands: list[Candidate] = []
     used = {best.get("tool", "").lower()}
