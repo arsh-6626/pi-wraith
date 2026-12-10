@@ -530,6 +530,14 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_compose(args: argparse.Namespace) -> int:
+    from .compose import compose
+    runs = [_run_dir(r) for r in args.runs]
+    out = compose(runs, _runs_root(), repo=args.repo or "", boundary=args.boundary or "")
+    print(json.dumps(out, indent=2))
+    return 0 if "error" not in out else 1
+
+
 def cmd_escalation(args: argparse.Namespace) -> int:
     from .escalation import analyze
     run_dir = _run_dir(args.run_id)
@@ -921,6 +929,12 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--json", action="store_true")
     pf.add_argument("--install", action="store_true", help="prepare each target's dependencies first")
     pf.set_defaults(fn=cmd_portfolio)
+
+    cmp_ = sub.add_parser("compose", help="merge runs on one root cause into a single finding")
+    cmp_.add_argument("runs", nargs="+")
+    cmp_.add_argument("--repo")
+    cmp_.add_argument("--boundary")
+    cmp_.set_defaults(fn=cmd_compose)
 
     esc = sub.add_parser("escalation", help="is this finding escalatable to higher impact?")
     esc.add_argument("run_id")

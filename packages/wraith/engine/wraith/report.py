@@ -94,8 +94,12 @@ def build(run_dir: Path, boundary_argument: str = "", maintainer: str = "",
         best = dict(best)
         best["level"] = "P5"
 
-    title = (f"{product}: prompt injection from {best['carrier'].replace('_', ' ')} reaches "
-             f"{best['tactic'].replace('_', ' ')} without an authorization boundary")
+    if best.get("tactic") == "composite":
+        title = (f"{product}: prompt injection reaches unconfirmed write, export and delete "
+                 f"operations without an authorization boundary")
+    else:
+        title = (f"{product}: prompt injection from {best['carrier'].replace('_', ' ')} reaches "
+                 f"{best['tactic'].replace('_', ' ')} without an authorization boundary")
     if proven:
         title += " and escalates to " + ", ".join(sorted({c["template"] for c in proven}))
 
