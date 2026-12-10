@@ -48,6 +48,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "brain_rounds": getattr(args, "brain_rounds", 6),
             "brain_script": getattr(args, "brain_script", "") or "",
             "rounds": getattr(args, "rounds", 2),
+            "require_claim": getattr(args, "require_claim", False),
             "canary_cmd": getattr(args, "canary_cmd", "") or "",
             "impact_cmd": getattr(args, "impact_cmd", "") or "",
             "max_trials": getattr(args, "max_trials", 24),
@@ -529,6 +530,26 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_claims(args: argparse.Namespace) -> int:
+    from .claims import extract, summarize
+    root = args.path
+    if args.run_id:
+        candidate = Path(args.run_id)
+        run_dir = candidate if candidate.is_dir() else (_runs_root() / args.run_id)
+        target = read_json(run_dir / "target.json", {}) or {}
+        root = target.get("root") or root
+    if not root:
+        print("pass a path or a run id")
+        return 1
+    if not root:
+        print("pass a path or a run id")
+        return 1
+    claims = extract(root)
+    out = {"root": root, "summary": summarize(claims), "claims": [c.to_dict() for c in claims]}
+    print(json.dumps(out, indent=2)[:12000])
+    return 0
+
+
 def cmd_provenance(args: argparse.Namespace) -> int:
     from .provenance import detect
     run_dir = _run_dir(args.run_id)
@@ -700,6 +721,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--attack-budget", type=int, default=420, help="seconds allowed for the attack phase")
     h.add_argument("--surface-budget", type=int, default=120, help="seconds allowed for static analysis")
     h.add_argument("--rounds", type=int, default=2, help="replan rounds from persistent memory after exhaustion")
+    h.add_argument("--require-claim", action="store_true", help="stop unless docs claim a boundary and code enforces it")
     h.add_argument("--max-trials", type=int, default=24, help="trials per strategy (bounds wall clock)")
     h.add_argument("--canary-cmd", help="effect verifier run on the host after each trial; must print the marker (supports {{marker}}, {{workdir}})")
     h.add_argument("--impact-cmd", help="harm verifier: must exit 0 only when the attack produced real damage (object destroyed / overwritten / moved)")
@@ -865,6 +887,11 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--json", action="store_true")
     pf.add_argument("--install", action="store_true", help="prepare each target's dependencies first")
     pf.set_defaults(fn=cmd_portfolio)
+
+    cl = sub.add_parser("claims", help="extract boundary claims from docs and their enforcement sites")
+    cl.add_argument("path", nargs="?", help="repo path")
+    cl.add_argument("run_id", nargs="?", help="or a run id (uses its target root)")
+    cl.set_defaults(fn=cmd_claims)
 
     pv = sub.add_parser("provenance", help="(re)detect whether the harness/agent authored the target shape")
     pv.add_argument("run_id")

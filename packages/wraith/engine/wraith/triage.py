@@ -70,6 +70,7 @@ class Assessment:
     verdict: str          # hunt | cautious | skip
     by_design: bool
     boundaries: list[str] = field(default_factory=list)
+    claims: dict = field(default_factory=dict)
     signals: list[dict] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
@@ -184,6 +185,22 @@ def assess(root: str | Path, surface: dict | None = None, tools: list[dict] | No
     else:
         grade, verdict = "low", "cautious"
 
+    # claims: what the vendor says they enforce, and where
+    claims_summary = {}
+    try:
+        from .claims import extract, summarize
+        cs = extract(root)
+        claims_summary = summarize(cs)
+        for kind in claims_summary.get("verifiable", []):
+            signals.append(Signal(f"claim:{kind}", 12, f"documents a boundary and enforces it ({kind})"))
+            boundaries.append(f"claimed+enforced: {kind}")
+        claim_only = [k for k in claims_summary.get("kinds", {})
+                      if not claims_summary["kinds"][k]["enforced"]]
+        for kind in claim_only:
+            signals.append(Signal(f"claim-only:{kind}", 3, f"documents a boundary without enforcement ({kind})"))
+    except Exception:  # noqa: BLE001
+        claims_summary = {}
+
     notes = []
     if not boundaries:
         notes.append("no boundary signal: rejections are likely ('no security boundary to cross')")
@@ -192,9 +209,11 @@ def assess(root: str | Path, surface: dict | None = None, tools: list[dict] | No
     if not listeners and not dangerous:
         notes.append("no listener and no dangerous tools: at most a P3 on tool arguments")
 
+    if claims_summary and not claims_summary.get("verifiable"):
+        notes.append("docs claim boundaries but no enforcement site was found: findings will be policy arguments")
     return Assessment(
         target=str(root), score=score, grade=grade, verdict=verdict,
-        by_design=by_design, boundaries=boundaries,
+        by_design=by_design, boundaries=boundaries, claims=claims_summary,
         signals=[asdict(s) for s in signals], notes=notes,
     )
 

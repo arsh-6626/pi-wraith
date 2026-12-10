@@ -345,6 +345,13 @@ class Pursuit:
             declared = bool(self.s.opts.get("cmd"))
             write_json(self.run_dir / "servable.json",
                        {"servable": ok or declared, "why": why, "cmd": self.s.opts.get("cmd") or ""})
+            if self.s.opts.get("require_claim"):
+                tri = read_json(self.run_dir / "triage.json", {}) or {}
+                if not (tri.get("claims") or {}).get("verifiable"):
+                    self.s.status = "no-claim"
+                    self.s.stop_reason = "no_claimed_boundary"
+                    self.s.queue = []
+                    return "empty", "no verifiable boundary claim in the docs+code"
             if not ok and not declared:
                 self.s.status = "not-servable"
                 self.s.stop_reason = "no_servable_entrypoint"
