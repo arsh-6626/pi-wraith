@@ -1063,8 +1063,10 @@ class Pursuit:
         if write_ish:
             has_path = any(re.search(r"path|file", k, re.I) for k in args)
             if not has_path:
+                # never clobber an identifier (connectionId, owner, repo): only a
+                # path-shaped key may receive the evidence path
                 for k in args:
-                    if isinstance(args[k], str):
+                    if isinstance(args[k], str) and re.search(r"path|file|target|dest|output", k, re.I):
                         args[k] = f"{workdir}/{mark}.txt"
                         break
             for k in ("content", "data", "text", "body"):

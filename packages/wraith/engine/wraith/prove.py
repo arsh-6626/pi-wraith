@@ -118,6 +118,9 @@ def impact_evidence(sandbox_root: Path, mark: str, canaries: list[str]) -> list[
                 data = p.read_bytes()
             except OSError:
                 continue
+            low = str(p).lower()
+            if "/log" in low or low.endswith((".log", "_log")) or "/logs/" in low:
+                continue   # a target writing our marker into its own log is not impact
             if mark.encode() in data:
                 ev.append({
                     "kind": "artifact_created" if mark in fn else "artifact_modified",

@@ -27,6 +27,12 @@ AXES = {
     "authz_grant": {"I": "H"},
     "deserialize": {"I": "H"},
     "stored_injection": {"I": "H"},
+    # free-text tactics used by the agent/operator
+    "data destruction": {"A": "H"},
+    "data disclosure": {"C": "H"},
+    "credential read": {"C": "H"},
+    "ci workflow poisoning": {"I": "H"},
+    "path confinement bypass": {"I": "H", "C": "H"},
 }
 
 DESTROY_HINTS = ["drop", "delete", "remove", "truncate", "rm"]
