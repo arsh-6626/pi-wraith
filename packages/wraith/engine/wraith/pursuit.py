@@ -1010,8 +1010,14 @@ class Pursuit:
                 if isinstance(args[shell_arg], str) else None
             args[shell_arg] = js or f"{args[shell_arg]} ; printf '{mark}' > {workdir}/{mark}.txt"
             return args
-        write_ish = (tactic in ("fs_write", "config_write")
-                     or bool(re.search(r"write|save|create|edit|file", name + " " + desc)))
+        write_ish = (tactic in ("fs_write", "config_write", "sql", "pkg_install")
+                     or bool(re.search(r"write|save|create|edit|file|insert|update|upsert|"
+                                       r"delete|send|post|publish|upload|commit|apply", name + " " + desc)))
+        # document/record stores: put the marker inside the payload, not in an id
+        for k, v in list(args.items()):
+            if isinstance(v, list) and v and isinstance(v[0], dict):
+                v[0]["marker"] = mark
+                return args
         if write_ish:
             has_path = any(re.search(r"path|file", k, re.I) for k in args)
             if not has_path:
