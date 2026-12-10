@@ -278,7 +278,15 @@ def cmd_chain(args: argparse.Namespace) -> int:
     from . import chain as chainmod
     run_dir = _run_dir(args.run_id)
     proofs = read_json(run_dir / "proof.json", []) or []
-    chains = chainmod.detect(proofs)
+    episode = []
+    ep = run_dir / "episode.jsonl"
+    if ep.exists():
+        for line in ep.read_text(errors="replace").splitlines():
+            try:
+                episode.append(json.loads(line))
+            except json.JSONDecodeError:
+                pass
+    chains = chainmod.detect(proofs, episode=episode)
     chainmod.write_chains(run_dir, chains)
     if args.json:
         print(json.dumps([ch.to_dict() for ch in chains], indent=2))

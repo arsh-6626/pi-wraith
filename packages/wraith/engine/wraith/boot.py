@@ -549,6 +549,8 @@ def boot(root: Path, declared: str, entries: list[str], sandbox: Sandbox,
                         (sub / "__init__.py").write_text(STUB_TMPL.format(mod=mod), encoding="utf-8")
                         res.stubs.append(f"shim-sub:{mod}")
                         progressed = True
+                    elif f"shim-sub:{mod}" not in res.stubs:
+                        res.stubs.append(f"shim-sub:{mod}")   # cached submodule stub
                     continue
                 pkg = stubs_dir / top
                 before = set(pkg.rglob("*.py")) if pkg.exists() else set()
