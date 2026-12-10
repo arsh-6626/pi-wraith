@@ -1889,3 +1889,24 @@ class TestScout(Tmp):
         self.assertEqual(cands[0].grade, "prime")
         self.assertEqual(cands[-1].grade, "policy-only")
         self.assertIn("path_confinement", cands[0].verifiable)
+
+
+class TestEscalation(Tmp):
+    def test_missing_axes_are_proposed(self):
+        from wraith.escalation import analyze
+        run = self.tmp / "run"
+        run.mkdir()
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "p", "tactic": "stored_injection", "tool": "insert-many",
+            "level": "P4", "cvss_score": 7.4,
+            "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:N/I:H/A:N", "args": {}}]))
+        (run / "boot.json").write_text(json.dumps({"ok": True, "tools": [
+            {"name": "delete-many", "inputSchema": {"required": ["connectionId", "database", "collection"]}},
+            {"name": "export", "inputSchema": {"required": ["connectionId", "database", "collection"]}}]}))
+        (run / "chains.json").write_text(json.dumps({"chains": []}))
+        out = analyze(run)
+        self.assertEqual(sorted(out["missing"]), ["A", "C"])
+        axes = {c["axis"] for c in out["candidates"]}
+        self.assertIn("A", axes)
+        self.assertIn("C", axes)
+        self.assertTrue(all(c["tool"] for c in out["candidates"]))

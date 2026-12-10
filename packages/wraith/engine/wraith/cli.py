@@ -530,6 +530,15 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_escalation(args: argparse.Namespace) -> int:
+    from .escalation import analyze
+    run_dir = _run_dir(args.run_id)
+    out = analyze(run_dir)
+    write_json(run_dir / "escalation.json", out)
+    print(json.dumps(out, indent=2)[:12000])
+    return 0
+
+
 def cmd_scout(args: argparse.Namespace) -> int:
     from . import scout as sc
     repos = list(args.repos or [])
@@ -912,6 +921,10 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--json", action="store_true")
     pf.add_argument("--install", action="store_true", help="prepare each target's dependencies first")
     pf.set_defaults(fn=cmd_portfolio)
+
+    esc = sub.add_parser("escalation", help="is this finding escalatable to higher impact?")
+    esc.add_argument("run_id")
+    esc.set_defaults(fn=cmd_escalation)
 
     scp = sub.add_parser("scout", help="rank repos by the boundary they claim to enforce")
     scp.add_argument("repos", nargs="*", help="paths or git URLs")
