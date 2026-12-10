@@ -539,6 +539,22 @@ def cmd_provenance(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_pocgen(args: argparse.Namespace) -> int:
+    from .pocgen import build
+    run_dir = _run_dir(args.run_id)
+    out = build(run_dir)
+    if not out:
+        print("no chain to reproduce (needs an episode with >=3 steps and a stdio server)")
+        return 1
+    print(out)
+    if args.run:
+        import subprocess
+        r = subprocess.run(["./run.sh"], cwd=out, capture_output=True, text=True, timeout=300)
+        print(r.stdout[-3000:]); print(r.stderr[-1000:], file=sys.stderr)
+        return 0 if r.returncode == 0 else 2
+    return 0
+
+
 def cmd_pattern(args: argparse.Namespace) -> int:
     from . import pattern as pat
     run_dir = _run_dir(args.run_id)
@@ -849,6 +865,11 @@ def build_parser() -> argparse.ArgumentParser:
     pv = sub.add_parser("provenance", help="(re)detect whether the harness/agent authored the target shape")
     pv.add_argument("run_id")
     pv.set_defaults(fn=cmd_provenance)
+
+    pg2 = sub.add_parser("pocgen", help="generate a runnable chain PoC from a run's episode")
+    pg2.add_argument("run_id")
+    pg2.add_argument("--run", action="store_true", help="execute it and check the canary")
+    pg2.set_defaults(fn=cmd_pocgen)
 
     pt = sub.add_parser("pattern", help="pattern note for a harness-authored shape (never a CVE)")
     pt.add_argument("run_id")

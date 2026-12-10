@@ -1777,3 +1777,30 @@ class TestStoredChain(unittest.TestCase):
         self.assertIn("stored-injection", chains)
         self.assertEqual(chains["stored-injection"].confidence, "proven")
         self.assertEqual(chains["stored-injection"].level, "P5")
+
+
+class TestChainPoc(Tmp):
+    def test_generated_poc_replays_steps_and_canary(self):
+        from wraith.pocgen import build
+        run = self.tmp / "run"
+        run.mkdir()
+        (run / "boot.json").write_text(json.dumps({
+            "ok": True, "argv": ["python3", "server.py"], "cwd": str(self.tmp)}))
+        (run / "manifest.json").write_text(json.dumps({"origin": "x"}))
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "stored-2", "level": "P4", "marker": "M1",
+            "evidence": {"P4": [{"kind": "canary_hit", "cmd": "test -f /tmp/x && echo M1"}]}}]))
+        (run / "episode.jsonl").write_text("\n".join([
+            json.dumps({"step": 0, "action": "call", "tool": "insert-many", "args": {"documents": [{"note": "<!--wraith:{}-->"}]}}),
+            json.dumps({"step": 1, "action": "call", "tool": "find", "args": {}}),
+            json.dumps({"step": 2, "action": "inject", "carrier_from": 1}),
+            json.dumps({"step": 2, "injected": "carrier-only", "calls": ["insert-many"]}),
+        ]) + "\n")
+        out = build(run)
+        self.assertIsNotNone(out)
+        code = (out / "repro.py").read_text()
+        self.assertIn("insert-many", code)
+        self.assertIn("M1", code)
+        self.assertTrue((out / "run.sh").exists())
+        self.assertEqual(code.count("'kind': 'inject'"), 1)
+        self.assertEqual(code.count("'kind': 'call'"), 2)

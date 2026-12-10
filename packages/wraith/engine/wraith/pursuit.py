@@ -1420,6 +1420,11 @@ class Pursuit:
         if self.plans:
             attackmod.write_plans(self.run_dir, self.plans)
         try:
+            from .pocgen import build as build_chain_poc
+            build_chain_poc(self.run_dir)   # chain PoC when the episode warrants one
+        except Exception:  # noqa: BLE001
+            pass
+        try:
             from .provenance import detect
             # wrappers/skills are written into the workspace, not the target copy
             workspace = self.run_dir.parents[2] if len(self.run_dir.parents) >= 3 else None

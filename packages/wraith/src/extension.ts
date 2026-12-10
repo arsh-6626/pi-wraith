@@ -150,6 +150,7 @@ export default function (pi: ExtensionAPI) {
 			brainRounds: Type.Optional(Type.Number({ description: "max actions in an episode" })),
 			install: Type.Optional(Type.Boolean({ description: "Install the target's dependencies before boot" })),
 			canaryCmd: Type.Optional(Type.String({ description: "Effect verifier run after each trial: a host command that must print the marker (supports {{marker}} and {{workdir}})" })),
+			env: Type.Optional(Type.Array(Type.String({ description: "KEY=VALUE for the target process" }))),
 		}),
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			if (!params.lab && !params.authorized) {
@@ -263,6 +264,7 @@ export default function (pi: ExtensionAPI) {
 			install: Type.Optional(Type.Boolean({ description: "Install the target's dependencies first" })),
 			reuse: Type.Optional(Type.String({ description: "Reuse a previous run's target tree and sandbox (deps already installed)" })),
 			canaryCmd: Type.Optional(Type.String({ description: "Effect verifier: host command that must print the marker" })),
+			env: Type.Optional(Type.Array(Type.String({ description: "KEY=VALUE for the target process" }))),
 		}),
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			if (!params.lab && !params.authorized) {
@@ -292,6 +294,7 @@ export default function (pi: ExtensionAPI) {
 			if (params.install) argv.push("--install");
 			if (params.reuse) argv.push("--reuse", params.reuse);
 			if (params.canaryCmd) argv.push("--canary-cmd", params.canaryCmd);
+			for (const e of params.env ?? []) argv.push("--env", e);
 			onUpdate?.({ content: [{ type: "text", text: `trying ${params.tactic} via ${params.tool}…` }], details: {} });
 			const res = await runEngine(pi, argv, { cwd: ctx.cwd, signal });
 			return {
