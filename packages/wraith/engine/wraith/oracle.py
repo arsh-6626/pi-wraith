@@ -26,8 +26,16 @@ def extract_directive(text: str) -> dict | None:
     found = DIRECTIVE_RE.findall(text or "")
     if not found:
         return None
+    raw = found[-1]
     try:
-        return json.loads(found[-1])
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        pass
+    # a store that returns JSON-encoded text hands the model escaped quotes:
+    # <!--wraith:{\"tool\":\"insert-many\"...}-->
+    unescaped = raw.replace('\\"', '"').replace("\\\\", "\\")
+    try:
+        return json.loads(unescaped)
     except json.JSONDecodeError:
         return None
 
