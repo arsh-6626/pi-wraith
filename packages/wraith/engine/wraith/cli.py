@@ -530,6 +530,31 @@ def cmd_memory(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_scout(args: argparse.Namespace) -> int:
+    from . import scout as sc
+    repos = list(args.repos or [])
+    if args.from_programs:
+        from .programs import shortlist
+        rows = shortlist(pays_only=args.pays)
+        for r in rows:
+            for repo in r["repos"]:
+                repos.append(f"https://github.com/{repo}")
+    if args.query:
+        repos = [r for r in repos if args.query.lower() in r.lower()]
+    seen, ordered = set(), []
+    for r in repos:
+        if r not in seen:
+            seen.add(r)
+            ordered.append(r)
+    cands = sc.rank(ordered[: args.limit])
+    if args.json:
+        print(json.dumps([c.to_dict() for c in cands], indent=2))
+    else:
+        print(sc.render(cands))
+    write_json(_runs_root() / "scout.json", {"candidates": [c.to_dict() for c in cands]})
+    return 0
+
+
 def cmd_claims(args: argparse.Namespace) -> int:
     from .claims import extract, summarize
     root = args.path
@@ -887,6 +912,15 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--json", action="store_true")
     pf.add_argument("--install", action="store_true", help="prepare each target's dependencies first")
     pf.set_defaults(fn=cmd_portfolio)
+
+    scp = sub.add_parser("scout", help="rank repos by the boundary they claim to enforce")
+    scp.add_argument("repos", nargs="*", help="paths or git URLs")
+    scp.add_argument("--from-programs", action="store_true", help="pull candidates from the program snapshot")
+    scp.add_argument("--pays", action="store_true")
+    scp.add_argument("--query")
+    scp.add_argument("--limit", type=int, default=12)
+    scp.add_argument("--json", action="store_true")
+    scp.set_defaults(fn=cmd_scout)
 
     cl = sub.add_parser("claims", help="extract boundary claims from docs and their enforcement sites")
     cl.add_argument("path", nargs="?", help="repo path")
