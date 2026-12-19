@@ -45,3 +45,24 @@ Regenerate with `python3 scripts/fetch-programs.py` (source:
    filed. A duplicate costs credibility and yields no disposition.
 5. Record the outcome (`wraith dispose`) either way. Fix-acceptance rate is the
    only metric that tells you whether target selection is working.
+6. **Read the weakness picker before writing the report.** Programs block whole
+   weakness families. MongoDB (observed 2026-12-19) closes every 2023
+   `LLM01`–`LLM10` entry — including `LLM01: Prompt Injection` — while the 2025
+   and OWASP-Agentic entries are selectable: `ASI01 Agent Goal Hijack`,
+   `ASI02 Tool Misuse and Exploitation`, `ASI06 Memory & Context Poisoning`, … An
+   agentic prompt-injection finding therefore goes under `ASI02` (or `ASI01`),
+   not CWE-1427. Check the picker before drafting; a blocked weakness cannot be
+   submitted.
+
+## HackerOne report checklist (MongoDB, 2026-12-19)
+
+- Asset list confirmed: **MongoDB MCP Server — Critical, Eligible for bounty**
+  (plus *MongoDB Owned GitHub Repositories*).
+- Program requires Signal >= 6.0; below that reports are **trial reports**.
+  (Past-year Signal is only calculated after three closed reports.)
+- One vulnerability per report; attach PoCs to the report, never link them.
+- Form fields: Title (<=150 chars), Description (`## Summary`,
+  `## Steps To Reproduce`, `## Supporting Material/References`), Impact,
+  attachments (<=250 MB each), AI-tools disclosure.
+- CVSS on the form is **3.0**: `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H`
+  = 9.6.
