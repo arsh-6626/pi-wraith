@@ -19,14 +19,14 @@ import { fileURLToPath } from "node:url";
 
 import { renderTodos, seedTodo } from "./todo.ts";
 
-/** Inject a turn even when the agent is still streaming: the loop settles on
- * tool_result/idle, but a long turn can still be in flight. */
+/** Inject a turn even when the agent is still streaming.
+ *
+ * The extension runtime calls sendUserMessage fire-and-forget and reports the
+ * rejection through emitError (it returns undefined, not a promise), so a
+ * try/catch cannot see "Agent is already processing". deliverAs: "followUp"
+ * is ignored when idle and queues the turn when streaming. */
 async function deliver(pi: ExtensionAPI, text: string): Promise<void> {
-	try {
-		await pi.sendUserMessage(text);
-	} catch {
-		await pi.sendUserMessage(text, { deliverAs: "followUp" });
-	}
+	await pi.sendUserMessage(text, { deliverAs: "followUp" });
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
