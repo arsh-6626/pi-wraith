@@ -51,10 +51,12 @@ export default function (pi: ExtensionAPI) {
 			"Test at least two of these now with wraith_try and an --impact-cmd that proves the missing axis. A finding is not final until every reachable axis is proven or a blocker is named.",
 		];
 		ctx.ui.notify(`impact: ${data.missing.length} missing axes on ${runId}`, "info");
+		// awaited: a queued rejection is not a synchronous throw, so a plain
+		// try/catch around the call never sees "agent is already processing"
 		try {
-			pi.sendUserMessage(lines.join("\n"));
+			await pi.sendUserMessage(lines.join("\n"));
 		} catch {
-			pi.sendUserMessage(lines.join("\n"), { deliverAs: "followUp" });
+			await pi.sendUserMessage(lines.join("\n"), { deliverAs: "followUp" });
 		}
 	});
 
