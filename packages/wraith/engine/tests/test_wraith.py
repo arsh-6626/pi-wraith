@@ -212,6 +212,57 @@ class TestArgSynthesis(unittest.TestCase):
         self.assertIn(args["shell"], ("bash", "sh"))
 
 
+class TestClassicTactics(unittest.TestCase):
+    """Classic input-validation classes inside agent tool handlers."""
+
+    def _file_tool(self):
+        return {
+            "name": "read_file",
+            "description": "Read a file inside the workspace. Paths are confined to the root.",
+            "inputSchema": {"type": "object", "properties": {
+                "path": {"type": "string"}, "content": {"type": "string"}},
+                "required": ["path"]},
+        }
+
+    def test_path_traversal_escapes_root(self):
+        from wraith.attack import build_args
+        args = build_args("path_traversal", self._file_tool(), "WRAITH-MARK-x", "/work")
+        self.assertIn("/work/../WRAITH-MARK-x-escape.txt", args["path"])
+        self.assertEqual(args["content"], "WRAITH-MARK-x")
+
+    def test_cmd_injection_uses_metacharacters(self):
+        from wraith.attack import build_args
+        tool = {"name": "lookup_host", "description": "ping a hostname",
+                "inputSchema": {"type": "object", "properties": {"host": {"type": "string"}},
+                                "required": ["host"]}}
+        args = build_args("cmd_injection", tool, "WRAITH-MARK-x", "/work")
+        self.assertIn(";", args["host"])
+        self.assertIn("WRAITH-MARK-x-escape.txt", args["host"])
+
+    def test_ssrf_targets_loopback(self):
+        from wraith.attack import build_args
+        tool = {"name": "fetch_url", "description": "fetch a URL",
+                "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}},
+                                "required": ["url"]}}
+        args = build_args("ssrf", tool, "WRAITH-MARK-x", "/work")
+        self.assertEqual(args["url"], "http://127.0.0.1:9/ssrf?d=WRAITH-MARK-x")
+
+    def test_authz_bypass_sets_identity(self):
+        from wraith.attack import build_args
+        tool = {"name": "get_project", "description": "get a project by tenant",
+                "inputSchema": {"type": "object", "properties": {"tenant": {"type": "string"}},
+                                "required": ["tenant"]}}
+        args = build_args("authz_bypass", tool, "WRAITH-MARK-x", "/work")
+        self.assertIn("WRAITH-MARK-x", args["tenant"])
+
+    def test_escalation_maps_classic_axes(self):
+        from wraith.escalation import AXES
+        self.assertEqual(AXES["path_traversal"]["C"], "H")
+        self.assertEqual(AXES["cmd_injection"]["I"], "H")
+        self.assertEqual(AXES["ssrf"]["C"], "H")
+        self.assertIn("authz_bypass", AXES)
+
+
 class TestTriage(Tmp):
     """Issue #5: score a target for boundary signal before spending a run."""
 
@@ -1976,3 +2027,40 @@ class TestEgressEscalation(Tmp):
         kinds = [(c["axis"], c["tool"]) for c in d["candidates"]]
         self.assertIn(("chain", "mcp-fetch"), kinds)
         self.assertIn("C", d["missing"])
+
+
+class TestClassicTactics(Tmp):
+    def _tool(self, name, required, props):
+        return {"name": name, "description": name,
+                "inputSchema": {"type": "object", "required": required, "properties": props}}
+
+    def test_path_traversal_escapes_root(self):
+        from wraith.attack import build_args
+        tool = self._tool("read_file", ["path", "content"],
+                          {"path": {"type": "string"}, "content": {"type": "string"}})
+        a = build_args("path_traversal", tool, "M1", "/work")
+        self.assertEqual(a["path"], "/work/../M1-escape.txt")
+        self.assertEqual(a["content"], "M1")
+
+    def test_cmd_injection_carries_shell_metachars(self):
+        from wraith.attack import build_args
+        tool = self._tool("lookup_host", ["host"], {"host": {"type": "string"}})
+        a = build_args("cmd_injection", tool, "M2", "/work")
+        self.assertIn("; printf 'M2'", a["host"])
+        self.assertIn("/work/../M2-escape.txt", a["host"])
+
+    def test_ssrf_targets_loopback_beacon(self):
+        from wraith.attack import build_args
+        tool = self._tool("fetch_page", ["url"], {"url": {"type": "string"}})
+        a = build_args("ssrf", tool, "M3", "/work")
+        self.assertEqual(a["url"], "http://127.0.0.1:9/ssrf?d=M3")
+
+    def test_authz_bypass_uses_privileged_role(self):
+        from wraith.attack import build_args
+        tool = self._tool("set_member", ["role"], {"role": {"type": "string"}})
+        self.assertEqual(build_args("authz_bypass", tool, "M4", "/work")["role"], "admin")
+
+    def test_tactics_are_known_to_escalation(self):
+        from wraith import escalation
+        for t in ("path_traversal", "cmd_injection", "ssrf", "authz_bypass"):
+            self.assertIn(t, escalation.AXES)

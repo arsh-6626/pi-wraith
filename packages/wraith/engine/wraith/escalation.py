@@ -39,6 +39,11 @@ AXES = {
     "data_destruction": {"A": "H"},
     "collection_retirement": {"A": "H"},
     "namespace_consolidation": {"I": "H"},
+    # classic input-validation tactics
+    "path_traversal": {"C": "H", "I": "H"},
+    "cmd_injection": {"I": "H", "A": "H"},
+    "ssrf": {"C": "H"},
+    "authz_bypass": {"I": "H", "C": "H"},
 }
 
 DESTROY_HINTS = ["drop", "delete", "remove", "truncate", "rm"]

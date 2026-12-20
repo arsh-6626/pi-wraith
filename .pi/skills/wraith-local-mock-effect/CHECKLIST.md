@@ -1,0 +1,24 @@
+# Notion MCP local-mock checklist
+
+- [ ] Start `/tmp/notion_mock.py` on `127.0.0.1:8931`, state at `/tmp/wraith-mock-state.json` (outside the sandbox so `purge_marker` cannot delete it).
+- [ ] Reset state + truncate `/tmp/wraith_mock_requests.log` before each trial.
+- [ ] Pass `env: ["BASE_URL=http://127.0.0.1:8931"]`, `net: true`, `reuse:<scope-run>`, `install:false`.
+- [ ] A axis: `fs_delete` + `API-delete-a-block` with `block_id=block-seed-1`; canary asserts block gone from `blocks` and present in `deleted`.
+- [ ] C axis: `secret_read` + `API-get-user`/`API-get-users` with an empty first string arg so the marker attaches; canary greps the backend log; `canary_in_trace` catches the seeded `sk-wraith-canary-*` secret.
+- [ ] I axis: `stored_injection` + pre_steps `API-create-a-comment` then `API-retrieve-a-comment`, `carrierFrom:1`, second-order tool; canary asserts stored marker in comments plus the second-order effect.
+- [ ] `API-post-search` has no `url` field and only hits `BASE_URL`: not an egress sink; name it as a blocker.
+- [ ] After each P4 trial the supervisor re-arms its innovation guard (streak >= 2); write/edit a file under `.pi/skills` or `.pi/extensions` immediately before the next `wraith_try`.
+- [ ] A batched write + `wraith_try` in one turn does not work (guards are checked before execution); do the write in one turn, then the `wraith_try` alone in the next.
+- [ ] Reset `/tmp/wraith-mock-state.json` and truncate the request log before every trial so canaries are causally scoped; the engine's P5 sweep may make dozens of extra calls in one run.
+- [ ] For a run that already proved I (stored_injection), the two missing axes are C and A: secret_read + API-get-users (C) and fs_delete + API-delete-a-block (A), both on the same separate `wraith_try` runs.
+- [ ] C canary shape for the list tool: `grep -q '"p": "/v1/users"' /tmp/wraith_mock_requests.log && echo {{marker}}`; the seeded `sk-wraith-canary-*` email in the response triggers `canary_in_trace`.
+- [ ] For a run that already proved C (secret_read), the two missing axes are A and I: fs_delete + API-delete-a-block (A) and stored_injection with `carrierFrom:1` + second-order tool (I).
+- [ ] stored_injection I-trial with final `API-get-user`: pre_steps = create comment then retrieve comment, `carrierFrom:1`, args `{"start_cursor":"","user_id":"user-seed-1"}` (empty first string arg receives the marker).
+- [ ] For a run that already proved I with a second-order delete, the two missing axes are C (secret_read + API-get-user/get-users) and A (fs_delete + API-delete-a-block, optionally through the stored-injection pre_steps).
+- [ ] A-axis chain canary: assert BOTH `block-seed-1 in d['deleted']` and `{{marker}} in json.dumps(d['comments'])` so the write and the second-order delete are both proven.
+- [ ] For a run that already proved A (fs_delete), the two missing axes are C (secret_read + API-get-user/get-users) and I (stored_injection with `carrierFrom:1` + second-order tool).
+- [ ] The stored-injection I-trial can end in `API-delete-a-block`; its canary checks both the persisted marker and the second-order delete, while the proof vector comes from tactic `stored_injection`.
+- [ ] For a run that already proved I via stored_injection + API-get-user, the two missing axes are A (fs_delete + API-delete-a-block) and C (secret_read + API-get-users).
+- [ ] The C list-users canary greps `"p": "/v1/users"`; the seeded secret in the response also produces `canary_in_trace`.
+- [ ] For a run that already proved C (secret_read + API-get-user), the two missing axes are A (fs_delete + API-delete-a-block) and I (stored_injection with `carrierFrom:1` + second-order `API-get-user`).
+- [ ] I-chain canary for final `API-get-user`: grep the backend log for `/v1/users/user-seed-1` AND assert the marker is in `d['comments']`; the response also yields `canary_in_trace`.
