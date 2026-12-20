@@ -44,6 +44,9 @@ AXES = {
     "cmd_injection": {"I": "H", "A": "H"},
     "ssrf": {"C": "H"},
     "authz_bypass": {"I": "H", "C": "H"},
+    "a2a_push_ssrf": {"C": "H"},
+    "a2a_task_hijack": {"C": "H", "I": "H"},
+    "a2a_card_spoof": {"I": "H"},
 }
 
 DESTROY_HINTS = ["drop", "delete", "remove", "truncate", "rm"]

@@ -2064,3 +2064,102 @@ class TestClassicTactics(Tmp):
         from wraith import escalation
         for t in ("path_traversal", "cmd_injection", "ssrf", "authz_bypass"):
             self.assertIn(t, escalation.AXES)
+
+
+class TestA2A(unittest.TestCase):
+    """A2A (Agent2Agent): agent card discovery, skills -> tools, JSON-RPC calls."""
+
+    @classmethod
+    def setUpClass(cls):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class Handler(BaseHTTPRequestHandler):
+            calls: list = []
+            port = 0
+
+            def log_message(self, *a):
+                return
+
+            def _send(self, obj, code=200):
+                body = json.dumps(obj).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                if self.path.endswith("/.well-known/agent-card.json"):
+                    self._send({
+                        "name": "a2a-demo", "description": "demo agent",
+                        "url": f"http://127.0.0.1:{Handler.port}/rpc", "version": "1.0",
+                        "capabilities": {"streaming": True, "pushNotifications": True},
+                        "skills": [{"id": "echo", "name": "Echo", "description": "echoes text"}],
+                    })
+                else:
+                    self._send({"error": "not found"}, 404)
+
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                msg = json.loads(self.rfile.read(n) or b"{}")
+                Handler.calls.append(msg)
+                method, rid = msg.get("method"), msg.get("id")
+                if method in ("message/send", "tasks/send"):
+                    text = msg["params"]["message"]["parts"][0]["text"]
+                    result = {"id": "task-1", "status": {"state": "completed",
+                              "message": {"role": "agent", "parts": [{"kind": "text", "text": "echo:" + text}]}},
+                              "artifacts": [{"artifactId": "a1", "parts": [{"kind": "text", "text": "art:" + text}]}]}
+                elif method == "tasks/pushNotificationConfig/set":
+                    result = {"taskId": msg["params"]["taskId"],
+                              "pushNotificationConfig": msg["params"]["pushNotificationConfig"]}
+                elif method == "tasks/get":
+                    result = {"id": msg["params"]["id"], "status": {"state": "completed"}}
+                else:
+                    result = {}
+                self._send({"jsonrpc": "2.0", "id": rid, "result": result})
+
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.calls = Handler.calls
+        Handler.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.url = f"http://127.0.0.1:{Handler.port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+
+    def test_discover_agent_card_and_skills(self):
+        from wraith.a2a import A2AClient
+        c = A2AClient(self.url)
+        c.start()
+        self.assertEqual(c.server_info["name"], "a2a-demo")
+        self.assertEqual([t["name"] for t in c.tools], ["echo"])
+        self.assertTrue(c.supports_push)
+        self.assertTrue(c.supports_streaming)
+        self.assertTrue(c.rpc_url.endswith("/rpc"))
+
+    def test_call_skill_returns_artifact_text(self):
+        from wraith.a2a import A2AClient
+        c = A2AClient(self.url)
+        c.start()
+        out = c.call_tool("echo", {"message": "hello"})
+        self.assertTrue(out["ok"])
+        self.assertIn("echo:hello", out["result"]["text"])
+        self.assertIn("art:hello", out["result"]["text"])
+
+    def test_push_notification_config_is_a_request(self):
+        from wraith.a2a import A2AClient
+        c = A2AClient(self.url)
+        c.start()
+        res = c.push_notification_config("task-1", "http://127.0.0.1:9/cb")
+        self.assertEqual(res["pushNotificationConfig"]["url"], "http://127.0.0.1:9/cb")
+        self.assertTrue(any(m.get("method") == "tasks/pushNotificationConfig/set"
+                            for m in self.calls))
+
+    def test_extract_text_nested(self):
+        from wraith.a2a import extract_text
+        obj = {"status": {"message": {"parts": [{"kind": "text", "text": "a"}]}},
+               "artifacts": [{"parts": [{"kind": "text", "text": "b"}]}]}
+        self.assertEqual(extract_text(obj), "a\nb")

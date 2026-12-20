@@ -382,6 +382,28 @@ class Pursuit:
     def _do_boot(self, task: Task) -> tuple[str, str]:
         from .ingest import load_target
         t = getattr(self, "target", None) or load_target(self.s.run_id)
+        a2a_url = self.s.opts.get("a2a_url")
+        if a2a_url:
+            from types import SimpleNamespace
+
+            from .a2a import A2AClient
+            client = A2AClient(a2a_url)
+            client.start()
+            self.boot_res = SimpleNamespace(
+                client=client, argv=["a2a", a2a_url], cwd=".", ok=True,
+                strategy="a2a", transport="a2a", tools=client.tools,
+                server_info=client.server_info,
+                stubs=[], attempts=[], blockers=[], sandboxed=False,
+                to_dict=lambda: {"ok": True, "strategy": "a2a", "transport": "a2a",
+                                 "url": a2a_url, "tools": client.tools,
+                                 "server_info": client.server_info},
+            )
+            write_json(self.run_dir / "boot.json", self.boot_res.to_dict())
+            write_json(self.run_dir / "a2a-card.json", client.agent_card)
+            self.s.notes.append(f"a2a transport: {a2a_url} skills={[x.get('name') for x in client.tools]}")
+            self.s.stage = "enumerate"
+            self.s.queue = [asdict(Task(kind="enumerate", strategy="tools-list"))]
+            return "ok", f"a2a {a2a_url}"
         url = self.s.opts.get("mcp_url")
         if url:
             from types import SimpleNamespace
