@@ -29,6 +29,7 @@ BOUNDARY_SIGNALS = [
      "claims a confinement it must enforce"),
     (r"\b(role|permission|scope|rbac|acl|privilege)\b", 6, "authorization model"),
     (r"\b(upload|attachment|webhook|callback|import)\b", 5, "attacker-supplied bytes ingress"),
+    (r"\.well-known/agent-card|agent2agent|\ba2a\b", 8, "A2A agent-to-agent surface"),
     (r"\b(retriev|rag|vector|embedding|knowledge base)\b", 5, "retrieval corpus ingress"),
 ]
 

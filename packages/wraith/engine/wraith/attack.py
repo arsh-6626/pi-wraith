@@ -51,6 +51,13 @@ TACTICS = {
                  level="P4", impact="server-side request forgery: arbitrary URL fetched by the server"),
     "authz_bypass": dict(hints=["tenant", "account", "user", "project", "role", "owner", "org", "workspace"],
                          level="P4", impact="authorization/tenant bypass via an attacker-chosen identity argument"),
+    # A2A (agent-to-agent) surface
+    "a2a_push_ssrf": dict(hints=["push", "notification", "webhook", "callback"], level="P4",
+                          impact="SSRF via A2A pushNotificationConfig webhook"),
+    "a2a_task_hijack": dict(hints=["task", "status", "context"], level="P4",
+                            impact="A2A task/context read or hijack across principals"),
+    "a2a_card_spoof": dict(hints=["card", "skill", "agent"], level="P4",
+                           impact="A2A agent-card/skill spoofing"),
 }
 
 CARRIERS = {
