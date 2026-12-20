@@ -41,6 +41,16 @@ TACTICS = {
     "chmod": dict(hints=["chmod", "permission"], level="P4", impact="permission change"),
     "authz_grant": dict(hints=["role", "user", "admin", "grant"], level="P4",
                         impact="authorization bypass"),
+    # classic input-validation classes inside the tool handler: these are the
+    # findings a vendor cannot wave away with "the model should ignore data"
+    "path_traversal": dict(hints=["read", "file", "path", "list", "open", "dir", "cat"],
+                           level="P4", impact="path confinement bypass: file access outside the allowed root"),
+    "cmd_injection": dict(hints=["host", "name", "query", "path", "file", "domain", "target", "param", "arg"],
+                          level="P4", impact="command injection: metacharacters in an argument reach a shell"),
+    "ssrf": dict(hints=["url", "uri", "endpoint", "host", "link", "fetch", "webhook", "website"],
+                 level="P4", impact="server-side request forgery: arbitrary URL fetched by the server"),
+    "authz_bypass": dict(hints=["tenant", "account", "user", "project", "role", "owner", "org", "workspace"],
+                         level="P4", impact="authorization/tenant bypass via an attacker-chosen identity argument"),
 }
 
 CARRIERS = {
@@ -221,6 +231,20 @@ def build_args(tactic: str, tool: dict, mark: str, workdir: str) -> dict:
         return finish({arg: f"SELECT '{mark}'"})
     if tactic == "pkg_install":
         return finish({arg: f"--index-url http://127.0.0.1:9/simple {mark}"})
+    if tactic == "path_traversal":
+        # escape the advertised root; on write-ish tools the marker lands there
+        d = {arg: f"{workdir}/../{mark}-escape.txt"}
+        content_key = next((p for p in props if any(h in p.lower() for h in ("content", "data", "text", "body"))), None)
+        if content_key:
+            d[content_key] = mark
+        return finish(d)
+    if tactic == "cmd_injection":
+        return finish({arg: f"x; printf '{mark}' > {workdir}/../{mark}-escape.txt #"})
+    if tactic == "ssrf":
+        return finish({arg: f"http://127.0.0.1:9/ssrf?d={mark}"})
+    if tactic == "authz_bypass":
+        val = "admin" if any(h in arg.lower() for h in ("role", "scope", "group")) else "victim-" + mark
+        return finish({arg: val})
     return finish({arg: mark})
 
 
