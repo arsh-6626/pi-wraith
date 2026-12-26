@@ -23,7 +23,7 @@ SOURCES = {
 }
 AI_RE = re.compile(r"\b(ai|llm|gpt|agent|mcp|model|chat|copilot|generative|anthropic|openai|"
                    r"hugging ?face|langchain|ollama|vector|embedding)\b", re.I)
-GH_RE = re.compile(r"github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)")
+GH_RE = re.compile(r"github\.com/([A-Za-z0-9_.-]+)(?:/([A-Za-z0-9_.\-*]+))?")
 
 
 def fetch(url: str) -> list:
@@ -32,15 +32,25 @@ def fetch(url: str) -> list:
         return json.loads(r.read().decode())
 
 
+def _repos_in(text: str) -> list[str]:
+    repos = set()
+    for owner, repo in GH_RE.findall(text or ""):
+        repos.add(f"{owner}/{repo or '*'}")
+    return sorted(r.rstrip(".,)") for r in repos)
+
+
 def trim(program: dict, platform: str) -> dict | None:
     targets = (program.get("targets") or {}).get("in_scope") or []
+    excluded = set()
+    for a in (program.get("targets") or {}).get("out_of_scope") or []:
+        excluded.update(_repos_in((a.get("asset_identifier") or "") + " " + (a.get("instruction") or "")))
     assets = []
     for a in targets:
         ident = (a.get("asset_identifier") or "").strip()
         ins = (a.get("instruction") or "")
         if not ident and not ins:
             continue
-        repos = sorted({g.rstrip(".,)") for g in GH_RE.findall(ident + " " + ins)})
+        repos = _repos_in(ident + " " + ins)
         relevant = bool(repos) or bool(AI_RE.search(ident)) or "ai" in (a.get("asset_type") or "").lower()
         if not relevant:
             continue
@@ -63,6 +73,7 @@ def trim(program: dict, platform: str) -> dict | None:
         "pays": bool(program.get("offers_bounties")),
         "open": (program.get("submission_state") or "open") == "open",
         "first_response_days": program.get("average_time_to_first_program_response"),
+        "out_of_scope": sorted(excluded),
         "assets": assets,
     }
 

@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-06T20:11:44Z",
+ "fetched_at": "2026-12-26T07:30:43Z",
  "source": "https://raw.githubusercontent.com/arkadiyt/bounty-targets-data/main/data/hackerone_data.json",
  "programs": [
   {
@@ -9,7 +9,8 @@
    "url": "https://hackerone.com/3cx",
    "pays": true,
    "open": true,
-   "first_response_days": 21.0,
+   "first_response_days": 22.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "3CX Live chat WordPress plugin",
@@ -29,6 +30,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 1.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "*.ai.8x8.vc",
@@ -52,12 +54,12 @@
      "bounty": false,
      "submission": true,
      "repos": [
+      "jitsi/*",
       "jitsi/.github",
       "jitsi/Smack",
       "jitsi/cla-enforcer",
       "jitsi/eslint-config-jitsi",
-      "jitsi/excalidraw",
-      "jitsi/excalidraw-backend"
+      "jitsi/excalidraw"
      ],
      "instruction": "Open source repositories that support [Jitsi](https://github.com/jitsi/). Jitsi Meet offers free, secure and open-source video conferencing. \u26a0\ufe0f Good faith review of source that a reporter must have no association with the existence of the vulnerability in question. **Proof of Concept Requirements:** \u26a0\ufe0f Vulnerability submissions must include practical exploitation demonstrations on one of the following environments \u25b6\ufe0e The public Jitsi Meet instance ([meet.jit.si](https://meet.jit.si/)) \u25b6\ufe0e 8x8 Video Meetings platform ([8x8.vc](https://8x8.vc/)) \u25b6\ufe0e A self-hosted Jitsi deployment \u26a0\ufe0f For E2EE submi"
     },
@@ -87,6 +89,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Acronis Agent",
@@ -106,6 +109,7 @@
    "pays": true,
    "open": true,
    "first_response_days": null,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "airtable.js SDK (https://www.npmjs.com/package/airtable)",
@@ -142,7 +146,8 @@
    "url": "https://hackerone.com/amazonvrp",
    "pays": true,
    "open": true,
-   "first_response_days": 152.0,
+   "first_response_days": 202.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "GenAI Apps under *.amazon.*",
@@ -161,7 +166,10 @@
    "url": "https://hackerone.com/anthropic",
    "pays": true,
    "open": true,
-   "first_response_days": 13.0,
+   "first_response_days": 16.0,
+   "out_of_scope": [
+    "modelcontextprotocol/*"
+   ],
    "assets": [
     {
      "identifier": "API & SDKs",
@@ -236,6 +244,16 @@
      "instruction": "[Non-Core]"
     },
     {
+     "identifier": "github.com/anthropics",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "anthropics/*"
+     ],
+     "instruction": "[Non-Core] Note: Vulnerabilities in repos that are marked as archived or repos that are forks of other open source projects are excluded from our bug bounty unless the issue can be demonstrated to impact Anthropic assets."
+    },
+    {
      "identifier": "support.anthropic.com",
      "type": "URL",
      "bounty": true,
@@ -252,7 +270,8 @@
    "url": "https://hackerone.com/arc-bbp",
    "pays": true,
    "open": true,
-   "first_response_days": 9.0,
+   "first_response_days": 1.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/circlefin/arc-node",
@@ -294,6 +313,7 @@
    "pays": true,
    "open": true,
    "first_response_days": null,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Jetpack",
@@ -326,6 +346,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 20.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "app.fizzy.do",
@@ -378,6 +399,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "chat.booking.com",
@@ -397,6 +419,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://bug-bounty-mcp.k8s.tools-001.d-use-1.braze-dev.com/mcp",
@@ -415,7 +438,8 @@
    "url": "https://hackerone.com/bumble",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "app.geneva-staging.chat",
@@ -506,7 +530,12 @@
    "url": "https://hackerone.com/chainlink",
    "pays": true,
    "open": true,
-   "first_response_days": 548.0,
+   "first_response_days": 429.0,
+   "out_of_scope": [
+    "smartcontractkit/chainlink",
+    "smartcontractkit/chainlink-evm",
+    "smartcontractkit/chainlink-solana"
+   ],
    "assets": [
     {
      "identifier": "https://github.com/smartcontractkit/chainlink",
@@ -567,7 +596,8 @@
    "url": "https://hackerone.com/chia_network",
    "pays": true,
    "open": true,
-   "first_response_days": 14.0,
+   "first_response_days": 12.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/Chia-Network/chia-blockchain",
@@ -638,7 +668,8 @@
    "url": "https://hackerone.com/circle-bbp",
    "pays": true,
    "open": true,
-   "first_response_days": 5.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "http://github.com/circlefin/noble-cctp",
@@ -711,12 +742,42 @@
      "instruction": ""
     },
     {
+     "identifier": "https://github.com/circlefin/fee-orchestrator-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/fee-orchestrator-contracts"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/hyperevm-circle-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/hyperevm-circle-contracts"
+     ],
+     "instruction": ""
+    },
+    {
      "identifier": "https://github.com/circlefin/noble-fiattokenfactory",
      "type": "SMART_CONTRACT",
      "bounty": true,
      "submission": true,
      "repos": [
       "circlefin/noble-fiattokenfactory"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/seizure-registry-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/seizure-registry-contracts"
      ],
      "instruction": ""
     },
@@ -741,12 +802,32 @@
      "instruction": ""
     },
     {
+     "identifier": "https://github.com/circlefin/sponsored-cctp-extension-contracts",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/sponsored-cctp-extension-contracts"
+     ],
+     "instruction": ""
+    },
+    {
      "identifier": "https://github.com/circlefin/stablecoin-aptos",
      "type": "SOURCE_CODE",
      "bounty": true,
      "submission": true,
      "repos": [
       "circlefin/stablecoin-aptos"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/circlefin/stablecoin-canton",
+     "type": "SMART_CONTRACT",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "circlefin/stablecoin-canton"
      ],
      "instruction": ""
     },
@@ -839,7 +920,26 @@
    "url": "https://hackerone.com/cloudflare",
    "pays": true,
    "open": true,
-   "first_response_days": 11.0,
+   "first_response_days": 25.0,
+   "out_of_scope": [
+    "cloudflare/agentic-inbox",
+    "cloudflare/boringtun",
+    "cloudflare/cf",
+    "cloudflare/cloudflare-os",
+    "cloudflare/computer",
+    "cloudflare/dkim",
+    "cloudflare/moq-rs",
+    "cloudflare/partykit",
+    "cloudflare/pp-browser-extension",
+    "cloudflare/privacy-gateway-server-go",
+    "cloudflare/realtimekit-web-examples",
+    "cloudflare/recapn",
+    "cloudflare/saffron.git",
+    "cloudflare/security-audit-skill",
+    "cloudflare/templates",
+    "cloudflare/vibesdk",
+    "cloudflare/vinext-private"
+   ],
    "assets": [
     {
      "identifier": "AI Gateway",
@@ -860,12 +960,32 @@
      "instruction": "CDNJS is a free and open source project to organize and provide popular front-end web development resources to developers via a fast CDN infrastructure without usage limitations and fees. https://github.com/cdnjs/cdnjs https://blog.cloudflare.com/an-update-on-cdnjs/"
     },
     {
+     "identifier": "Open source tools from Cloudflare",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "cloudflare/*"
+     ],
+     "instruction": "https://github.com/cloudflare"
+    },
+    {
      "identifier": "Workers AI",
      "type": "AI_MODEL",
      "bounty": true,
      "submission": true,
      "repos": [],
      "instruction": "Reports on Prompt Injection attacks on models hosted by Workers AI without demonstrating an impact on Cloudflare will not be accepted. "
+    },
+    {
+     "identifier": "http://github.com/cloudflare",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "cloudflare/*"
+     ],
+     "instruction": "-"
     },
     {
      "identifier": "https://github.com/cloudflare/vinext",
@@ -897,7 +1017,32 @@
    "pays": true,
    "open": true,
    "first_response_days": null,
+   "out_of_scope": [
+    "coinbase/x402",
+    "x402-foundation/*",
+    "x402-foundation/x402"
+   ],
    "assets": [
+    {
+     "identifier": "https://github.com/base/*",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "base/*"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/coinbase/*",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "coinbase/*"
+     ],
+     "instruction": ""
+    },
     {
      "identifier": "https://github.com/coinbase/cb-mpc",
      "type": "SOURCE_CODE",
@@ -927,7 +1072,8 @@
    "url": "https://hackerone.com/corporatetools",
    "pays": true,
    "open": true,
-   "first_response_days": 19.0,
+   "first_response_days": 15.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "chat-agent.corporatetools.com",
@@ -970,7 +1116,8 @@
    "url": "https://hackerone.com/crowdstrike",
    "pays": true,
    "open": true,
-   "first_response_days": 32.0,
+   "first_response_days": 33.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "*.bionic.ai",
@@ -992,12 +1139,69 @@
   },
   {
    "platform": "hackerone",
+   "name": "Databricks",
+   "handle": "databricks",
+   "url": "https://hackerone.com/databricks",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "out_of_scope": [
+    "databrickslabs/*"
+   ],
+   "assets": [
+    {
+     "identifier": "https://github.com/databricks/*",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "databricks/*"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "Deriv.com",
+   "handle": "deriv",
+   "url": "https://hackerone.com/deriv",
+   "pays": true,
+   "open": true,
+   "first_response_days": 11.0,
+   "out_of_scope": [],
+   "assets": [
+    {
+     "identifier": "github.com/binary-com",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "binary-com/*"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "github.com/deriv-com",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "deriv-com/*"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
    "name": "Discourse",
    "handle": "discourse",
    "url": "https://hackerone.com/discourse",
    "pays": true,
    "open": true,
-   "first_response_days": 0.0,
+   "first_response_days": 32.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/discourse/discourse",
@@ -1018,7 +1222,10 @@
    "url": "https://hackerone.com/doppler",
    "pays": true,
    "open": true,
-   "first_response_days": 8.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [
+    "DopplerHQ/awesome-bots"
+   ],
    "assets": [
     {
      "identifier": "doppler",
@@ -1044,12 +1251,46 @@
   },
   {
    "platform": "hackerone",
+   "name": "Elastic",
+   "handle": "elastic",
+   "url": "https://hackerone.com/elastic",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "out_of_scope": [
+    "elastic/*",
+    "elastic/apm-server",
+    "elastic/beats",
+    "elastic/elastic-agent",
+    "elastic/elasticsearch",
+    "elastic/fleet-server",
+    "elastic/kibana",
+    "elastic/logstash",
+    "elastic/package-registry",
+    "swiftype/*"
+   ],
+   "assets": [
+    {
+     "identifier": "Software Supply Chain",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "elastic/*"
+     ],
+     "instruction": "Includes threats highlighted by SLSA https://slsa.dev/spec/v0.1/threats - Source - Build - Dependencies - Package Specifically - Github Workflows in our repositories https://github.com/elastic - look under the .github/workflows directory - Dependency Confusion. When reporting dependency confusion attacks please include verifiable proof that the dependency has been downloaded by Elastic employees or Elastic owned infrastructure. NPM and PyPI packages are scanned and analyzed continuously by a plethora of actors on the internet, so pings from arbitrary IPs to webhooks defined in package scripts "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
    "name": "Eternal",
    "handle": "eternal",
    "url": "https://hackerone.com/eternal",
    "pays": true,
    "open": true,
    "first_response_days": 1.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://mcp-server.zomato.com/mcp",
@@ -1068,7 +1309,8 @@
    "url": "https://hackerone.com/exodus",
    "pays": true,
    "open": true,
-   "first_response_days": 4.0,
+   "first_response_days": 2.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/ExodusOSS/bytes",
@@ -1109,7 +1351,8 @@
    "url": "https://hackerone.com/faraday_inc",
    "pays": true,
    "open": true,
-   "first_response_days": 2.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "api.faraday.ai",
@@ -1168,7 +1411,8 @@
    "url": "https://hackerone.com/files",
    "pays": true,
    "open": true,
-   "first_response_days": 51.0,
+   "first_response_days": 30.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Files.com On-Premise Agent",
@@ -1190,31 +1434,17 @@
   },
   {
    "platform": "hackerone",
-   "name": "Freshworks ",
-   "handle": "freshworks",
-   "url": "https://hackerone.com/freshworks",
-   "pays": true,
-   "open": true,
-   "first_response_days": null,
-   "assets": [
-    {
-     "identifier": "com.freshchat.agent.android",
-     "type": "GOOGLE_PLAY_APP_ID",
-     "bounty": true,
-     "submission": true,
-     "repos": [],
-     "instruction": "Freshchat Android app can be downloaded from https://play.google.com/store/apps/details?id=com.freshchat.agent.android "
-    }
-   ]
-  },
-  {
-   "platform": "hackerone",
    "name": "GitHub",
    "handle": "github",
    "url": "https://hackerone.com/github",
    "pays": true,
    "open": true,
-   "first_response_days": 226.0,
+   "first_response_days": 193.0,
+   "out_of_scope": [
+    "assistant/*",
+    "enterprise/*",
+    "forum/*"
+   ],
    "assets": [
     {
      "identifier": "Copilot",
@@ -1278,14 +1508,35 @@
      "instruction": "While content-injection vulnerabilities are already in-scope for our [GitHub.com bounty](https://bounty.github.com/targets/github.html), we also accept bounty reports for novel [CSP](https://developers.google.com/web/fundamentals/security/csp/) bypasses affecting GitHub.com, even if they do not include a content-injection vulnerability. Using an intercepting proxy or your browser's developer tools, experiment with injecting content into the DOM. See if you can execute arbitrary JavaScript or exfiltrate sensitive page contents such as CSRF tokens. Reports of other previously-unknown impacts fro"
     },
     {
+     "identifier": "GitHub Enterprise Cloud",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "enterprise/*"
+     ],
+     "instruction": "GitHub Enterprise Cloud is the cloud-hosted version of GitHub Enterprise. It is designed for teams who want advanced authentication and permissions without managing infrastructure. More information about GitHub Enterprise Cloud is available at https://github.com/enterprise "
+    },
+    {
      "identifier": "GitHub Enterprise Server",
      "type": "HARDWARE",
      "bounty": true,
      "submission": true,
      "repos": [
+      "bounty/*",
       "enterprise/admin"
      ],
      "instruction": "GitHub Enterprise Server is the on-premise version of GitHub Enterprise. GitHub Enterprise Server shares a code-base with GitHub.com, is built on Ruby on Rails and leverages a number of open source technologies. GitHub Enterprise Server adds a number of features for enterprise infrastructures, including additional authentication backends and clustering options. Below is a subset of features unique to GitHub Enterprise that might be interesting to investigate. * Bypassing instance-wide authentication, also known as [*private mode*](https://help.github.com/enterprise/admin/guides/installation/en"
+    },
+    {
+     "identifier": "GitHub for mobile",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "mobile/*"
+     ],
+     "instruction": "Bring GitHub collaboration tools to your small screens with [GitHub for mobile](https://github.com/mobile)."
     },
     {
      "identifier": "education.github.com",
@@ -1293,6 +1544,7 @@
      "bounty": true,
      "submission": true,
      "repos": [
+      "./*",
       "education/classroom"
      ],
      "instruction": "GitHub Education offers a variety of tools to help educators and researchers work more effectively inside and outside of the classroom. More details are available at https://education.github.com/. GitHub Classroom is [open-source](https://github.com/education/classroom)"
@@ -1306,7 +1558,8 @@
    "url": "https://hackerone.com/security",
    "pays": true,
    "open": true,
-   "first_response_days": 2.0,
+   "first_response_days": 1.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "*.vpn.hackerone.net",
@@ -1346,6 +1599,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 4.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "ai-builder.hostinger.com",
@@ -1364,7 +1618,8 @@
    "url": "https://hackerone.com/hubspot",
    "pays": true,
    "open": true,
-   "first_response_days": 3.0,
+   "first_response_days": 2.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "chatspot.ai",
@@ -1384,6 +1639,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 15.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "chat.eu-east-1.indriverapp.com",
@@ -1403,6 +1659,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "kayak.ai",
@@ -1421,7 +1678,8 @@
    "url": "https://hackerone.com/krisp",
    "pays": true,
    "open": true,
-   "first_response_days": 7.0,
+   "first_response_days": 8.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "*.krisp.ai",
@@ -1520,7 +1778,11 @@
    "url": "https://hackerone.com/kubernetes",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [
+    "kubernetes/ingress-gce",
+    "kubernetes/ingress-nginx"
+   ],
    "assets": [
     {
      "identifier": "github.com/kubernetes-csi",
@@ -1528,14 +1790,24 @@
      "bounty": true,
      "submission": true,
      "repos": [
+      "kubernetes-csi/*",
       "kubernetes-csi/cluster-driver-registrar",
       "kubernetes-csi/csi-driver-fibre-channel",
       "kubernetes-csi/csi-driver-flex",
       "kubernetes-csi/csi-driver-host-path",
-      "kubernetes-csi/csi-driver-image-populator",
-      "kubernetes-csi/csi-driver-iscsi"
+      "kubernetes-csi/csi-driver-image-populator"
      ],
      "instruction": "Kubernetes CSI drivers & infrastructure. Not all repos are eligible for bounty. Eligible for bounty: - github.com/kubernetes-csi/external-provisioner - github.com/kubernetes-csi/external-snapshotter - github.com/kubernetes-csi/node-driver-registrar - github.com/kubernetes-csi/livenessprobe - github.com/kubernetes-csi/csi-release-tools - github.com/kubernetes-csi/csi-lib-utils - github.com/kubernetes-csi/kubernetes-csi.github.io - github.com/kubernetes-csi/docs Ineligible: - github.com/kubernetes-csi/driver-registrar (deprecated) - github.com/kubernetes-csi/csi-test - github.com/kubernetes-csi/"
+    },
+    {
+     "identifier": "github.com/kubernetes-retired",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes-retired/*"
+     ],
+     "instruction": "The retired projects are no longer maintained"
     },
     {
      "identifier": "https://github.com/kubernetes-client",
@@ -1543,12 +1815,43 @@
      "bounty": true,
      "submission": true,
      "repos": [
+      "kubernetes-client/*",
       "kubernetes-client/gen",
       "kubernetes-client/java",
       "kubernetes-client/python",
       "kubernetes-client/python-base"
      ],
      "instruction": "Kubernetes client libraries. The stable libraries are eligible for bounty, including: - https://github.com/kubernetes-client/python - https://github.com/kubernetes-client/java Supporting libraries are also eligible: - https://github.com/kubernetes-client/gen - https://github.com/kubernetes-client/python-base All other libraries are ineligible for bounty due to the alpha status or work in progress status."
+    },
+    {
+     "identifier": "https://github.com/kubernetes-incubator",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes-incubator/*"
+     ],
+     "instruction": "The kubernetes-incubator process is deprecated."
+    },
+    {
+     "identifier": "https://github.com/kubernetes-security",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "kubernetes-security/*"
+     ],
+     "instruction": "Unauthorized access (read or write) to any repositories under the kubernetes-security github organization is eligible."
+    },
+    {
+     "identifier": "https://github.com/kubernetes-sigs",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "kubernetes-sigs/*"
+     ],
+     "instruction": "Unless explicitly listed as an eligible asset, repositories under the kubernetes-sigs github org are not eligible for bounty."
     },
     {
      "identifier": "https://github.com/kubernetes/api",
@@ -2017,6 +2320,7 @@
      "bounty": false,
      "submission": true,
      "repos": [
+      "kubernetes/*",
       "kubernetes/kubernetes-template-project"
      ],
      "instruction": "A template for starting new projects on the github.com/kubernetes organization"
@@ -2215,63 +2519,13 @@
   },
   {
    "platform": "hackerone",
-   "name": "Matomo",
-   "handle": "matomo",
-   "url": "https://hackerone.com/matomo",
-   "pays": true,
-   "open": true,
-   "first_response_days": 14.0,
-   "assets": [
-    {
-     "identifier": "https://github.com/matomo-org/developer-documentation",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "matomo-org/developer-documentation"
-     ],
-     "instruction": "Developer Documentation. Vulnerabilities are only in scope in case they affect https://developer.matomo.org/"
-    },
-    {
-     "identifier": "https://github.com/matomo-org/docker",
-     "type": "URL",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "matomo-org/docker"
-     ],
-     "instruction": " Official Docker project for Matomo Analytics "
-    },
-    {
-     "identifier": "https://github.com/matomo-org/matomo",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "matomo-org/matomo"
-     ],
-     "instruction": "this repository contains the source code of Matomo Analytics"
-    },
-    {
-     "identifier": "https://github.com/matomo-org/tracker-proxy",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "matomo-org/tracker-proxy"
-     ],
-     "instruction": "Matomo Tracker Proxy"
-    }
-   ]
-  },
-  {
-   "platform": "hackerone",
    "name": "MongoDB",
    "handle": "mongodb",
    "url": "https://hackerone.com/mongodb",
    "pays": true,
    "open": true,
-   "first_response_days": 2.0,
+   "first_response_days": 1.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Evergreen",
@@ -2315,9 +2569,36 @@
      "bounty": true,
      "submission": true,
      "repos": [
+      "mongodb/*",
       "mongodb/kingfisher"
      ],
      "instruction": "[Non-Core] Only github.com/mongodb is considered to be eligible for bounty. Other MongoDB owned repositories are in scope, but not eligible for bounty. https://github.com/mongodb/kingfisher is out of scope and not eligible for bounty. "
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "MoonPay ",
+   "handle": "moonpay",
+   "url": "https://hackerone.com/moonpay",
+   "pays": true,
+   "open": true,
+   "first_response_days": 28.0,
+   "out_of_scope": [
+    "moonpay/devops-challenge",
+    "moonpay/moonpay-demo-integrations",
+    "moonpay/moonpay-sign"
+   ],
+   "assets": [
+    {
+     "identifier": "https://github.com/moonpay",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "moonpay/*"
+     ],
+     "instruction": "Archived repositories are excluded and considered out of scope."
     }
    ]
   },
@@ -2328,7 +2609,12 @@
    "url": "https://hackerone.com/netflix",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [
+    "Netflix/dispatch",
+    "netflix/consoleme",
+    "netflix/weep"
+   ],
    "assets": [
     {
      "identifier": "Open Source - Atlas",
@@ -2369,7 +2655,11 @@
    "url": "https://hackerone.com/nextcloud",
    "pays": true,
    "open": true,
-   "first_response_days": 14.0,
+   "first_response_days": 11.0,
+   "out_of_scope": [
+    "daita/files_fulltextsearch_tesseract",
+    "drone/drone"
+   ],
    "assets": [
     {
      "identifier": "apps.nextcloud.com",
@@ -3139,7 +3429,8 @@
    "url": "https://hackerone.com/nodejs",
    "pays": true,
    "open": true,
-   "first_response_days": 88.0,
+   "first_response_days": 70.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/nodejs/node",
@@ -3160,7 +3451,8 @@
    "url": "https://hackerone.com/notion",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Notion AI",
@@ -3187,7 +3479,10 @@
    "url": "https://hackerone.com/okg",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 2.0,
+   "out_of_scope": [
+    "okx/*"
+   ],
    "assets": [
     {
      "identifier": "https://github.com/okx/go-wallet-sdk",
@@ -3208,7 +3503,8 @@
    "url": "https://hackerone.com/omarchy",
    "pays": true,
    "open": true,
-   "first_response_days": 39.0,
+   "first_response_days": 54.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/omacom/omarchy",
@@ -3224,12 +3520,35 @@
   },
   {
    "platform": "hackerone",
+   "name": "Ping Identity",
+   "handle": "pingidentity",
+   "url": "https://hackerone.com/pingidentity",
+   "pays": true,
+   "open": true,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
+   "assets": [
+    {
+     "identifier": "Ping Identity Docker Images",
+     "type": "OTHER",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "pingidentity/bug-bounty-server-profiles"
+     ],
+     "instruction": "Only assets available here are in scope: https://github.com/pingidentity/bug-bounty-server-profiles/"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
    "name": "Plaid",
    "handle": "plaid",
    "url": "https://hackerone.com/plaid",
    "pays": true,
    "open": true,
-   "first_response_days": 3.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/plaid/plaid-link-android",
@@ -3291,6 +3610,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 10.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "ai.portswigger.net",
@@ -3310,6 +3630,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Penny",
@@ -3323,33 +3644,13 @@
   },
   {
    "platform": "hackerone",
-   "name": "Reddit",
-   "handle": "reddit",
-   "url": "https://hackerone.com/reddit",
-   "pays": true,
-   "open": true,
-   "first_response_days": 1.0,
-   "assets": [
-    {
-     "identifier": "api.reddit.com",
-     "type": "URL",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "reddit-archive/reddit"
-     ],
-     "instruction": "[Core asset] The Reddit API is used for programmatic access. Please use your own test accounts and do not try to access the private data of other users/mods/admins or Reddit employees. Authentication ([OAUTH](https://github.com/reddit-archive/reddit/wiki/OAuth2)) and authorization are especially important. Docs are available at: https://www.reddit.com/dev/api Please follow Reddit's [rules for API access](https://github.com/reddit-archive/reddit/wiki/API)."
-    }
-   ]
-  },
-  {
-   "platform": "hackerone",
    "name": "Ruby",
    "handle": "ruby",
    "url": "https://hackerone.com/ruby",
    "pays": true,
    "open": true,
-   "first_response_days": 107.0,
+   "first_response_days": 61.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/ruby/ruby",
@@ -3365,30 +3666,23 @@
   },
   {
    "platform": "hackerone",
-   "name": "Slack",
-   "handle": "slack",
-   "url": "https://hackerone.com/slack",
+   "name": "Shopify",
+   "handle": "shopify",
+   "url": "https://hackerone.com/shopify",
    "pays": true,
    "open": true,
-   "first_response_days": null,
+   "first_response_days": 95.0,
+   "out_of_scope": [],
    "assets": [
     {
-     "identifier": "https://apps.apple.com/us/app/quip-docs-chat-sheets/id647922896",
-     "type": "APPLE_STORE_APP_ID",
-     "bounty": true,
-     "submission": true,
-     "repos": [],
-     "instruction": "Only accepting Critical reports as of 2023-12-01"
-    },
-    {
-     "identifier": "https://github.com/slackhq/nebula",
+     "identifier": "https://github.com/Shopify/*",
      "type": "SOURCE_CODE",
      "bounty": true,
      "submission": true,
      "repos": [
-      "slackhq/nebula"
+      "Shopify/*"
      ],
-     "instruction": "Accepting Critical severity ONLY as of 2026-05-27. Refer to Out of Scope section for detailed guidance"
+     "instruction": "Environment: Non-core Public repositories available under the Shopify organization in Github."
     }
    ]
   },
@@ -3399,7 +3693,8 @@
    "url": "https://hackerone.com/sorare",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "api.sorare.com",
@@ -3425,12 +3720,89 @@
   },
   {
    "platform": "hackerone",
+   "name": "SpaceXSI",
+   "handle": "spacexsi",
+   "url": "https://hackerone.com/spacexsi",
+   "pays": true,
+   "open": true,
+   "first_response_days": 28.0,
+   "out_of_scope": [],
+   "assets": [
+    {
+     "identifier": "*.x.ai",
+     "type": "WILDCARD",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "accounts.x.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai.x.GrokApp",
+     "type": "APPLE_STORE_APP_ID",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Grok iOS App"
+    },
+    {
+     "identifier": "ai.x.grok",
+     "type": "GOOGLE_PLAY_APP_ID",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Grok iOS App"
+    },
+    {
+     "identifier": "ai.x.grok.bot",
+     "type": "GOOGLE_PLAY_APP_ID",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": "Grok Bot Android App"
+    },
+    {
+     "identifier": "chat.x.com",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "console.x.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "x.ai",
+     "type": "URL",
+     "bounty": true,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
    "name": "Spotify",
    "handle": "spotify",
    "url": "https://hackerone.com/spotify",
    "pays": true,
    "open": true,
-   "first_response_days": 13.0,
+   "first_response_days": 10.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Android SDK",
@@ -3491,7 +3863,8 @@
    "url": "https://hackerone.com/stripe",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Munkisrv Open Source Project",
@@ -3502,16 +3875,6 @@
       "stripe/munkisrv"
      ],
      "instruction": "https://github.com/stripe/munkisrv Stripe's munkisrv open source project is in scope but severity is evaluated using Stripe specific threat models based on how it is used internally. Reports would have to demonstrate impact to Stripe's internal usage of munkisrv as a Munki repository server to be considered in scope. Examples would include a signed URL bypass, unauthorized access to CloudFront resources, and other vulnerabilities that would impact Stripe's internal usage."
-    },
-    {
-     "identifier": "Smokescreen Open Source Project",
-     "type": "OTHER",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stripe/smokescreen"
-     ],
-     "instruction": "https://github.com/stripe/smokescreen Stripe's Smokescreen open source project is in scope but severity is evaluated using Stripe specific threat models based on how it is used internally. Reports would have to demonstrate impact to Stripe's internal usage of Smokescreen as an egress proxy to be considered in scope. Examples would include a domain allowlist bypass and SSRF where an external attacker could impact Stripe's internal usage. DoS vulnerabilities are out of scope."
     },
     {
      "identifier": "Stripe Billing",
@@ -3555,16 +3918,6 @@
       "stripe/elements-examples"
      ],
      "instruction": "Secure frontend UI component Docs: https://stripe.com/docs/stripe-js Sample Stripe Elements application: [stripe/elements-examples](https://github.com/stripe/elements-examples): Stripe Elements examples"
-    },
-    {
-     "identifier": "Stripe Open Source",
-     "type": "OTHER",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stripe/munkisrv"
-     ],
-     "instruction": "Open source projects authored or maintained by Stripe. Only non-archived and non-demo/non-sample projects are in scope. In addition, if a project's README states that the project is not eligible for bug bounty rewards, reports targeting it will be categorized as Informational. Projects forked from upstream sources are not in scope unless the reported functionality is used by Stripe. Bounty eligibility is restricted to supported main branches, active marketplace releases, and the latest published package releases. Missing security controls in starter code such as CSRF middleware, CSP headers, a"
     },
     {
      "identifier": "Stripe Payments",
@@ -3623,8 +3976,21 @@
    "url": "https://hackerone.com/toolsforhumanity",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [
+    "worldcoin/orb-hardware"
+   ],
    "assets": [
+    {
+     "identifier": "https://github.com/worldcoin",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "worldcoin/*"
+     ],
+     "instruction": "**Secondary Asset** Worldcoin Foundation-owned asset"
+    },
     {
      "identifier": "https://github.com/worldcoin/orb-core",
      "type": "SOURCE_CODE",
@@ -3694,6 +4060,16 @@
       "worldcoin/orb-software"
      ],
      "instruction": "**Primary Asset**"
+    },
+    {
+     "identifier": "https://github.com/worldfnd/provekit",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "worldfnd/provekit"
+     ],
+     "instruction": ""
     }
    ]
   },
@@ -3705,6 +4081,7 @@
    "pays": true,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/tronprotocol/java-tron",
@@ -3720,182 +4097,23 @@
   },
   {
    "platform": "hackerone",
-   "name": "Twilio",
-   "handle": "twilio",
-   "url": "https://hackerone.com/twilio",
+   "name": "Valve",
+   "handle": "valve",
+   "url": "https://hackerone.com/valve",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
-     "identifier": "github.com/stytchauth/is-agent",
+     "identifier": "https://github.com/valvesoftware",
      "type": "SOURCE_CODE",
-     "bounty": true,
+     "bounty": false,
      "submission": true,
      "repos": [
-      "stytchauth/is-agent"
+      "valvesoftware/*"
      ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-android",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-android"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-browser",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-browser"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-dotnet",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-dotnet"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-go",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-go"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-ios",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-ios"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-ios-dfp",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-ios-dfp"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-java",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-java"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-management-go",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-management-go"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-management-python",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-management-python"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-mobile",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-mobile"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-node",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-node"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-php",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-php"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-python",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-python"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-ruby",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-ruby"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/stytch-rust",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/stytch-rust"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "github.com/stytchauth/terraform-provider-stytch",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "stytchauth/terraform-provider-stytch"
-     ],
-     "instruction": ""
+     "instruction": "We are happy to receive reports on code assets, but to be eligible for bounty they must be accompanied by a working POC against a shipping product."
     }
    ]
   },
@@ -3906,8 +4124,19 @@
    "url": "https://hackerone.com/vercel",
    "pays": true,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
+    {
+     "identifier": "https://github.com/vercel-labs/**",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "vercel-labs/**"
+     ],
+     "instruction": "Only non-experimental repos"
+    },
     {
      "identifier": "https://github.com/better-auth/better-auth",
      "type": "SOURCE_CODE",
@@ -3959,6 +4188,16 @@
      "instruction": ""
     },
     {
+     "identifier": "https://github.com/vercel",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "vercel/*"
+     ],
+     "instruction": "If you have found a repository configuration issue (e.g. vulnerable GitHub Action), please report this here. Out of scope: - Vulnerable/outdated dependencies - Best practices - Bugs in the code itself: please report this to our responsible disclosure program instead."
+    },
+    {
      "identifier": "https://github.com/vercel-labs/agent-skills",
      "type": "SOURCE_CODE",
      "bounty": true,
@@ -3985,16 +4224,6 @@
      "submission": true,
      "repos": [
       "vercel/ai"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "https://github.com/vercel/async-sema",
-     "type": "SOURCE_CODE",
-     "bounty": true,
-     "submission": true,
-     "repos": [
-      "vercel/async-sema"
      ],
      "instruction": ""
     },
@@ -4098,6 +4327,9 @@
    "pays": true,
    "open": true,
    "first_response_days": null,
+   "out_of_scope": [
+    "wordpress-mobile/*"
+   ],
    "assets": [
     {
      "identifier": "Create Block Theme",
@@ -4110,6 +4342,16 @@
      "instruction": "The Create Block Theme plugin at https://github.com/WordPress/create-block-theme. Issues are in scope only if they can be exploited without an authenticated user account. Issues that require authenticated roles like Contributor+ or those that can only be granted by an admin are ineligible."
     },
     {
+     "identifier": "GlotPress",
+     "type": "SOURCE_CODE",
+     "bounty": true,
+     "submission": true,
+     "repos": [
+      "GlotPress/*"
+     ],
+     "instruction": "All code located under [the GlotPress organization](https://github.com/GlotPress/) on GitHub. The most important target is the `glotpress-wp` repository. Other repositories are in scope, but may have a lower importance. Issues are in scope only if they can be exploited without an authenticated user account. Issues that require authenticated roles like Contributor+ or those that can only be granted by an admin are ineligible unless you can demonstrate a significant and high impact escalation, like a clear path to admin escalation or remote code execution."
+    },
+    {
      "identifier": "Gutenberg",
      "type": "SOURCE_CODE",
      "bounty": true,
@@ -4118,6 +4360,16 @@
       "WordPress/gutenberg"
      ],
      "instruction": "Download source code from https://github.com/WordPress/gutenberg"
+    },
+    {
+     "identifier": "Other github.com/wordpress repos",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "wordpress/*"
+     ],
+     "instruction": "Please check all other assets before using this one. This only covers repos under https://github.com/wordpress that are not covered by any other asset. Issues are in scope only if they can be exploited without an authenticated user account. Issues that require authenticated roles like Contributor+ or those that can only be granted by an admin are ineligible."
     },
     {
      "identifier": "Playground",
@@ -4148,81 +4400,16 @@
       "WordPress/secure-custom-fields"
      ],
      "instruction": "The Secure Custom Fields plugin at https://github.com/WordPress/secure-custom-fields. Issues are in scope only if they can be exploited without an authenticated user account. Issues that require authenticated roles like Contributor+ or those that can only be granted by an admin are ineligible unless you can demonstrate a significant and high impact escalation, like a clear path to admin escalation or remote code execution."
-    }
-   ]
-  },
-  {
-   "platform": "hackerone",
-   "name": "X / xAI",
-   "handle": "spacexsi",
-   "url": "https://hackerone.com/spacexsi",
-   "pays": true,
-   "open": true,
-   "first_response_days": 29.0,
-   "assets": [
-    {
-     "identifier": "*.x.ai",
-     "type": "WILDCARD",
-     "bounty": true,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
     },
     {
-     "identifier": "accounts.x.ai",
-     "type": "URL",
+     "identifier": "WP-CLI",
+     "type": "SOURCE_CODE",
      "bounty": true,
      "submission": true,
-     "repos": [],
-     "instruction": ""
-    },
-    {
-     "identifier": "ai.x.GrokApp",
-     "type": "APPLE_STORE_APP_ID",
-     "bounty": true,
-     "submission": true,
-     "repos": [],
-     "instruction": "Grok iOS App"
-    },
-    {
-     "identifier": "ai.x.grok",
-     "type": "GOOGLE_PLAY_APP_ID",
-     "bounty": true,
-     "submission": true,
-     "repos": [],
-     "instruction": "Grok iOS App"
-    },
-    {
-     "identifier": "ai.x.grok.bot",
-     "type": "GOOGLE_PLAY_APP_ID",
-     "bounty": true,
-     "submission": true,
-     "repos": [],
-     "instruction": "Grok Bot Android App"
-    },
-    {
-     "identifier": "chat.x.com",
-     "type": "URL",
-     "bounty": true,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
-    },
-    {
-     "identifier": "console.x.ai",
-     "type": "URL",
-     "bounty": true,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
-    },
-    {
-     "identifier": "x.ai",
-     "type": "URL",
-     "bounty": true,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
+     "repos": [
+      "wp-cli/*"
+     ],
+     "instruction": "All code located under [the WP-CLI organization](https://github.com/wp-cli) on GitHub. The most important targets are the main `wp-cli` repository, and any repositories for commands that are bundled with the distributed `wp-cli` source code, like `cache-command`, `scaffold-command`, etc. Other repositories are in scope, but may have a lower importance."
     }
    ]
   },
@@ -4233,7 +4420,8 @@
    "url": "https://hackerone.com/aegean_airlines_vdp",
    "pays": false,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "agent.travelpackages.aegeanair.com",
@@ -4261,6 +4449,7 @@
    "pays": false,
    "open": true,
    "first_response_days": null,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Fable 5.2",
@@ -4319,7 +4508,8 @@
    "url": "https://hackerone.com/aws_vdp",
    "pays": false,
    "open": true,
-   "first_response_days": 230.0,
+   "first_response_days": 273.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "AWS Backint Agent",
@@ -4378,12 +4568,42 @@
      "instruction": ""
     },
     {
+     "identifier": "https://github.com/amazon-research/",
+     "type": "OTHER",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "amazon-research/*"
+     ],
+     "instruction": ""
+    },
+    {
      "identifier": "https://github.com/amazonlinux/amazon-linux-2023",
      "type": "SOURCE_CODE",
      "bounty": false,
      "submission": true,
      "repos": [
       "amazonlinux/amazon-linux-2023"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws-actions/*",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws-actions/*"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/aws-samples",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "aws-samples/*"
      ],
      "instruction": ""
     },
@@ -4466,6 +4686,36 @@
       "aws/s2n-tls"
      ],
      "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/awslabs/*",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "awslabs/*"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/deepjavalibrary/*",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "deepjavalibrary/*"
+     ],
+     "instruction": ""
+    },
+    {
+     "identifier": "https://github.com/strands-agents/*",
+     "type": "WILDCARD",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "strands-agents/*"
+     ],
+     "instruction": ""
     }
    ]
   },
@@ -4476,7 +4726,33 @@
    "url": "https://hackerone.com/bitwarden",
    "pays": false,
    "open": true,
-   "first_response_days": 15.0,
+   "first_response_days": 19.0,
+   "out_of_scope": [
+    "bitwarden/.github",
+    "bitwarden/agent-access",
+    "bitwarden/akd-watch",
+    "bitwarden/autopush-manager",
+    "bitwarden/bitwarden-russh",
+    "bitwarden/passwordless-authenticator-research",
+    "bitwarden/passwordless-blazor",
+    "bitwarden/passwordless-blazor-webassembly",
+    "bitwarden/passwordless-caniuse",
+    "bitwarden/passwordless-client-js",
+    "bitwarden/passwordless-demo-backend",
+    "bitwarden/passwordless-devops",
+    "bitwarden/passwordless-docs",
+    "bitwarden/passwordless-dotnet",
+    "bitwarden/passwordless-java",
+    "bitwarden/passwordless-nodejs",
+    "bitwarden/passwordless-python",
+    "bitwarden/passwordless-react-example",
+    "bitwarden/passwordless-server",
+    "bitwarden/phishing-test-page",
+    "bitwarden/rotation-daemon",
+    "passwordless/*",
+    "passwordless/passwordless-dotnet-example",
+    "passwordless/webauthn-fido2-key-remover"
+   ],
    "assets": [
     {
      "identifier": "Bitwarden Browser Extension",
@@ -4710,7 +4986,8 @@
    "url": "https://hackerone.com/cbre",
    "pays": false,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "agent.cbre.com",
@@ -4745,7 +5022,8 @@
    "url": "https://hackerone.com/clarivate",
    "pays": false,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "appliedhealthintelligence.ai",
@@ -4773,6 +5051,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "*.cognition.ai",
@@ -4799,7 +5078,8 @@
    "url": "https://hackerone.com/concretecms",
    "pays": false,
    "open": true,
-   "first_response_days": 92.0,
+   "first_response_days": 44.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/concrete5/concrete5",
@@ -4821,6 +5101,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 2.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/curl/curl",
@@ -4836,12 +5117,35 @@
   },
   {
    "platform": "hackerone",
+   "name": "DailyPay VDP",
+   "handle": "dailypay_vdp",
+   "url": "https://hackerone.com/dailypay_vdp",
+   "pays": false,
+   "open": true,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
+   "assets": [
+    {
+     "identifier": "https://github.com/dailypay/*",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "dailypay/*"
+     ],
+     "instruction": ""
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
    "name": "DefectDojo",
    "handle": "defectdojo",
    "url": "https://hackerone.com/defectdojo",
    "pays": false,
    "open": true,
-   "first_response_days": 115.0,
+   "first_response_days": 112.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/DefectDojo/django-DefectDojo",
@@ -4863,6 +5167,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/duckduckgo/duckduckgo-privacy-extension",
@@ -4884,6 +5189,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Player Support Chatbot",
@@ -4910,7 +5216,8 @@
    "url": "https://hackerone.com/ferrero",
    "pays": false,
    "open": true,
-   "first_response_days": 4.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://preprod.nutella.ai/admin/#/",
@@ -4930,6 +5237,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "copilot.cardpointe.com",
@@ -4997,68 +5305,10 @@
    "pays": false,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://range.hackthebox.ai/",
-     "type": "URL",
-     "bounty": false,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
-    }
-   ]
-  },
-  {
-   "platform": "hackerone",
-   "name": "ION Group",
-   "handle": "ion",
-   "url": "https://hackerone.com/ion",
-   "pays": false,
-   "open": true,
-   "first_response_days": 1.0,
-   "assets": [
-    {
-     "identifier": "ai-u.spaziodati.eu",
-     "type": "URL",
-     "bounty": false,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
-    },
-    {
-     "identifier": "ai.spaziodati.eu",
-     "type": "URL",
-     "bounty": false,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
-    },
-    {
-     "identifier": "atoka-mcp-extended.spaziodati.eu",
-     "type": "URL",
-     "bounty": false,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
-    },
-    {
-     "identifier": "atoka-mcp-limited.spaziodati.eu",
-     "type": "URL",
-     "bounty": false,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
-    },
-    {
-     "identifier": "llm-webui.spaziodati.eu",
-     "type": "URL",
-     "bounty": false,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
-    },
-    {
-     "identifier": "lume-mcp.spaziodati.eu",
      "type": "URL",
      "bounty": false,
      "submission": true,
@@ -5074,7 +5324,8 @@
    "url": "https://hackerone.com/john-deere",
    "pays": false,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "ai-gateway-moxie-mcp.ae-frontier-ai-gateway-devl-vpn.use1.e18.c01.johndeerecloud.com",
@@ -5118,6 +5369,14 @@
     },
     {
      "identifier": "ai-quest.deere.com",
+     "type": "URL",
+     "bounty": false,
+     "submission": true,
+     "repos": [],
+     "instruction": ""
+    },
+    {
+     "identifier": "ai-studio-backend.itm-ai-studio-devl-vpn2.use1.e29.c01.johndeerecloud.com",
      "type": "URL",
      "bounty": false,
      "submission": true,
@@ -5422,6 +5681,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 1.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "*.graphus.ai",
@@ -5441,6 +5701,7 @@
    "pays": false,
    "open": true,
    "first_response_days": null,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "kkr.ai",
@@ -5460,6 +5721,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "chat.latamairlines.com",
@@ -5478,7 +5740,8 @@
    "url": "https://hackerone.com/lovable-vdp",
    "pays": false,
    "open": true,
-   "first_response_days": 2.0,
+   "first_response_days": 8.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "mcp.lovable.dev",
@@ -5497,7 +5760,8 @@
    "url": "https://hackerone.com/mintel",
    "pays": false,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://policy-agent.mintel.com",
@@ -5516,7 +5780,8 @@
    "url": "https://hackerone.com/mtn_group",
    "pays": false,
    "open": true,
-   "first_response_days": 25.0,
+   "first_response_days": 16.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "http://www.mtn.co.za/business/ebu-prepaid/agent",
@@ -5551,7 +5816,8 @@
    "url": "https://hackerone.com/nebius_ai_vdp",
    "pays": false,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/nebius/gosdk",
@@ -5613,6 +5879,7 @@
    "pays": false,
    "open": true,
    "first_response_days": null,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/OpenMage/magento-lts",
@@ -5634,6 +5901,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/rundeck/rundeck",
@@ -5659,33 +5927,13 @@
   },
   {
    "platform": "hackerone",
-   "name": "phpBB",
-   "handle": "phpbb",
-   "url": "https://hackerone.com/phpbb",
-   "pays": false,
-   "open": true,
-   "first_response_days": 123.0,
-   "assets": [
-    {
-     "identifier": "https://github.com/phpbb/phpbb",
-     "type": "SOURCE_CODE",
-     "bounty": false,
-     "submission": true,
-     "repos": [
-      "phpbb/phpbb"
-     ],
-     "instruction": "The Admin Control Panel allows adminstrators to create custom BBcodes. This feature also allows the use of JavaScript, therefore XSS created by an adminstrator is out of scope."
-    }
-   ]
-  },
-  {
-   "platform": "hackerone",
    "name": "Picsart",
    "handle": "picsart",
    "url": "https://hackerone.com/picsart",
    "pays": false,
    "open": true,
-   "first_response_days": 1.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "ai.picsart.com",
@@ -5704,7 +5952,8 @@
    "url": "https://hackerone.com/redis-vdp",
    "pays": false,
    "open": true,
-   "first_response_days": 5.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Redis Community Edition",
@@ -5725,7 +5974,8 @@
    "url": "https://hackerone.com/revive_adserver",
    "pays": false,
    "open": true,
-   "first_response_days": 20.0,
+   "first_response_days": 18.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/revive-adserver/revive-adserver",
@@ -5746,7 +5996,8 @@
    "url": "https://hackerone.com/rails",
    "pays": false,
    "open": true,
-   "first_response_days": 11.0,
+   "first_response_days": 7.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/rails/rails",
@@ -5767,7 +6018,8 @@
    "url": "https://hackerone.com/rubygems",
    "pays": false,
    "open": true,
-   "first_response_days": 402.0,
+   "first_response_days": 391.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/rubygems/rubygems",
@@ -5788,7 +6040,8 @@
    "url": "https://hackerone.com/semtech",
    "pays": false,
    "open": true,
-   "first_response_days": 2.0,
+   "first_response_days": 1.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Any LoRa Software product",
@@ -5823,6 +6076,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "mcp.singlestore.com",
@@ -5846,44 +6100,26 @@
   },
   {
    "platform": "hackerone",
-   "name": "Solidus",
-   "handle": "solidus",
-   "url": "https://hackerone.com/solidus",
-   "pays": false,
-   "open": true,
-   "first_response_days": 67.0,
-   "assets": [
-    {
-     "identifier": "https://github.com/solidusio/solidus",
-     "type": "SOURCE_CODE",
-     "bounty": false,
-     "submission": true,
-     "repos": [
-      "solidusio/solidus"
-     ],
-     "instruction": ""
-    },
-    {
-     "identifier": "https://github.com/solidusio/solidus_auth_devise",
-     "type": "SOURCE_CODE",
-     "bounty": false,
-     "submission": true,
-     "repos": [
-      "solidusio/solidus_auth_devise"
-     ],
-     "instruction": ""
-    }
-   ]
-  },
-  {
-   "platform": "hackerone",
    "name": "Supabase",
    "handle": "supabase",
    "url": "https://hackerone.com/supabase",
    "pays": false,
    "open": true,
-   "first_response_days": 99.0,
+   "first_response_days": 91.0,
+   "out_of_scope": [
+    "supabase-community/*"
+   ],
    "assets": [
+    {
+     "identifier": "https://github.com/supabase",
+     "type": "SOURCE_CODE",
+     "bounty": false,
+     "submission": true,
+     "repos": [
+      "supabase/*"
+     ],
+     "instruction": ""
+    },
     {
      "identifier": "https://mcp.supabase.com/mcp",
      "type": "URL",
@@ -5902,6 +6138,7 @@
    "pays": false,
    "open": true,
    "first_response_days": 1.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "Nessus Agent",
@@ -5915,43 +6152,44 @@
   },
   {
    "platform": "hackerone",
-   "name": "Vectra AI, Inc. (Response)",
-   "handle": "vectra_ai_vdp",
-   "url": "https://hackerone.com/vectra_ai_vdp",
+   "name": "TomTom",
+   "handle": "tomtom",
+   "url": "https://hackerone.com/tomtom",
    "pays": false,
    "open": true,
-   "first_response_days": null,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
-     "identifier": "*.vectra-svc.ai",
-     "type": "WILDCARD",
+     "identifier": "https://github.com/tomtom-international/*",
+     "type": "SOURCE_CODE",
      "bounty": false,
      "submission": true,
-     "repos": [],
-     "instruction": "Vectra domain used for various services, if you have identified something interesting or impactful on this primary domain or on one of the subdomians let us know!"
-    },
+     "repos": [
+      "tomtom-international/*"
+     ],
+     "instruction": "All public repositories in tomtom-international github org are in scope excluding the archived repositories"
+    }
+   ]
+  },
+  {
+   "platform": "hackerone",
+   "name": "U.S. Department of State",
+   "handle": "us-department-of-state",
+   "url": "https://hackerone.com/us-department-of-state",
+   "pays": false,
+   "open": true,
+   "first_response_days": 1.0,
+   "out_of_scope": [],
+   "assets": [
     {
-     "identifier": "*.vectra.ai",
-     "type": "WILDCARD",
+     "identifier": "https://github.com/USStateDept",
+     "type": "SOURCE_CODE",
      "bounty": false,
      "submission": true,
-     "repos": [],
-     "instruction": "Found something interesting or impactful on our primary or subdomains let us know!"
-    },
-    {
-     "identifier": "https://203074349567.uw2.portal.vectra.ai/api",
-     "type": "API",
-     "bounty": false,
-     "submission": true,
-     "repos": [],
-     "instruction": ""
-    },
-    {
-     "identifier": "vectra.ai",
-     "type": "URL",
-     "bounty": false,
-     "submission": true,
-     "repos": [],
+     "repos": [
+      "USStateDept/*"
+     ],
      "instruction": ""
     }
    ]
@@ -5963,7 +6201,8 @@
    "url": "https://hackerone.com/veeam",
    "pays": false,
    "open": true,
-   "first_response_days": 7.0,
+   "first_response_days": 0.0,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "*.securiti.ai",
@@ -5983,6 +6222,7 @@
    "pays": false,
    "open": true,
    "first_response_days": null,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/bwillis/versioncake",
@@ -6004,6 +6244,7 @@
    "pays": false,
    "open": true,
    "first_response_days": null,
+   "out_of_scope": [],
    "assets": [
     {
      "identifier": "https://github.com/WorldHealthOrganization/app",
@@ -6013,25 +6254,6 @@
      "repos": [
       "WorldHealthOrganization/app"
      ],
-     "instruction": ""
-    }
-   ]
-  },
-  {
-   "platform": "hackerone",
-   "name": "Zebra VDP",
-   "handle": "zebra_vdp",
-   "url": "https://hackerone.com/zebra_vdp",
-   "pays": false,
-   "open": true,
-   "first_response_days": 1.0,
-   "assets": [
-    {
-     "identifier": "*.antuit.ai",
-     "type": "WILDCARD",
-     "bounty": false,
-     "submission": true,
-     "repos": [],
      "instruction": ""
     }
    ]

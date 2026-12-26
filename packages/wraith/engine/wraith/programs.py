@@ -39,6 +39,15 @@ def slug(value: str) -> str | None:
     return f"{m.group(1)}/{m.group(2)}".lower() if m else None
 
 
+def _repo_in_scope(pattern: str, want: str) -> bool:
+    """Exact repo, or a wildcard scope such as ``strands-agents/*`` / ``vercel-labs/**``."""
+    pat = (pattern or "").lower()
+    if "*" in pat or "?" in pat:
+        import fnmatch
+        return fnmatch.fnmatchcase(want, pat)
+    return pat == want
+
+
 def match_repo(value: str) -> list[dict]:
     """Programs whose in-scope assets include this repository."""
     want = slug(value)
@@ -46,9 +55,11 @@ def match_repo(value: str) -> list[dict]:
         return []
     out = []
     for p in _load().get("programs") or []:
+        if any(_repo_in_scope(x, want) for x in p.get("out_of_scope") or []):
+            continue
         for a in p.get("assets") or []:
             for repo in a.get("repos") or []:
-                if repo.lower() == want:
+                if _repo_in_scope(repo, want):
                     out.append({
                         "program": p["name"], "platform": p["platform"], "url": p["url"],
                         "pays": p["pays"], "asset": a.get("identifier"),
