@@ -15,8 +15,21 @@ from .prove import LEVEL_ORDER, cvss_base
 from .util import jsonl, now, read_json, read_jsonl, uid, write_json
 
 
+_AXIS_RANK = {"N": 0, "L": 1, "H": 2}
+
+
 def _axes(proof: dict) -> dict:
-    return {a: "H" for a, v in AXES.get(proof.get("tactic", ""), {}).items() if v == "H"}
+    out = {a: "H" for a, v in AXES.get(proof.get("tactic", ""), {}).items() if v == "H"}
+    # keep the CIA axes the grader already assigned to the proof's CVSS vector;
+    # the tactic table alone can be narrower (config_write is C:H/I:H/A:H).
+    for part in str(proof.get("cvss_vector") or "").split("/"):
+        if ":" not in part:
+            continue
+        k, v = part.split(":", 1)
+        if k in ("C", "I", "A") and v in _AXIS_RANK:
+            if _AXIS_RANK[v] > _AXIS_RANK.get(out.get(k, "N"), 0):
+                out[k] = v
+    return out
 
 
 def compose(run_dirs: list[Path], out_root: Path, repo: str = "", boundary: str = "") -> dict:
@@ -31,7 +44,9 @@ def compose(run_dirs: list[Path], out_root: Path, repo: str = "", boundary: str 
 
     axes: dict[str, str] = {}
     for _, p in proofs:
-        axes.update(_axes(p))
+        for a, v in _axes(p).items():
+            if _AXIS_RANK.get(v, 0) > _AXIS_RANK.get(axes.get(a, "N"), 0):
+                axes[a] = v
     vector = ("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/"
               f"C:{axes.get('C', 'N')}/I:{axes.get('I', 'N')}/A:{axes.get('A', 'N')}")
 

@@ -1986,6 +1986,24 @@ class TestCompose(Tmp):
         self.assertTrue((Path(out["dir"]) / "proof.json").exists())
         self.assertEqual(len((Path(out["dir"]) / "traffic.jsonl").read_text().splitlines()), 3)
 
+    def test_single_config_write_keeps_full_cia_vector(self):
+        from wraith.compose import compose
+        from wraith.prove import cvss_base
+        a = self._run("cw", "config_write")
+        vec = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H"
+        (a / "proof.json").write_text(json.dumps([{
+            "plan_id": "p", "tactic": "config_write", "tool": "t", "level": "P4",
+            "cvss_score": cvss_base(vec), "cvss_vector": vec,
+            "marker": "m", "impact": "config write",
+            "evidence": {"P4": [{"kind": "impact_hit"}]}}]))
+        (a / "chains.json").write_text(json.dumps({"chains": [
+            {"template": "exfiltration", "confidence": "proven"}]}))
+        out = compose([a], self.tmp / "out")
+        self.assertEqual(out["axes"], {"C": "H", "I": "H", "A": "H"})
+        self.assertEqual(out["level"], "P5")
+        self.assertIn("C:H/I:H/A:H", out["vector"])
+        self.assertEqual(out["cvss"], cvss_base(vec))
+
 
 class TestMultiMcp(Tmp):
     def test_namespace_and_dispatch(self):
