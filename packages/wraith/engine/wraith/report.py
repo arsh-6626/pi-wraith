@@ -50,10 +50,10 @@ def _target_meta(run_dir: Path) -> dict:
     return read_json(run_dir / "target.json", {}) or {}
 
 
-def _product_name(target: dict) -> str:
+def _product_name(target: dict, repo_url: str = "") -> str:
     import re as _re
     manifest = target.get("manifest") or {}
-    origin = (manifest.get("repo_url") or target.get("origin") or "").rstrip("/")
+    origin = (repo_url or manifest.get("repo_url") or target.get("origin") or "").rstrip("/")
     name = _re.sub(r"/+$|\.git$", "", origin.split("/")[-1])
     if not name or name == "target":
         name = Path(target.get("root", "target")).parent.name
@@ -83,7 +83,7 @@ def build(run_dir: Path, boundary_argument: str = "", maintainer: str = "",
     boundary = boundary_argument or finding.get("boundary", "") or "privileged host effect"
     score = best["cvss_score"]
     sev = severity(score)
-    product = _product_name(target)
+    product = _product_name(target, repo_url)
     cwe = CWE_FOR_TACTIC.get(best["tactic"], "CWE-1427")
 
     chains = (read_json(run_dir / "chains.json", {}) or {}).get("chains") or []
