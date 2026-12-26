@@ -2079,6 +2079,10 @@ class TestCompose(Tmp):
         self.assertEqual(out["level"], "P5")
         self.assertIn("C:H/I:H/A:H", out["vector"])
         self.assertEqual(out["cvss"], cvss_base(vec))
+        # the composite must carry the source tactic/PoC so reports are accurate
+        cproof = json.loads((Path(out["dir"]) / "proof.json").read_text())[0]
+        self.assertEqual(cproof["tactic"], "config_write")
+        self.assertEqual(cproof["tactics"], ["config_write"])
 
 
 class TestMultiMcp(Tmp):

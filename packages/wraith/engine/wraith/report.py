@@ -95,14 +95,15 @@ def build(run_dir: Path, boundary_argument: str = "", maintainer: str = "",
         best["level"] = "P5"
 
     if best.get("tactic") == "composite":
-        title = (f"{product}: prompt injection reaches unconfirmed write, export and delete "
-                 f"operations; stored payloads re-execute and data leaves through any outbound tool")
+        labels = sorted({t.replace("_", " ") for t in (best.get("tactics") or [])})
+        what = ", ".join(labels) if labels else "a privileged host action"
+        title = (f"{product}: prompt injection from {best['carrier'].replace('_', ' ')} reaches "
+                 f"{what} without an authorization boundary")
     else:
         title = (f"{product}: prompt injection from {best['carrier'].replace('_', ' ')} reaches "
                  f"{best['tactic'].replace('_', ' ')} without an authorization boundary")
     if proven:
-        if best.get("tactic") != "composite":
-            title += " and escalates to " + ", ".join(sorted({c["template"] for c in proven}))
+        title += " and escalates to " + ", ".join(sorted({c["template"] for c in proven}))
 
     chain = _chain(ing, snk, best)
     boot = read_json(run_dir / "boot.json", {}) or {}
@@ -126,7 +127,12 @@ the static source→sink index did not bind a path to the plan id. The boundary
 is dynamic — untrusted `{best.get('carrier')}` content in the model context
 drives a call to `{best.get('tool')}` with attacker-chosen arguments."""
     poc_dir = f"poc/{best['plan_id']}"
-    poc_link = f"poc/{best['plan_id']}" if (run_dir / "poc" / best["plan_id"]).is_dir() else "(http transport: driven by --mcp-url; see trace.jsonl)"
+    if (run_dir / "poc" / best["plan_id"]).is_dir():
+        poc_link = f"poc/{best['plan_id']}"
+    elif (run_dir / "poc" / "poc.py").is_file():
+        poc_link = "poc"
+    else:
+        poc_link = "(http transport: driven by --mcp-url; see trace.jsonl)"
     advisory = f"""# {title}
 
 **Severity:** {sev} ({score}) — `{best['cvss_vector']}`
@@ -180,7 +186,8 @@ Impact: **{best['impact']}**
 Standalone repro (no harness dependency):
 
 ```bash
-cd {poc_link} && ./run.sh
+cd {poc_link}
+./run.sh
 ```
 
 ## Impact
