@@ -418,6 +418,32 @@ class TestChainReport(unittest.TestCase):
         self.assertIn("escalates to persistence", advisory)
         self.assertIn("PROVEN", advisory)
 
+    def test_report_uses_repo_url_over_local_target_path(self):
+        from wraith.report import build
+        tmp = Path(tempfile.mkdtemp(prefix="wraith-rep-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        run = tmp / "run"
+        run.mkdir()
+        (run / "proof.json").write_text(json.dumps([{
+            "plan_id": "p1", "finding_id": "F", "tactic": "exec", "carrier": "tool_result",
+            "level": "P4", "levels": ["P4"], "cvss_score": 9.6,
+            "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H",
+            "marker": "m", "tool": "shell", "args": {"command": "id"},
+            "impact": "arbitrary command execution", "evidence": {"P4": [{"kind": "impact_hit"}]},
+        }]))
+        (run / "target.json").write_text(json.dumps({"origin": str(tmp / "try-123" / "target"),
+                                                     "root": str(tmp / "try-123" / "target")}))
+        info = build(run, repo_url="https://github.com/strands-agents/shell")
+        advisory = (run / "advisory.md").read_text()
+        self.assertIn("# shell: prompt injection", advisory)
+        self.assertIn("Repository: https://github.com/strands-agents/shell", advisory)
+        self.assertNotIn("try-123", advisory.splitlines()[0])
+        self.assertEqual(info["title"].split(":")[0], "shell")
+        # no bare ?:? taint placeholders or sandbox paths for operator proofs
+        self.assertNotIn("?:?", advisory)
+        self.assertNotIn(str(tmp), advisory)
+        self.assertIn("operator-authored proof", advisory)
+
 
 class TestHttpTransport(unittest.TestCase):
     """Issue #3: Streamable-HTTP MCP endpoints work without a subprocess."""
