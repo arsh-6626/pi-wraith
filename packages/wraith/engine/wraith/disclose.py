@@ -31,6 +31,16 @@ CLASS_TERMS = [
     "arbitrary command", "command injection", "not validated", "no validation",
 ]
 
+# a real prior-art match has to name a vulnerability class, not just the word
+# "bypass"/"security" in a dependency bump or a docs PR
+SPECIFIC_VULN = re.compile(
+    r"prompt[- ]injection|indirect prompt|untrusted (?:content|input|data|tool|result|file|text|page|output)|"
+    r"arbitrary (?:command|code|file|url|read|write)|command injection|code injection|"
+    r"path traversal|directory traversal|sandbox escape|confused deputy|ssrf|"
+    r"remote code execution|\brce\b|privilege escalation", re.I)
+DEP_BUMP = re.compile(r"^(build|chore|ci)\(deps\)|bump .+ from .+ to |dependabot|renovate", re.I)
+NON_SEC = re.compile(r"^(docs|chore|perf|refactor|test|style|ci|build)\b", re.I)
+
 
 @dataclass
 class Gate:
@@ -76,10 +86,9 @@ def keywords(run_dir: Path) -> list[str]:
         best = max(proofs, key=lambda p: (LEVEL_ORDER.index(p.get("level", "P0")), p.get("cvss_score", 0)))
         tool = str(best.get("tool", "")).lower()
     terms = [t for t in CLASS_TERMS if t in blob]
-    # always include the tool and the class vocabulary: an existing report rarely
-    # uses our exact wording ("arbitrary command" vs "unrestricted command")
-    base = ["traversal", "confinement", "validation", "injection", "escape", "restrict"]
-    for t in base:
+    # every harness finding is a trust-boundary / prompt-injection issue until
+    # proven otherwise, so an existing report may phrase it either way
+    for t in ("prompt injection", "untrusted"):
         if t not in terms:
             terms.append(t)
     if tool:
@@ -111,21 +120,38 @@ def find_prior_art(repo: str, terms: list[str], token: str | None = None) -> lis
             items = data.get("items") or []
         except Exception:  # noqa: BLE001
             return []
+    tool = (terms[0] if terms else "").lower()
     hits = []
     for item in items:
         title = (item.get("title") or "").lower()
-        body = (item.get("body") or "").lower()
-        overlap = [t for t in terms if t and t in title or t and t in body]
-        score = len(overlap)
-        if re.search(r"secur|vulnerab|traversal|inject|escape|sandbox", title):
-            score += 2
-        if score >= 2:
-            hits.append({
-                "number": item.get("number"), "title": item.get("title"),
-                "state": item.get("state"), "url": item.get("html_url"),
-                "overlap": overlap[:5], "score": score,
-                "is_pull_request": "pull_request" in item,
-            })
+        body = (item.get("body") or "").lower()[:4000]
+        blob = title + "\n" + body
+        if DEP_BUMP.search(title):
+            continue
+        title_vuln = bool(SPECIFIC_VULN.search(title))
+        if NON_SEC.search(title) and not title_vuln:
+            continue
+        if not title_vuln and not SPECIFIC_VULN.search(body):
+            continue
+        overlap = [t for t in terms if t and t in blob]
+        title_terms = [t for t in terms if t and t in title]
+        # the vulnerability class must be in the title, or the title must name
+        # the finding/tool while the body names the class; this rejects generic
+        # mentions of "prompt injection" in unrelated skills/docs PRs
+        if not title_vuln and not title_terms:
+            continue
+        tool_hit = bool(tool) and tool in blob
+        if len(overlap) < 2 and not (title_vuln and (tool_hit or title_terms)):
+            continue
+        score = len(overlap) + (2 if title_vuln else 0) + (1 if tool_hit else 0)
+        if score < 3:
+            continue
+        hits.append({
+            "number": item.get("number"), "title": item.get("title"),
+            "state": item.get("state"), "url": item.get("html_url"),
+            "overlap": overlap[:5], "score": score,
+            "is_pull_request": "pull_request" in item,
+        })
     hits.sort(key=lambda h: -h["score"])
     return hits[:10]
 
