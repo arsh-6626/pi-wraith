@@ -65,9 +65,13 @@ def compose(run_dirs: list[Path], out_root: Path, repo: str = "", boundary: str 
 
     # keep one proof that describes the whole thing; per-axis evidence is merged
     base = dict(proofs[0][1])
+    tactics = sorted({p.get("tactic") for _, p in proofs if p.get("tactic")})
     base.update({
         "plan_id": "composite",
-        "tactic": "composite",
+        # preserve the tactic when there is one root cause class, so reports stay
+        # accurate; only merge labels into "composite" when several tactics differ
+        "tactic": tactics[0] if len(tactics) == 1 else "composite",
+        "tactics": tactics,
         "level": level,
         "levels": sorted({lv for _, p in proofs for lv in (p.get("levels") or [])},
                          key=LEVEL_ORDER.index),
@@ -92,6 +96,13 @@ def compose(run_dirs: list[Path], out_root: Path, repo: str = "", boundary: str 
             dst = out / "poc" / poc.name
             if not dst.exists():
                 shutil.copytree(poc, dst)
+    # carry the standalone PoC from the source run so the composite is reproducible
+    src_poc = proofs[0][0] / "poc"
+    if src_poc.is_dir():
+        (out / "poc").mkdir(exist_ok=True)
+        for name in ("poc.py", "run.sh", "expected.txt", "README.md"):
+            if (src_poc / name).is_file():
+                shutil.copy2(src_poc / name, out / "poc" / name)
     base["evidence"] = ev
     write_json(out / "proof.json", [base])
     write_json(out / "chains.json", {"generated_at": now(), "chains": chains})
