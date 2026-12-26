@@ -977,6 +977,34 @@ class TestProgramsAndGate(Tmp):
         self.assertEqual(len(prog.shortlist(pays_only=True)), 1)
         self.assertEqual(prog.match_repo("acme/other"), [])
 
+    def test_match_repo_honours_wildcard_scopes(self):
+        import wraith.programs as prog
+        data = {"fetched_at": "2026-01-01T00:00:00Z", "programs": [
+            {"platform": "hackerone", "name": "Wild VDP", "handle": "wild",
+             "url": "https://hackerone.com/wild", "pays": False, "open": True,
+             "assets": [{"identifier": "https://github.com/strands-agents/*",
+                         "type": "WILDCARD", "bounty": False, "submission": True,
+                         "repos": ["strands-agents/*"], "instruction": ""}]},
+            {"platform": "hackerone", "name": "Labs Paid", "handle": "labs",
+             "url": "https://hackerone.com/labs", "pays": True, "open": True,
+             "assets": [{"identifier": "https://github.com/vercel-labs/**",
+                         "type": "SOURCE_CODE", "bounty": False, "submission": True,
+                         "repos": ["vercel-labs/**"], "instruction": "Only non-experimental repos"}],
+             "out_of_scope": ["vercel-labs/computer"]},
+        ]}
+        p = self.tmp / "wild.json"
+        p.write_text(json.dumps(data))
+        orig = prog.DATA
+        prog.DATA = p
+        self.addCleanup(setattr, prog, "DATA", orig)
+        self.assertEqual([h["program"] for h in prog.match_repo("https://github.com/strands-agents/shell")],
+                         ["Wild VDP"])
+        self.assertEqual([h["program"] for h in prog.match_repo("https://github.com/vercel-labs/agent-desktop")],
+                         ["Labs Paid"])
+        self.assertEqual(prog.match_repo("https://github.com/vercel/next.js"), [])
+        # an explicit out_of_scope repo overrides a broader org/wildcard scope
+        self.assertEqual(prog.match_repo("https://github.com/vercel-labs/computer"), [])
+
     def test_gate_marks_in_scope_repo_ready(self):
         self._snapshot()
         import wraith.disclose as gate
