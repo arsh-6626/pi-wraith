@@ -1005,6 +1005,28 @@ class TestProgramsAndGate(Tmp):
         # an explicit out_of_scope repo overrides a broader org/wildcard scope
         self.assertEqual(prog.match_repo("https://github.com/vercel-labs/computer"), [])
 
+    def test_prior_art_ignores_dependency_bumps_and_docs_mentions(self):
+        import wraith.disclose as gate
+        fake = [
+            {"number": 1, "title": "build(deps): bump the rust-dependencies group",
+             "body": "updates validation and restrict flags", "state": "open",
+             "html_url": "u1", "pull_request": {}},
+            {"number": 2, "title": "feat: add a network setting to control what curl can reach",
+             "body": "adds an SSRF guard and a shell command example", "state": "closed",
+             "html_url": "u2", "pull_request": {}},
+            {"number": 3, "title": "fix(skills): resolve Snyk W011 warnings in discovery stub",
+             "body": "indirect prompt injection warning about untrusted data in a URL",
+             "state": "open", "html_url": "u3", "pull_request": {}},
+            {"number": 4, "title": "Prompt injection via tool result allows arbitrary command execution",
+             "body": "untrusted tool output reaches shell command execution",
+             "state": "open", "html_url": "u4", "pull_request": {}},
+        ]
+        orig = gate._get
+        gate._get = lambda *a, **k: fake
+        self.addCleanup(setattr, gate, "_get", orig)
+        hits = gate.find_prior_art("acme/thing", ["shell", "prompt injection", "untrusted", "arbitrary command"])
+        self.assertEqual([h["number"] for h in hits], [4])
+
     def test_gate_marks_in_scope_repo_ready(self):
         self._snapshot()
         import wraith.disclose as gate
