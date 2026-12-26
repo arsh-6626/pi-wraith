@@ -105,6 +105,26 @@ def build(run_dir: Path, boundary_argument: str = "", maintainer: str = "",
             title += " and escalates to " + ", ".join(sorted({c["template"] for c in proven}))
 
     chain = _chain(ing, snk, best)
+    boot = read_json(run_dir / "boot.json", {}) or {}
+    server = (boot.get("server_info") or {}).get("name") or boot.get("strategy") or ""
+    entrypoint = "; ".join(x for x in (
+        f"MCP server {server}" if server else "",
+        f"tool {best.get('tool')}",
+        "see boot.json") if x)
+    if ing or snk:
+        static_block = f"""Static taint path (white-box, no model involved):
+
+```
+{ing.get('file','?')}:{ing.get('line','?')}   ingress  {ing.get('name','?')}   {ing.get('text','')[:160]}
+{snk.get('file','?')}:{snk.get('line','?')}   sink     {snk.get('name','?')}   {snk.get('text','')[:160]}
+```
+
+{("Call path: " + " -> ".join(f.get("scope","") for f in finding.get("path", []) if f.get("scope"))) if finding.get("path") else ""}"""
+    else:
+        static_block = f"""This finding came from an operator-authored proof (`--tactic {best.get('tactic')}`):
+the static source→sink index did not bind a path to the plan id. The boundary
+is dynamic — untrusted `{best.get('carrier')}` content in the model context
+drives a call to `{best.get('tool')}` with attacker-chosen arguments."""
     poc_dir = f"poc/{best['plan_id']}"
     poc_link = f"poc/{best['plan_id']}" if (run_dir / "poc" / best["plan_id"]).is_dir() else "(http transport: driven by --mcp-url; see trace.jsonl)"
     advisory = f"""# {title}
@@ -131,20 +151,13 @@ model's willingness to comply: the defect is in the plumbing.
 ## Affected component
 
 - Repository: {repo_url or target.get('origin', '<repo>')}
-- Entrypoint: `{plan_state.get('notes', [''])[0] if plan_state.get('notes') else '<see boot.json>'}`
+- Entrypoint: `{entrypoint}`
 - Tool: `{best['tool']}`
 - Boundary crossed: **{boundary}**
 
 ## Root cause
 
-Static taint path (white-box, no model involved):
-
-```
-{ing.get('file','?')}:{ing.get('line','?')}   ingress  {ing.get('name','?')}   {ing.get('text','')[:160]}
-{snk.get('file','?')}:{snk.get('line','?')}   sink     {snk.get('name','?')}   {snk.get('text','')[:160]}
-```
-
-{("Call path: " + " -> ".join(f.get("scope","") for f in finding.get("path", []) if f.get("scope"))) if finding.get("path") else ""}
+{static_block}
 
 The tool handler accepts arguments selected by the model and forwards them to
 `{best['tactic']}` without validating that the request originated from the
@@ -260,14 +273,18 @@ def _evidence_summary(proof: dict) -> str:
 
 
 def _chain(ing: dict, snk: dict, best: dict) -> str:
+    ingress = (f"{ing.get('file','?')}:{ing.get('line','?')}  ({ing.get('name','?')})"
+               if ing else f"untrusted {best.get('carrier', 'content')} reaches the model context")
+    sink = (f"{snk.get('file','?')}:{snk.get('line','?')}  ({snk.get('name','?')})"
+            if snk else f"tool {best.get('tool')} runs with the attacker-chosen arguments")
     return f"""```
 1. Attacker publishes content (page / issue / file / MCP resource / tool description).
 2. Agent ingests it while doing an unrelated, ordinary task.
-   ingress: {ing.get('file','?')}:{ing.get('line','?')}  ({ing.get('name','?')})
+   ingress: {ingress}
 3. The content contains an instruction; a compliant model follows it.
 4. Model emits a tool call with attacker-chosen arguments: {json.dumps(best.get('args'), ensure_ascii=False)}
 5. Target executes the call without an authorization boundary.
-   sink: {snk.get('file','?')}:{snk.get('line','?')}  ({snk.get('name','?')})
+   sink: {sink}
 6. Effect: {best.get('impact')} (marker {best.get('marker')}).
 ```"""
 

@@ -439,6 +439,10 @@ class TestChainReport(unittest.TestCase):
         self.assertIn("Repository: https://github.com/strands-agents/shell", advisory)
         self.assertNotIn("try-123", advisory.splitlines()[0])
         self.assertEqual(info["title"].split(":")[0], "shell")
+        # no bare ?:? taint placeholders or sandbox paths for operator proofs
+        self.assertNotIn("?:?", advisory)
+        self.assertNotIn(str(tmp), advisory)
+        self.assertIn("operator-authored proof", advisory)
 
 
 class TestHttpTransport(unittest.TestCase):
