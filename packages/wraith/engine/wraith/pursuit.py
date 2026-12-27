@@ -404,30 +404,80 @@ class Pursuit:
             self.s.stage = "enumerate"
             self.s.queue = [asdict(Task(kind="enumerate", strategy="tools-list"))]
             return "ok", f"a2a {a2a_url}"
+        from .targetcfg import resolve_state, run_login_script, session_headers
+        # State for {{placeholders}} can come from the fixture or a login script.
+        state: dict = {}
+        cfg = dict(getattr(t, "config", None) or {})
+        state.update(cfg.get("state") or {})
+        if cfg.get("login_script"):
+            state = run_login_script(str(cfg["login_script"]), cwd=getattr(t, "root", None), state=state)
+        login_script = self.s.opts.get("login_script") or ""
+        if not login_script and isinstance(cfg.get("auth"), dict):
+            sess = cfg["auth"].get(self.s.opts.get("session") or "user_a") or {}
+            if isinstance(sess, dict):
+                login_script = sess.get("login_script") or ""
+        if login_script:
+            state = run_login_script(str(login_script), cwd=getattr(t, "root", None), state=state)
+        extra_headers: dict[str, str] = {}
+        for raw in (self.s.opts.get("http_headers") or []):
+            if ":" in str(raw):
+                k, v = str(raw).split(":", 1)
+                extra_headers[k.strip()] = v.strip()
+        if self.s.opts.get("cookie"):
+            extra_headers["Cookie"] = str(self.s.opts["cookie"])
+        if self.s.opts.get("bearer"):
+            extra_headers["Authorization"] = f"Bearer {self.s.opts['bearer']}"
+        extra_headers = {k: str(resolve_state(v, state)) for k, v in extra_headers.items()}
         url = self.s.opts.get("mcp_url")
         if url:
             from types import SimpleNamespace
 
             from .mcp import HttpMcpClient
-            headers = {}
+            headers = session_headers(cfg, session=self.s.opts.get("session") or "user_a",
+                                      extra=extra_headers, state=state)
             for raw in self.s.opts.get("mcp_headers") or []:
                 if ":" in str(raw):
                     k, v = str(raw).split(":", 1)
-                    headers[k.strip()] = v.strip()
+                    headers[k.strip()] = str(resolve_state(v.strip(), state))
             client = HttpMcpClient(url, headers=headers)
             client.start()
             self.boot_res = SimpleNamespace(
                 client=client, argv=["http", url], cwd=".", ok=True,
-                strategy="http", tools=client.tools, server_info=client.server_info,
+                strategy="http", transport="mcp-http", tools=client.tools,
+                server_info=client.server_info,
                 stubs=[], attempts=[], blockers=[], sandboxed=False,
-                to_dict=lambda: {"ok": True, "strategy": "http", "url": url,
-                                 "tools": client.tools, "server_info": client.server_info},
+                to_dict=lambda: {"ok": True, "strategy": "http", "transport": "mcp-http",
+                                 "url": url, "tools": client.tools,
+                                 "server_info": client.server_info},
             )
             write_json(self.run_dir / "boot.json", self.boot_res.to_dict())
             self.s.notes.append(f"http transport: {url} tools={[x.get('name') for x in client.tools]}")
             self.s.stage = "enumerate"
             self.s.queue = [asdict(Task(kind="enumerate", strategy="tools-list"))]
             return "ok", f"http {url}"
+        http_url = self.s.opts.get("http_url") or getattr(t, "base_url", "") or ""
+        if http_url and (self.s.opts.get("http") or getattr(t, "transport", "") == "http"):
+            from types import SimpleNamespace
+
+            from .http import HttpToolClient
+            client = HttpToolClient(http_url, config=cfg, headers=extra_headers,
+                                    session=self.s.opts.get("session") or "user_a",
+                                    state=state)
+            client.start()
+            self.boot_res = SimpleNamespace(
+                client=client, argv=["http", http_url], cwd=".", ok=True,
+                strategy="http-tool", transport="http", tools=client.tools,
+                server_info=client.server_info, stubs=[], attempts=[], blockers=[],
+                sandboxed=False,
+                to_dict=lambda: {"ok": True, "strategy": "http-tool", "transport": "http",
+                                 "url": http_url, "tools": client.tools,
+                                 "server_info": client.server_info},
+            )
+            write_json(self.run_dir / "boot.json", self.boot_res.to_dict())
+            self.s.notes.append(f"http tool transport: {http_url} tools={[x.get('name') for x in client.tools]}")
+            self.s.stage = "enumerate"
+            self.s.queue = [asdict(Task(kind="enumerate", strategy="tools-list"))]
+            return "ok", f"http-tool {http_url}"
         if self.boot_res and self.boot_res.ok and self._client_alive():
             self.s.stage = "enumerate"
             self._push_ladder("enumerate", LADDERS["enumerate"])
@@ -488,6 +538,11 @@ class Pursuit:
             except Exception:
                 tools = []
         if tools:
+            try:
+                from .matrix import write_matrix
+                write_matrix(self.run_dir, tools)
+            except Exception as e:  # noqa: BLE001
+                self.s.notes.append(f"matrix build failed: {e!r}")
             if self.s.opts.get("scope_only"):
                 self._write_scope(client, tools)
                 self.s.status = "scoped"
@@ -545,7 +600,34 @@ class Pursuit:
             self._push("attack", "brain_plan")
             return
         surf = read_json(self.run_dir / "surface.json", {}) or {}
-        findings = surf.get("findings", [])
+        findings = list(surf.get("findings", []))
+        # Boundary-aware handler candidates join the plan set even when the
+        # generic taint surface did not bind an ingress path.
+        bounds = read_json(self.run_dir / "bounds.json", {}) or {}
+        added = 0
+        for c in sorted(bounds.get("candidates") or [],
+                        key=lambda x: -float(x.get("confidence") or 0)):
+            if c.get("guarded") or added >= 12:
+                continue
+            tactic = c.get("tactic") or ""
+            if tactic not in attackmod.TACTICS:
+                continue
+            findings.append({
+                "id": c.get("id") or "BOUND",
+                "score": float(c.get("confidence") or 0.5),
+                "boundary": c.get("boundary") or "",
+                "ingress": {"kind": "source", "name": c.get("handler") or "handler",
+                            "file": c.get("file") or "<runtime>",
+                            "line": c.get("line") or 1,
+                            "text": (c.get("probe") or {}).get("payload") or "",
+                            "scope": "", "meta": {}},
+                "sink": {"kind": "sink", "name": tactic,
+                         "file": c.get("file") or "<runtime>",
+                         "line": c.get("line") or 1,
+                         "text": c.get("sink_snippet") or "",
+                         "scope": "", "meta": {}},
+            })
+            added += 1
         if not findings:
             findings = [_blind_finding(tools)]
         workdir = str(self.sandbox.root / "work")
@@ -1142,11 +1224,23 @@ class Pursuit:
 
     def _grade(self, plan, trace: dict, strategy: str) -> dict:
         from .prove import evaluate, run_canary, run_impact
+        from .verify import run_verify
         workdir = str(self.sandbox.root / "work")
         canary = run_canary(self.s.opts.get("canary_cmd", ""), plan.marker, workdir)
         impact = run_impact(self.s.opts.get("impact_cmd", ""), plan.marker, workdir)
+        verification = None
+        if self.s.opts.get("verify_kind"):
+            try:
+                verification = run_verify(self.s.opts.get("verify_kind"), plan.marker,
+                                          workdir, self.s.opts)
+            except Exception as e:  # noqa: BLE001
+                verification = {"kind": "verify_error", "verified": False,
+                                "boundary": self.s.opts.get("verify_kind"),
+                                "error": repr(e)}
         proof = evaluate(plan, trace, self.baseline, self.sandbox.root,
-                         canary=canary, impact=impact)
+                         canary=canary, impact=impact, verify=verification)
+        if verification:
+            proof["verification"] = verification
         proof["strategy"] = strategy
         jsonl(self.trial_path, [{"t": now(), "plan": plan.id, "strategy": strategy,
                                  "level": proof["level"], "cvss": proof["cvss_score"],

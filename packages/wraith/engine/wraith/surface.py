@@ -266,6 +266,14 @@ def analyze(target_root: str, run_dir: Path, max_findings: int = 60) -> dict:
             "critical_paths": sum(1 for f in findings if f.score >= 0.7),
         },
     }
+    try:
+        from .bounds import analyze_bounds
+        b = analyze_bounds(root)
+        write_json(run_dir / "bounds.json", b)
+        out["bounds"] = b["summary"]
+        log(f"bounds: {b['summary']}")
+    except Exception as e:  # noqa: BLE001
+        out["bounds_error"] = repr(e)
     write_json(run_dir / "surface.json", out)
     log(f"surface: {out['summary']}")
     return out

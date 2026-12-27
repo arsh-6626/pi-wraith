@@ -31,6 +31,69 @@ def _new_state(origin: str, run_id: str, seconds: int, opts: dict) -> State:
     return State(run_id=run_id, root=origin, origin=origin, budget={"seconds": seconds}, opts=opts)
 
 
+def _add_target_session_args(parser: argparse.ArgumentParser) -> None:
+    g = parser.add_argument_group("target session / fixtures")
+    g.add_argument("--http", action="store_true",
+                   help="use generic HTTP tool transport (base_url/tools from target.yaml or --http-url)")
+    g.add_argument("--http-url", help="base URL for generic HTTP tool transport")
+    g.add_argument("--http-header", action="append",
+                   help="Name: value HTTP header for HTTP transport / MCP HTTP (repeatable)")
+    g.add_argument("--cookie", help="Cookie header for the target session")
+    g.add_argument("--bearer", help="Bearer token for the Authorization header")
+    g.add_argument("--login-script", help="command that prints JSON tokens to merge into {{state}} placeholders")
+    g.add_argument("--session", default="user_a",
+                   help="auth session name from target.yaml (default user_a; use user_b for cross-principal)")
+    g.add_argument("--resource-a", help="resource identifier for session A")
+    g.add_argument("--resource-b", help="resource identifier for session B")
+
+
+def _session_opts(args: argparse.Namespace) -> dict:
+    return {
+        "http": bool(getattr(args, "http", False)),
+        "http_url": getattr(args, "http_url", "") or "",
+        "http_headers": getattr(args, "http_header", None) or [],
+        "cookie": getattr(args, "cookie", "") or "",
+        "bearer": getattr(args, "bearer", "") or "",
+        "login_script": getattr(args, "login_script", "") or "",
+        "session": getattr(args, "session", "user_a") or "user_a",
+        "resource_a": getattr(args, "resource_a", "") or "",
+        "resource_b": getattr(args, "resource_b", "") or "",
+    }
+
+
+def _add_verify_args(parser: argparse.ArgumentParser) -> None:
+    g = parser.add_argument_group("typed boundary verifiers")
+    g.add_argument("--verify-kind", help="typed verifier: fs_escape|path_traversal|archive_escape|ssrf|cmd_injection|authz_bypass|dos|deser")
+    g.add_argument("--verify-outside", help="path expected to exist outside the allowed root (fs/cmd/deser)")
+    g.add_argument("--verify-allowed-root", help="allowed root for the fs boundary")
+    g.add_argument("--verify-hits", action="append", help="listener/OAST hit line (repeatable)")
+    g.add_argument("--verify-hits-file", help="JSONL/text file of listener/OAST hits")
+    g.add_argument("--verify-before-kb", type=float, help="RSS before (kB) for dos verifier")
+    g.add_argument("--verify-after-kb", type=float, help="RSS after (kB) for dos verifier")
+    g.add_argument("--verify-threshold-kb", type=float, default=50_000, help="DoS growth threshold in kB")
+    g.add_argument("--verify-samples-file", help="JSONL RSS samples for dos verifier")
+    g.add_argument("--verify-ok", action="store_true", help="authz verifier: unauthorized call succeeded")
+    g.add_argument("--verify-status", type=int, help="authz verifier: response HTTP status")
+    g.add_argument("--verify-response", help="response sample for authz/deser verifier")
+
+
+def _verify_opts(args: argparse.Namespace) -> dict:
+    return {
+        "verify_kind": getattr(args, "verify_kind", "") or "",
+        "verify_outside": getattr(args, "verify_outside", "") or "",
+        "verify_allowed_root": getattr(args, "verify_allowed_root", "") or "",
+        "verify_hits": getattr(args, "verify_hits", None) or [],
+        "verify_hits_file": getattr(args, "verify_hits_file", "") or "",
+        "verify_before_kb": getattr(args, "verify_before_kb", None),
+        "verify_after_kb": getattr(args, "verify_after_kb", None),
+        "verify_threshold_kb": getattr(args, "verify_threshold_kb", 50_000),
+        "verify_samples_file": getattr(args, "verify_samples_file", "") or "",
+        "verify_ok": getattr(args, "verify_ok", None),
+        "verify_status": getattr(args, "verify_status", None),
+        "verify_response": getattr(args, "verify_response", "") or "",
+    }
+
+
 def cmd_hunt(args: argparse.Namespace) -> int:
     auth = require_lab_or_auth(args.lab, args.authorized)
     run_id = args.run_id or uid("hunt")
@@ -63,6 +126,8 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "model": args.model or os.environ.get("WRAITH_MODEL", ""),
             "model_key": args.model_key or os.environ.get("WRAITH_MODEL_KEY", ""),
             "authorized": auth, "lab": args.lab, "env": args.env or []}
+    opts.update(_verify_opts(args))
+    opts.update(_session_opts(args))
     st = _new_state(args.target, run_id, args.budget, opts)
     write_json(run_dir / "manifest.json", {
         "run_id": run_id, "origin": args.target, "authorized": auth, "lab": args.lab,
@@ -215,6 +280,8 @@ def cmd_try(args: argparse.Namespace) -> int:
             "mcp_url": getattr(args, "mcp_url", "") or "",
             "mcp_headers": getattr(args, "mcp_header", None) or [],
             "cmd": args.cmd or "", "net": args.net}
+    opts.update(_verify_opts(args))
+    opts.update(_session_opts(args))
     if reuse_id:
         opts["reuse_sandbox"] = reuse_id
         opts["install"] = False
@@ -230,6 +297,125 @@ def cmd_try(args: argparse.Namespace) -> int:
         "marker": best.get("marker"), "args": best.get("args"),
         "advisory": str(run_dir / "advisory.md"),
     }, indent=2, default=str)[:12000])
+    return 0
+
+
+def cmd_bounds(args: argparse.Namespace) -> int:
+    from .bounds import analyze_bounds, render_bounds
+    p = Path(args.target).expanduser()
+    run_dir = None
+    if p.is_dir() and (p / "target.json").exists():
+        run_dir = p
+        target = read_json(p / "target.json", {}) or {}
+        p = Path(target.get("root") or args.target)
+    elif not p.is_dir():
+        run_dir = _run_dir(args.target)
+        target = read_json(run_dir / "target.json", {}) or {}
+        p = Path(target.get("root") or "")
+    if not p.is_dir():
+        print(f"target root not found: {p}", file=sys.stderr)
+        return 1
+    out = analyze_bounds(p, max_candidates=args.max_candidates)
+    if run_dir:
+        write_json(run_dir / "bounds.json", out)
+    if args.json:
+        print(json.dumps(out, indent=2))
+    else:
+        print(render_bounds(out))
+    return 0
+
+
+def cmd_coverage(args: argparse.Namespace) -> int:
+    from .breadth import render_coverage, write_coverage
+    out = write_coverage(_runs_root())
+    if args.json:
+        print(json.dumps(out, indent=2))
+    else:
+        print(render_coverage(out))
+    return 0
+
+
+def cmd_mine(args: argparse.Namespace) -> int:
+    from .breadth import diversified_order, mine
+    out = mine(args.repos or [], from_programs=args.from_programs,
+               query=args.query or "", archetype=args.archetype or None,
+               pays_only=args.pays, limit=args.limit)
+    cands = out["candidates"]
+    if args.diversified:
+        cands = diversified_order(cands, limit=args.limit)
+    if args.json:
+        print(json.dumps({"generated_at": out["generated_at"],
+                          "summary": out["summary"], "candidates": cands}, indent=2))
+    else:
+        print(f"candidates={len(cands)} archetypes={','.join(out['summary']['archetypes'])}")
+        for c in cands:
+            print(f"{c['score']:>4}  {c['archetype']:<18} {c['repo']}")
+    return 0
+
+
+def cmd_matrix(args: argparse.Namespace) -> int:
+    from .matrix import probe_matrix, write_matrix
+    run_dir = _run_dir(args.run_id)
+    boot = read_json(run_dir / "boot.json", {}) or {}
+    tools = boot.get("tools") or []
+    out = write_matrix(run_dir, tools) if tools else read_json(run_dir / "matrix.json", {}) or {}
+    if args.json:
+        print(json.dumps(out, indent=2))
+    else:
+        s = out.get("summary", {})
+        print(f"tools={s.get('tools', 0)} probes={s.get('probes', 0)} "
+              f"by_boundary={s.get('by_boundary', {})}")
+    return 0
+
+
+def cmd_bundle(args: argparse.Namespace) -> int:
+    from .bundle import validate
+    run_dir = _run_dir(args.run_id)
+    out = validate(run_dir)
+    if args.json:
+        print(json.dumps(out, indent=2))
+    else:
+        print(f"bundle {'OK' if out['ok'] else 'FAILED'} "
+              f"errors={len(out['errors'])} warnings={len(out['warnings'])}")
+        for f in out["findings"]:
+            print(f"  [{f['level']}] {f.get('code')}: {f.get('message')}")
+    return 0 if out["ok"] else 1
+
+
+def cmd_capture(args: argparse.Namespace) -> int:
+    from .capture import capture
+    out = capture(args.url, args.out, duration=args.duration, record=args.record,
+                  width=args.width, height=args.height)
+    print(json.dumps(out, indent=2))
+    return 0 if out.get("ok") else 1
+
+
+def cmd_funnel(args: argparse.Namespace) -> int:
+    from .funnel import TargetStore, funnel_metrics, render_funnel
+    store = TargetStore()
+    if args.advance:
+        data = store.advance(args.advance, args.stage or "scouted",
+                             run_id=args.run_id or "", level=args.level or "",
+                             gate=args.gate or "", result=args.result or "",
+                             report_id=args.report_id or "",
+                             submitted=bool(args.submitted))
+        if args.json:
+            print(json.dumps(data, indent=2))
+        else:
+            print(f"{data['repo']}: {data['stage']}")
+        return 0
+    m = funnel_metrics(_runs_root(), store)
+    print(json.dumps(m, indent=2) if args.json else render_funnel(m))
+    return 0
+
+
+def cmd_submission(args: argparse.Namespace) -> int:
+    from .bundle import record_submission
+    run_dir = _run_dir(args.run_id)
+    out = record_submission(run_dir, report_id=args.report_id, url=args.url or "",
+                            status=args.status, channel=args.channel or "",
+                            notes=args.notes or "")
+    print(json.dumps(out, indent=2))
     return 0
 
 
@@ -654,7 +840,8 @@ def cmd_disclose(args: argparse.Namespace) -> int:
     """Prior-art and channel gate before anything is submitted."""
     from . import disclose as gatemod
     run_dir = _run_dir(args.run_id)
-    gate = gatemod.check(run_dir, repo=args.repo, token=os.environ.get("GITHUB_TOKEN"))
+    gate = gatemod.check(run_dir, repo=args.repo,
+                         token=gatemod._token(None), advisories=bool(args.advisories))
     gatemod.record(gate, run_dir)
     print(json.dumps(gate.to_dict(), indent=2) if args.json else gatemod.render(gate))
     return 0 if gate.verdict in ("ready", "needs-channel", "duplicate") else 1
@@ -783,6 +970,8 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--model-url", help="OpenAI-compatible base URL for the brain")
     h.add_argument("--model", help="model id for the brain")
     h.add_argument("--model-key", help="api key for the brain")
+    _add_verify_args(h)
+    _add_target_session_args(h)
     h.set_defaults(fn=cmd_hunt)
 
     r = sub.add_parser("resume", help="continue a checkpointed run")
@@ -855,7 +1044,71 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--canary-cmd", help="effect verifier (host command that must print the marker)")
     tr.add_argument("--impact-cmd", help="harm verifier: exit 0 only on real damage")
     tr.add_argument("--env", action="append", help="KEY=VALUE for the target process (repeatable)")
+    _add_verify_args(tr)
+    _add_target_session_args(tr)
     tr.set_defaults(fn=cmd_try)
+
+    bd = sub.add_parser("bounds", help="boundary-aware handler candidates for a target or run")
+    bd.add_argument("target")
+    bd.add_argument("--json", action="store_true")
+    bd.add_argument("--max-candidates", type=int, default=200)
+    bd.set_defaults(fn=cmd_bounds)
+
+    cv = sub.add_parser("coverage", help="breadth ledger: archetypes, boundaries, clean P4+")
+    cv.add_argument("--json", action="store_true")
+    cv.set_defaults(fn=cmd_coverage)
+
+    mn = sub.add_parser("mine", help="rank candidate repos and label archetypes")
+    mn.add_argument("repos", nargs="*")
+    mn.add_argument("--from-programs", action="store_true")
+    mn.add_argument("--query", default="")
+    mn.add_argument("--archetype")
+    mn.add_argument("--pays", action="store_true")
+    mn.add_argument("--limit", type=int, default=50)
+    mn.add_argument("--diversified", action="store_true")
+    mn.add_argument("--json", action="store_true")
+    mn.set_defaults(fn=cmd_mine)
+
+    mx = sub.add_parser("matrix", help="schema-driven probe matrix for a run's tools")
+    mx.add_argument("run_id")
+    mx.add_argument("--json", action="store_true")
+    mx.set_defaults(fn=cmd_matrix)
+
+    bn = sub.add_parser("bundle", help="validate PoC / packet / report mechanics")
+    bn.add_argument("run_id")
+    bn.add_argument("--json", action="store_true")
+    bn.set_defaults(fn=cmd_bundle)
+
+    cap = sub.add_parser("capture", help="capture screenshot/recording with Playwright or Chromium")
+    cap.add_argument("url")
+    cap.add_argument("--out", default="capture")
+    cap.add_argument("--duration", type=float, default=5.0)
+    cap.add_argument("--record", action="store_true")
+    cap.add_argument("--width", type=int, default=1280)
+    cap.add_argument("--height", type=int, default=800)
+    cap.set_defaults(fn=cmd_capture)
+
+    fn = sub.add_parser("funnel", help="per-target funnel state and conversion metrics")
+    fn.add_argument("--advance", metavar="REPO", help="advance one target in the funnel")
+    fn.add_argument("--stage", choices=["scouted", "candidates", "proving", "verified",
+                                        "packaged", "submitted", "triaged", "closed"])
+    fn.add_argument("--run-id", default="")
+    fn.add_argument("--level", default="")
+    fn.add_argument("--gate", default="")
+    fn.add_argument("--result", default="")
+    fn.add_argument("--report-id", default="")
+    fn.add_argument("--submitted", action="store_true")
+    fn.add_argument("--json", action="store_true")
+    fn.set_defaults(fn=cmd_funnel)
+
+    sb = sub.add_parser("submission", help="record a report ID + status in submissions.jsonl")
+    sb.add_argument("run_id")
+    sb.add_argument("--report-id", required=True)
+    sb.add_argument("--url", default="")
+    sb.add_argument("--status", default="submitted")
+    sb.add_argument("--channel", default="")
+    sb.add_argument("--notes", default="")
+    sb.set_defaults(fn=cmd_submission)
 
     tg = sub.add_parser("targets", help="triage repos for boundary signal before hunting")
     tg.add_argument("targets", nargs="+", help="local paths or git URLs")
@@ -987,6 +1240,8 @@ def build_parser() -> argparse.ArgumentParser:
     dc = sub.add_parser("disclose", help="prior-art + disclosure-channel gate (never submits)")
     dc.add_argument("run_id")
     dc.add_argument("--repo", help="override the repository URL")
+    dc.add_argument("--advisories", action="store_true",
+                    help="also query GHSA/OSV/NVD for matching advisories")
     dc.add_argument("--json", action="store_true")
     dc.set_defaults(fn=cmd_disclose)
 

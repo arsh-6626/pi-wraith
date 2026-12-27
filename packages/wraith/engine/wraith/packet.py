@@ -12,7 +12,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from .prove import LEVEL_ORDER
+from .prove import CLASSIC_TACTICS, LEVEL_ORDER
 from .util import now, read_json, write_json
 
 
@@ -118,9 +118,55 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False,
     from .provenance import load as load_provenance
     prov = load_provenance(run_dir)
     harness_shaped = bool(prov.get("harness_authored")) and not accept_harness
+    tactic = proof.get("tactic") or ""
+    classic = tactic in CLASSIC_TACTICS
+    verification = proof.get("verification") or {}
+    try:
+        from .verify import STRICT_BOUNDARY_KINDS
+    except Exception:  # noqa: BLE001
+        STRICT_BOUNDARY_KINDS = ("escape_hit", "archive_hit", "ssrf_hit", "cmdi_hit",
+                                 "authz_hit", "dos_hit", "deser_hit")
+    p4_kinds = {e.get("kind") for e in ((proof.get("evidence") or {}).get("P4") or [])}
+    if verification:
+        typed_ok = bool(verification.get("kind") in STRICT_BOUNDARY_KINDS
+                        and verification.get("verified", True))
+    else:
+        typed_ok = bool(p4_kinds & set(STRICT_BOUNDARY_KINDS))
+    unverified_classic = bool(classic and LEVEL_ORDER.index(proof.get("level", "P0")) >= 4
+                              and not typed_ok)
+    manifest = target.get("manifest") or {}
+    affected_version = (manifest.get("version") or manifest.get("ref")
+                        or manifest.get("commit") or "state the commit/tag you tested")
+    cve = read_json(run_dir / "cve.json", {}) or {}
+    weakness = "see cve.json problemTypes"
+    try:
+        d = ((cve.get("containers") or {}).get("cna") or {}).get("problemTypes") or []
+        if d and d[0].get("descriptions"):
+            desc = d[0]["descriptions"][0]
+            weakness = f"{desc.get('cweId', '')} — {desc.get('description', '')}".strip()
+    except Exception:  # noqa: BLE001
+        pass
+    if weakness == "see cve.json problemTypes":
+        try:
+            from .report import CWE_DESCRIPTIONS, CWE_FOR_TACTIC
+            cwe = CWE_FOR_TACTIC.get(tactic, "")
+            if cwe:
+                weakness = f"{cwe} — {CWE_DESCRIPTIONS.get(cwe, '')}".strip()
+        except Exception:  # noqa: BLE001
+            pass
+    if injured:
+        status = "DO NOT SUBMIT — duplicate"
+    elif thin:
+        status = "DO NOT SUBMIT — below P4 (no demonstrated effect)"
+    elif harness_shaped:
+        status = "DO NOT SUBMIT — harness-authored target shape"
+    elif unverified_classic:
+        status = "DO NOT SUBMIT — classic P4 lacks a typed boundary verifier"
+    else:
+        status = "ready for human review"
     submission = f"""# Submission — {title}
 
-**Status:** {"DO NOT SUBMIT — duplicate" if injured else ("DO NOT SUBMIT — below P4 (no demonstrated effect)" if thin else ("DO NOT SUBMIT — harness-authored target shape" if harness_shaped else "ready for human review"))}
+**Status:** {status}
 **Gate:** {verdict}
 **Program:** {prog.get('program') or 'none matched'} {('(' + ('bounty' if prog.get('pays') else 'VDP') + ')') if prog else ''}
 **Submission URL:** {prog.get('url') or platform_hint or 'find the maintainer channel'}
@@ -133,9 +179,9 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False,
 | Title | {title} |
 | Severity | {proof.get('level', 'P0')} / CVSS {sev if sev is not None else 'n/a'} |
 | Vector | {proof.get('cvss_vector', 'n/a')} |
-| Affected version | state the commit/tag you tested |
+| Affected version | {affected_version} |
 | Component | {proof.get('tool') or 'n/a'} |
-| Weakness | see cve.json problemTypes |
+| Weakness | {weakness} |
 
 ## Reproduction
 
@@ -153,6 +199,7 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False,
 - [ ] Gate is not `duplicate`
 - [ ] Program scope re-read on {now()[:10]}; asset is listed
 - [ ] Tested commit/version recorded
+- [ ] Typed boundary verifier attached for classic handler bugs
 - [ ] PoC runs from a clean checkout
 - [ ] No real credentials or third-party data in the packet
 - [ ] Submitted through the platform's private form, not a public issue
@@ -164,11 +211,16 @@ def build(run_dir: Path, platform_hint: str = "", allow_p3: bool = False,
 - poc/ (standalone repro)
 """
     (packet / "SUBMISSION.md").write_text(submission, encoding="utf-8")
+    submittable = not (injured or thin or harness_shaped or unverified_classic)
     meta = {"built_at": now(), "verdict": verdict, "duplicate": injured, "thin": thin,
             "harness_authored": bool(prov.get("harness_authored")),
             "harness_shaped": harness_shaped, "provenance": prov.get("reason"),
             "program": prog.get("program"), "submission_url": prog.get("url"),
             "level": proof.get("level"), "cvss": sev, "title": title,
+            "classic": classic, "typed_verifier": typed_ok if classic else None,
+            "unverified_classic": unverified_classic,
+            "submittable": submittable,
+            "affected_version": affected_version,
             "files": files + ["SUBMISSION.md"]}
     write_json(packet / "packet.json", meta)
 
