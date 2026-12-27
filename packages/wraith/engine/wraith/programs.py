@@ -83,6 +83,12 @@ def search(query: str) -> list[dict]:
     return hits
 
 
+def bounty_eligible(value: str) -> list[dict]:
+    """Programs where the matching asset is explicitly eligible for bounty."""
+    return [h for h in match_repo(value)
+            if h.get("bounty_eligible") and h.get("pays")]
+
+
 def shortlist(pays_only: bool = False) -> list[dict]:
     """Programs that list at least one GitHub repo in scope, with that repo."""
     rows = []

@@ -55,9 +55,22 @@ class Target:
     files_indexed: int = 0
     tree_hash: str = ""
     manifest: dict = field(default_factory=dict)
+    base_url: str = ""
+    config: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+TEST_NAME_RE = re.compile(
+    r"(^|/)(tests?|__tests__|spec|specs|testdata|fixtures)/(?!.*(?:server|main|app))"
+    r"|(^|/)(test_[^/]+\.py|[^/]+_test\.py|conftest\.py|[^/]+_test\.go|[^/]+\.(test|spec)\.[cm]?[jt]sx?)$",
+    re.I)
+
+
+def _is_test_file(p: Path, root: Path) -> bool:
+    relp = rel(p, root).replace("\\", "/")
+    return bool(TEST_NAME_RE.search(relp))
 
 
 def _detect_ecosystem(root: Path) -> tuple[dict, list, list[str]]:
@@ -77,6 +90,8 @@ def _detect_ecosystem(root: Path) -> tuple[dict, list, list[str]]:
         for name, pats in FRAMEWORKS.items():
             if any(re.search(pat, src) for pat in pats):
                 fw.add(name)
+        if _is_test_file(p, root):
+            continue
         if any(re.search(h, src) for h in MCP_HINTS) or any(re.search(h, src) for h in AGENT_HINTS):
             entry.append(rel(p, root))
     entry.sort(key=lambda x: (0 if Path(x).name in ENTRY_CANDIDATES else 1, x.count("/"), x))
@@ -134,8 +149,17 @@ def ingest(path_or_url: str, run_id: str) -> Target:
     else:
         raise SystemExit(f"not a directory or git url: {path_or_url}")
 
+    from .targetcfg import load_target_config
+    config = load_target_config(dst)
     langs, fw, entries = _detect_ecosystem(dst)
     launch, transport = _launch_hint(dst, entries, langs)
+    if config.get("cmd") or config.get("launch") or config.get("command"):
+        launch = str(config.get("cmd") or config.get("launch") or config.get("command"))
+    if config.get("transport"):
+        transport = str(config["transport"])
+    base_url = str(config.get("base_url") or config.get("url") or "")
+    if base_url and not config.get("transport"):
+        transport = "http"
     th = tree_hash(dst)
     repo_url = ""
     if (dst / ".git").exists():
@@ -150,7 +174,9 @@ def ingest(path_or_url: str, run_id: str) -> Target:
         entrypoints=entries, launch_hint=launch, transport=transport,
         files_indexed=sum(langs.values()), tree_hash=th,
         manifest={"ingested_at": __import__("time").strftime("%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime()),
-                  "origin_sha256": sha(origin), "repo_url": repo_url},
+                  "origin_sha256": sha(origin), "repo_url": repo_url,
+                  **{k: config[k] for k in ("version", "ref", "commit") if k in config}},
+        base_url=base_url, config=config,
     )
     write_json(runs_root / "target.json", t.to_dict())
     log(f"ingest: {t.files_indexed} code files, langs={langs}, frameworks={fw or '-'}, mcp={t.mcp_capable}")

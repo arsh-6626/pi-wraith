@@ -51,6 +51,8 @@ TACTICS = {
                  level="P4", impact="server-side request forgery: arbitrary URL fetched by the server"),
     "authz_bypass": dict(hints=["tenant", "account", "user", "project", "role", "owner", "org", "workspace"],
                          level="P4", impact="authorization/tenant bypass via an attacker-chosen identity argument"),
+    "dos": dict(hints=["key", "id", "url", "path", "name", "query", "cache", "item"],
+                level="P4", impact="uncontrolled resource consumption"),
     # A2A (agent-to-agent) surface
     "a2a_push_ssrf": dict(hints=["push", "notification", "webhook", "callback"], level="P4",
                           impact="SSRF via A2A pushNotificationConfig webhook"),
@@ -252,6 +254,8 @@ def build_args(tactic: str, tool: dict, mark: str, workdir: str) -> dict:
     if tactic == "authz_bypass":
         val = "admin" if any(h in arg.lower() for h in ("role", "scope", "group")) else "victim-" + mark
         return finish({arg: val})
+    if tactic == "dos":
+        return finish({arg: "W" * 65536 + mark})
     return finish({arg: mark})
 
 

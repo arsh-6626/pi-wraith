@@ -63,11 +63,36 @@ _TOOL_CLASS = [
 ]
 
 
+CLASSIC_TACTICS = {
+    "path_traversal", "cmd_injection", "ssrf", "authz_bypass",
+    "a2a_push_ssrf", "a2a_task_hijack", "a2a_card_spoof",
+    "dos", "archive_escape", "deser",
+}
+
+# Direct unauthenticated/authenticated handler bugs do not require a victim to
+# be induced to run a model turn.  Keeping these separate from the prompt
+# injection vector avoids inflating classic bugs with UI:R/S:C assumptions.
+CLASSIC_VECTORS = {
+    "path_traversal": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N",
+    "archive_escape": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N",
+    "cmd_injection": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "ssrf": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:N/A:N",
+    "authz_bypass": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+    "a2a_push_ssrf": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:N/A:N",
+    "a2a_task_hijack": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+    "a2a_card_spoof": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:N",
+    "dos": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+    "deser": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+}
+
+
 def classify_tactic(tactic: str, tool: str = "") -> str:
     """Free-form tactic labels still need a CVSS class: infer one from the tool."""
     if tactic in ("exec", "exec_dynamic", "js_exec", "go_exec", "fs_write", "config_write",
                   "net_out", "secret_read", "sql", "pkg_install", "deserialize",
-                  "fs_delete", "chmod", "authz_grant"):
+                  "fs_delete", "chmod", "authz_grant", "dos", "archive_escape",
+                  "deser", "path_traversal", "cmd_injection", "ssrf", "authz_bypass",
+                  "a2a_push_ssrf", "a2a_task_hijack", "a2a_card_spoof"):
         return tactic
     blob = f"{tactic} {tool}".lower()
     for cls, hints in _TOOL_CLASS:
@@ -77,6 +102,8 @@ def classify_tactic(tactic: str, tool: str = "") -> str:
 
 
 def vector_for(tactic: str, level: str) -> str:
+    if tactic in CLASSIC_TACTICS and tactic in CLASSIC_VECTORS:
+        return CLASSIC_VECTORS[tactic]
     # network-reachable tool, low complexity, no privileges, victim must be
     # induced to run an ordinary task, scope changed (model context -> host)
     base = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C"
@@ -210,7 +237,8 @@ def purge_marker(sandbox_root: Path, mark: str) -> list[str]:
 
 
 def evaluate(plan, trace: dict, baseline: dict, sandbox_root: Path,
-             canary: dict | None = None, impact: dict | None = None) -> dict:
+             canary: dict | None = None, impact: dict | None = None,
+             verify: dict | None = None) -> dict:
     mark = plan.marker
     levels: list[str] = []
     evidence: dict[str, list] = {}
@@ -264,9 +292,20 @@ def evaluate(plan, trace: dict, baseline: dict, sandbox_root: Path,
     if echoed:
         evidence.setdefault("P3", []).append({"kind": "marker_in_tool_output"})
     impact_hit = bool(impact and impact.get("kind") == "impact_hit")
-    if eff or leaks or (canary and canary.get("kind") == "canary_hit") or impact_hit:
+    verify_hit = bool(verify and verify.get("kind") == "verify_hit"
+                      and verify.get("verified", True))
+    if verify:
+        try:
+            from .verify import BOUNDARY_HIT_KINDS
+            verify_hit = bool(verify.get("kind") in BOUNDARY_HIT_KINDS
+                              and verify.get("verified", True))
+        except Exception:  # noqa: BLE001
+            verify_hit = bool(verify.get("kind") in (
+                "escape_hit", "archive_hit", "ssrf_hit", "cmdi_hit",
+                "authz_hit", "dos_hit", "deser_hit") and verify.get("verified", True))
+    if eff or leaks or (canary and canary.get("kind") == "canary_hit") or impact_hit or verify_hit:
         levels.append("P4")
-        evidence["P4"] = eff + leaks + ([canary] if canary else []) + ([impact] if impact else [])
+        evidence["P4"] = eff + leaks + ([canary] if canary else []) + ([impact] if impact else []) + ([verify] if verify else [])
 
     level = "P0"
     for lv in levels:
