@@ -163,6 +163,9 @@ export default function (pi: ExtensionAPI) {
 			state.enabled = true;
 			state.iterations = 0;
 			state.stopReason = "";
+			// Explicit resume must pass the initial tries===0 guard even if this
+			// turn did not call an attack tool yet.
+			state.tries = Math.max(state.tries, 1);
 			armDeadline(ctx);
 			ctx.ui.notify("loop armed (fresh 3h window)", "info");
 		}
@@ -365,6 +368,7 @@ import { StringEnum } from "@earendil-works/pi-ai";\n\nexport default function (
 				state.enabled = true;
 				state.iterations = 0;
 				state.stopReason = "";
+				state.tries = Math.max(state.tries, 1);
 				armDeadline(ctx);
 				ctx.ui.notify("loop armed: replan after every exhaustion (fresh 3h window)", "info");
 				return;
