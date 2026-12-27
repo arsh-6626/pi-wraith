@@ -285,6 +285,7 @@ def collect_coverage(runs_root: Path) -> dict:
             disp = read_json(run_dir / "disposition.json", {}) or {}
             bounds = read_json(run_dir / "bounds.json", None)
             boot = read_json(run_dir / "boot.json", {}) or {}
+            sinkcov = read_json(run_dir / "sink_coverage.json", None) or None
             pbest = {}
             if proofs:
                 pbest = max(proofs, key=lambda p: (
@@ -297,6 +298,11 @@ def collect_coverage(runs_root: Path) -> dict:
                                tools=tools if isinstance(tools, list) else None)
             tactics = sorted({p.get("tactic") for p in proofs if p.get("tactic")})
             boundaries = sorted(_run_boundaries(proofs, bounds))
+            sink_keys = {(p.get("tool") or "", p.get("tactic") or "") for p in proofs
+                         if p.get("tool") or p.get("tactic")}
+            sinks_tested = ((sinkcov or {}).get("summary", {}) or {}).get("distinct_sinks_tested")
+            if sinks_tested is None:
+                sinks_tested = len(sink_keys)
             clean = not bool(prov.get("harness_authored"))
             submitted = (disp.get("current") in ("reported", "acknowledged", "fixed"))
             rows.append({
@@ -311,6 +317,9 @@ def collect_coverage(runs_root: Path) -> dict:
                 "tactic": pbest.get("tactic", ""),
                 "tactics": tactics,
                 "boundaries": boundaries,
+                "sinks_tested": int(sinks_tested or 0),
+                "single_sink_run": bool(sinks_tested is not None and int(sinks_tested or 0) <= 1),
+                "sink_coverage": ((sinkcov or {}).get("summary") if sinkcov else None),
                 "clean": clean,
                 "harness_authored": bool(prov.get("harness_authored")),
                 "gate": gate.get("verdict") or "unchecked",
@@ -371,6 +380,11 @@ def collect_coverage(runs_root: Path) -> dict:
             "gap_archetypes": gap_arch,
             "uncovered_boundaries": uncovered_boundaries,
             "classic_ratio": round(len(classic) / total_clean, 3) if total_clean else None,
+            "sink_coverage_runs": sum(1 for r in rows if r["sink_coverage"] is not None),
+            "avg_sinks_tested": round(sum(r["sinks_tested"] for r in rows) / len(rows), 3) if rows else 0,
+            "single_sink_runs": sum(1 for r in rows if r["single_sink_run"]),
+            "multi_sink_runs": sum(1 for r in rows if r["sinks_tested"] > 1),
+            "max_sinks_tested": max((r["sinks_tested"] for r in rows), default=0),
             "by_archetype": by_arch,
             "by_boundary": by_boundary,
             "by_tactic": dict(sorted(by_tactic.items(), key=lambda x: -x[1])),
@@ -397,6 +411,9 @@ def render_coverage(out: dict) -> str:
         f"gap archetypes (no clean P4+): {', '.join(s.get('gap_archetypes') or []) or '-'}",
         f"uncovered boundaries: {', '.join(s.get('uncovered_boundaries') or []) or '-'}",
         f"classic-handler ratio: {s.get('classic_ratio') if s.get('classic_ratio') is not None else 'n/a'}",
+        f"sink breadth: avg_sinks_tested={s.get('avg_sinks_tested', 0)} "
+        f"single_sink_runs={s.get('single_sink_runs', 0)} "
+        f"multi_sink_runs={s.get('multi_sink_runs', 0)} max={s.get('max_sinks_tested', 0)}",
         "",
         f"{'archetype':<20} {'runs':>5} {'clean':>6} {'P4+':>5} {'ready':>6} best",
         "-" * 60,

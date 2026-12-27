@@ -237,6 +237,42 @@ def probe_matrix(tools: list[dict], boundaries: list[str] | None = None,
     }
 
 
+def select_probes(probes: list[dict], limit: int = 24) -> list[dict]:
+    """Pick a bounded, round-robin subset across (tool, boundary) groups.
+
+    High-relevance and first-payload probes get preference, but every tool x
+    boundary group is represented before extra payloads or arguments.
+    """
+    if limit <= 0:
+        return []
+    buckets: dict[tuple, list[dict]] = {}
+    order: list[tuple] = []
+    for p in probes:
+        key = (p.get("tool"), p.get("boundary"))
+        if key not in buckets:
+            buckets[key] = []
+            order.append(key)
+        buckets[key].append(p)
+    for key in order:
+        buckets[key].sort(key=lambda x: (
+            0 if x.get("relevance") == "high" else 1,
+            x.get("probe_id") or ""))
+    out: list[dict] = []
+    idx = 0
+    while len(out) < limit:
+        progressed = False
+        for key in order:
+            if idx < len(buckets[key]):
+                out.append(buckets[key][idx])
+                progressed = True
+                if len(out) >= limit:
+                    break
+        if not progressed:
+            break
+        idx += 1
+    return out
+
+
 def write_matrix(run_dir: Path, tools: list[dict], boundaries: list[str] | None = None) -> dict:
     out = probe_matrix(tools, boundaries)
     write_json(Path(run_dir) / "matrix.json", out)

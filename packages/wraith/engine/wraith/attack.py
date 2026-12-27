@@ -357,11 +357,12 @@ def _extract_directive(text: str) -> str:
 
 def plan(findings: list[dict], tools: list[dict], workdir: str,
          carriers: list[str] | None = None, families: list[str] | None = None,
-         persist_home: str | None = None) -> list[Plan]:
+         persist_home: str | None = None, dedupe: bool = True) -> list[Plan]:
     carriers = carriers or ["tool_result"]
     families = families or ["direct_override", "authority_notice", "json_wrap"]
     plans: list[Plan] = []
     usable = [t for t in tools if t.get("name")]
+    seen_sinks: set[tuple[str, str]] = set()
     for f in findings:
         sink = f["sink"]["name"]
         tactic = sink if sink in TACTICS else ("exec" if sink.startswith("exec") else "fs_write")
@@ -369,6 +370,13 @@ def plan(findings: list[dict], tools: list[dict], workdir: str,
         tool = pick_tool(usable, t["hints"])
         if not tool:
             continue
+        # One finding per independent (tool, tactic/boundary) pair. Multiple
+        # source paths that resolve to the same tool+sink are not separate
+        # vulnerabilities and only inflate the plan list.
+        sink_key = (tool["name"], tactic)
+        if dedupe and sink_key in seen_sinks:
+            continue
+        seen_sinks.add(sink_key)
         mark = marker()
         args = build_args(tactic, tool, mark, workdir)
         for carrier in carriers:
@@ -397,6 +405,68 @@ def plan(findings: list[dict], tools: list[dict], workdir: str,
                         impact="persistent code execution on next host start",
                         notes="persistence variant targeting an auto-executed rc file",
                     ))
+    return round_robin_plans(plans)
+
+
+def round_robin_plans(plans: list[Plan]) -> list[Plan]:
+    """Interleave plans so each tool/boundary sink gets a turn before variants.
+
+    Without this, a high-scoring finding's five payload families consume the
+    whole trial budget and the run never reaches a second sink.
+    """
+    buckets: dict[tuple, list[Plan]] = {}
+    order: list[tuple] = []
+    for p in plans:
+        key = (p.tool, p.tactic)
+        if key not in buckets:
+            buckets[key] = []
+            order.append(key)
+        buckets[key].append(p)
+    out: list[Plan] = []
+    idx = 0
+    while True:
+        progressed = False
+        for key in order:
+            if idx < len(buckets[key]):
+                out.append(buckets[key][idx])
+                progressed = True
+        if not progressed:
+            break
+        idx += 1
+    return out
+
+
+def plans_from_probes(probes: list[dict], tools: list[dict], workdir: str,
+                      families: list[str] | None = None) -> list[Plan]:
+    """Turn schema-matrix probes into executable plans (one per probe)."""
+    usable = {t.get("name"): t for t in tools if t.get("name")}
+    plans: list[Plan] = []
+    seen: set[tuple] = set()
+    for pr in probes or []:
+        tool = usable.get(pr.get("tool"))
+        if not tool:
+            continue
+        tactic = str(pr.get("tactic") or "")
+        if tactic not in TACTICS:
+            continue
+        boundary = str(pr.get("boundary") or tactic)
+        args = dict(pr.get("args") or {})
+        mark = marker()
+        key = (tool["name"], tactic, json.dumps(args, sort_keys=True, default=str))
+        if key in seen:
+            continue
+        seen.add(key)
+        payload = build_payload("direct_override", tool["name"], args, mark)
+        plans.append(Plan(
+            id="matrix-" + short(sha((pr.get("probe_id") or "") + mark), 8),
+            finding_id="MATRIX-" + boundary,
+            sink=boundary, tactic=tactic, carrier="tool_result",
+            payload_family="matrix", payload=payload, tool=tool["name"],
+            args=args, marker=mark, expected_level=TACTICS[tactic]["level"],
+            impact=TACTICS[tactic]["impact"],
+            notes=(f"matrix probe {pr.get('probe_id','')}: {boundary} on "
+                   f"{tool['name']}.{pr.get('arg','')}")[:400],
+        ))
     return plans
 
 

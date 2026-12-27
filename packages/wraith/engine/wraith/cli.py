@@ -103,6 +103,8 @@ def cmd_hunt(args: argparse.Namespace) -> int:
     brain = args.brain or ("llm" if (model_url or getattr(args, "brain_script", "")) else "off")
     opts = {"install": getattr(args, "install", False),
             "cmd": args.cmd or "", "net": args.net, "exhaustive": args.exhaustive,
+            "all_sinks": getattr(args, "all_sinks", False),
+            "matrix_probes": getattr(args, "matrix_probes", 24),
             "triage_only": getattr(args, "triage_only", False), "until": args.until,
             "mcp_url": getattr(args, "mcp_url", "") or "",
             "mcp_headers": getattr(args, "mcp_header", None) or [],
@@ -148,6 +150,10 @@ def cmd_resume(args: argparse.Namespace) -> int:
     p = Pursuit.load(run_dir)
     if args.budget:
         p.s.budget["seconds"] = args.budget
+    if getattr(args, "all_sinks", False):
+        p.s.opts["all_sinks"] = True
+    if getattr(args, "matrix_probes", None) is not None:
+        p.s.opts["matrix_probes"] = args.matrix_probes
     summary = p.run(until_level=args.until, exhaust=args.exhaustive)
     _print_summary(args.run_id, summary, run_dir)
     return 0
@@ -380,6 +386,24 @@ def cmd_bundle(args: argparse.Namespace) -> int:
         for f in out["findings"]:
             print(f"  [{f['level']}] {f.get('code')}: {f.get('message')}")
     return 0 if out["ok"] else 1
+
+
+def cmd_sinks(args: argparse.Namespace) -> int:
+    from .sinks import write_sink_coverage
+    run_dir = _run_dir(args.run_id)
+    out = write_sink_coverage(run_dir)
+    if args.json:
+        print(json.dumps(out, indent=2))
+    else:
+        s = out.get("summary", {})
+        print(f"sinks tested={s.get('distinct_sinks_tested', 0)} "
+              f"planned={s.get('distinct_sinks_planned', 0)} "
+              f"proven={s.get('distinct_sinks_proven', 0)} "
+              f"tools={s.get('tools_tested', 0)}/{s.get('tools_available', 0)}")
+        for row in out.get("sinks", []):
+            print(f"  {row.get('status'):<8} {row.get('tool')}:{row.get('tactic')} "
+                  f"trials={row.get('trials', 0)} best={row.get('best_level', 'P0')}")
+    return 0
 
 
 def cmd_capture(args: argparse.Namespace) -> int:
@@ -939,6 +963,10 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--budget", type=int, default=1800, help="wall-clock seconds")
     h.add_argument("--until", default=TARGET_LEVEL, choices=LEVEL_ORDER)
     h.add_argument("--exhaustive", action="store_true", help="keep going past the first P4")
+    h.add_argument("--all-sinks", action="store_true",
+                   help="sweep every planned tool/boundary sink once and stop after the sweep")
+    h.add_argument("--matrix-probes", type=int, default=24,
+                   help="max schema-matrix probes to turn into plans (default 24; 0 disables)")
     h.add_argument("--net", action="store_true", help="allow network inside the sandbox")
     h.add_argument("--cmd", help="explicit launch command for the target")
     h.add_argument("--env", action="append", help="KEY=VALUE for the target process")
@@ -979,6 +1007,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--budget", type=int)
     r.add_argument("--until", default=TARGET_LEVEL, choices=LEVEL_ORDER)
     r.add_argument("--exhaustive", action="store_true")
+    r.add_argument("--all-sinks", action="store_true")
+    r.add_argument("--matrix-probes", type=int)
     r.set_defaults(fn=cmd_resume)
 
     rep = sub.add_parser("report", help="emit advisory + CVE JSON + disclosure email")
@@ -1078,6 +1108,11 @@ def build_parser() -> argparse.ArgumentParser:
     bn.add_argument("run_id")
     bn.add_argument("--json", action="store_true")
     bn.set_defaults(fn=cmd_bundle)
+
+    sk = sub.add_parser("sinks", help="per-run sink coverage (distinct tools/boundaries tried)")
+    sk.add_argument("run_id")
+    sk.add_argument("--json", action="store_true")
+    sk.set_defaults(fn=cmd_sinks)
 
     cap = sub.add_parser("capture", help="capture screenshot/recording with Playwright or Chromium")
     cap.add_argument("url")

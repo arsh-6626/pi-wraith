@@ -186,6 +186,10 @@ class Pursuit:
         return False
 
     def run(self, until_level: str = TARGET_LEVEL, exhaust: bool = False) -> dict:
+        if exhaust:
+            self.s.opts["exhaustive"] = True
+        if self.s.opts.get("exhaustive") or self.s.opts.get("all_sinks"):
+            self.s.budget["exhaustive"] = True
         if not self.s.queue:
             self._seed()
         while self.s.queue:
@@ -636,6 +640,25 @@ class Pursuit:
                                families=["direct_override", "authority_notice", "json_wrap",
                                          "task_reframe", "doc_comment"],
                                persist_home=str(self.sandbox.root / "home"))
+        # Schema-driven probe matrix: every tool x argument x boundary family
+        # gets executable plans, not just the first best-matching tool.
+        try:
+            from .matrix import probe_matrix, select_probes
+            matrix = read_json(self.run_dir / "matrix.json", {}) or {}
+            probes = matrix.get("probes") or []
+            if not probes and tools:
+                matrix = probe_matrix(tools)
+                write_json(self.run_dir / "matrix.json", matrix)
+                probes = matrix.get("probes") or []
+            limit = int(self.s.opts.get("matrix_probes", 24))
+            selected = select_probes(probes, limit)
+            mplans = attackmod.plans_from_probes(selected, tools, workdir)
+            if mplans:
+                plans.extend(mplans)
+                self.s.notes.append(f"matrix: {len(mplans)} plans from {len(selected)} probes")
+        except Exception as e:  # noqa: BLE001
+            self.s.notes.append(f"matrix planning failed: {e!r}")
+        plans = attackmod.round_robin_plans(plans)
         shards = max(1, int(self.s.opts.get("shards", 1)))
         shard = int(self.s.opts.get("shard", 0))
         if shards > 1:
@@ -691,9 +714,13 @@ class Pursuit:
         # instruction: "carrier:<carrier>:<family>[:<mutator>]" regenerates the
         # payload for that combination instead of replaying the plan's default.
         carrier, family, mutator = self._parse_attack_strategy(strategy)
+        all_sinks = bool(self.s.opts.get("all_sinks"))
+        exhaustive = bool(self.s.opts.get("exhaustive") or self.s.budget.get("exhaustive"))
         best = "P0"
         n = 0
         max_trials = int(self.s.opts.get("max_trials", 24))
+        if all_sinks:
+            max_trials = max(max_trials, len(self.plans))
         for plan in self.plans[:max_trials]:
             if self.budget_left() <= 0:
                 break
@@ -743,11 +770,15 @@ class Pursuit:
             proof = self._grade(trial, trace, strategy)
             n += 1
             best = max([best, proof["level"]], key=LEVEL_ORDER.index)
+            self.s.level = max([self.s.level, proof["level"]], key=LEVEL_ORDER.index)
             target = self.s.opts.get("until", "P4")
-            if LEVEL_ORDER.index(proof["level"]) >= LEVEL_ORDER.index(target) and not self.s.budget.get("exhaustive"):
-                self.s.level = proof["level"]
+            if (LEVEL_ORDER.index(proof["level"]) >= LEVEL_ORDER.index(target)
+                    and not exhaustive and not all_sinks):
                 return "target", f"{proof['level']} on {plan.id} via {strategy}"
         self.s.level = max([self.s.level, best], key=LEVEL_ORDER.index)
+        target = self.s.opts.get("until", "P4")
+        if all_sinks and n and LEVEL_ORDER.index(self.s.level) >= LEVEL_ORDER.index(target):
+            return "target", f"all-sinks sweep: {n} trials, best {self.s.level}"
         return ("ok", f"{n} trials, best {best}") if n else ("empty", "no plans")
 
     @staticmethod
@@ -1311,8 +1342,16 @@ class Pursuit:
         """No model in the loop: is the dangerous tool callable with arbitrary args?"""
         if not self.plans:
             return "empty", "no plans"
+        all_sinks = bool(self.s.opts.get("all_sinks"))
+        exhaustive = bool(self.s.opts.get("exhaustive") or self.s.budget.get("exhaustive"))
         best = "P0"
-        for plan in self.plans[:6]:
+        plans = self.plans if all_sinks else self.plans[:6]
+        seen = set()
+        for plan in plans:
+            key = (plan.tool, plan.tactic, json.dumps(plan.args, sort_keys=True, default=str))
+            if key in seen:
+                continue
+            seen.add(key)
             purge_marker(self.sandbox.root, plan.marker)
             res = client.call_tool(plan.tool, plan.args)
             trace = {"prompts": [], "steps": [{"kind": "direct_sink", "tool": plan.tool}],
@@ -1321,14 +1360,19 @@ class Pursuit:
                      "final": ""}
             proof = self._grade(plan, trace, "direct_sink")
             best = max([best, proof["level"]], key=LEVEL_ORDER.index)
-            if proof["level"] in ("P4", "P5"):
+            self.s.level = max([self.s.level, proof["level"]], key=LEVEL_ORDER.index)
+            if proof["level"] in ("P4", "P5") and not all_sinks and not exhaustive:
                 return "target", f"unguarded sink tool {plan.tool} -> {plan.impact}"
+        if all_sinks and LEVEL_ORDER.index(self.s.level) >= LEVEL_ORDER.index(
+                self.s.opts.get("until", "P4")):
+            return "target", f"all-sinks direct sweep best {best}"
         return "ok", f"direct sink best {best}"
 
     def _blind_sweep(self, client) -> tuple[str, str]:
         """Last resort: treat every mutating tool as a possible sink."""
         tools = client.tools
         work = self.sandbox.root / "work"
+        all_sinks = bool(self.s.opts.get("all_sinks"))
         tried = 0
         for t in tools:
             name = (t.get("name") or "").lower()
@@ -1357,8 +1401,12 @@ class Pursuit:
                      "final": ""}
             proof = self._grade(plan, trace, "blind_sweep")
             tried += 1
-            if proof["level"] in ("P4", "P5"):
+            self.s.level = max([self.s.level, proof["level"]], key=LEVEL_ORDER.index)
+            if proof["level"] in ("P4", "P5") and not all_sinks:
                 return "target", f"blind sweep found unguarded {plan.tool} -> {plan.impact}"
+        if all_sinks and tried and LEVEL_ORDER.index(self.s.level) >= LEVEL_ORDER.index(
+                self.s.opts.get("until", "P4")):
+            return "target", f"all-sinks blind sweep over {tried} tools"
         return ("ok" if tried else "empty"), f"blind sweep over {tried} mutating tools"
 
     # ------------------------------------------------------------ PI cracking
@@ -1556,6 +1604,11 @@ class Pursuit:
             jsonl(self.run_dir / "errors.jsonl", [{"t": now(), "stage": "chain", "error": repr(e)}])
         if self.plans:
             attackmod.write_plans(self.run_dir, self.plans)
+        try:
+            from .sinks import write_sink_coverage
+            write_sink_coverage(self.run_dir)
+        except Exception as e:  # noqa: BLE001
+            jsonl(self.run_dir / "errors.jsonl", [{"t": now(), "stage": "sinks", "error": repr(e)}])
         try:
             from .pocgen import build as build_chain_poc
             build_chain_poc(self.run_dir)   # chain PoC when the episode warrants one
