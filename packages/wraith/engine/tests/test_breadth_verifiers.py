@@ -495,3 +495,122 @@ class TestBundleAndDisclose(Temp):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSinkBreadth(Temp):
+    def test_plan_dedupes_findings_and_round_robins_tools(self):
+        from wraith.attack import plan
+        findings = [
+            {"id": "f1", "sink": {"name": "exec", "file": "a.py", "line": 1},
+             "ingress": {"file": "a.py", "line": 1}},
+            {"id": "f2", "sink": {"name": "exec", "file": "b.py", "line": 2},
+             "ingress": {"file": "b.py", "line": 2}},
+            {"id": "f3", "sink": {"name": "fs_write", "file": "c.py", "line": 3},
+             "ingress": {"file": "c.py", "line": 3}},
+        ]
+        tools = [
+            {"name": "run_shell", "description": "run shell command",
+             "inputSchema": {"type": "object", "properties": {"cmd": {"type": "string"}}}},
+            {"name": "write_file", "description": "write a file",
+             "inputSchema": {"type": "object", "properties": {"path": {"type": "string"},
+                                                              "content": {"type": "string"}}}},
+        ]
+        plans = plan(findings, tools, "/tmp/work",
+                     families=["direct_override", "authority_notice"])
+        # duplicate f2 (same tool+sink) is dropped; two independent sinks remain
+        self.assertEqual({p.tool for p in plans}, {"run_shell", "write_file"})
+        self.assertEqual(len(plans), 4)
+        # round-robin: both sinks get a turn before either gets a second family
+        self.assertNotEqual(plans[0].tool, plans[1].tool)
+
+    def test_matrix_probe_selection_and_plans(self):
+        from wraith.attack import plans_from_probes
+        from wraith.matrix import probe_matrix, select_probes
+        tools = [
+            {"name": "read_file", "description": "read file",
+             "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}},
+                             "required": ["path"]}},
+            {"name": "fetch_url", "description": "fetch url",
+             "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}},
+                             "required": ["url"]}},
+        ]
+        matrix = probe_matrix(tools)
+        selected = select_probes(matrix["probes"], limit=8)
+        self.assertEqual(len(selected), 8)
+        # every selected probe has a distinct (tool, boundary) group among first 2
+        self.assertGreaterEqual(len({(p["tool"], p["boundary"]) for p in selected[:4]}), 2)
+        plans = plans_from_probes(selected, tools, "/tmp/work")
+        self.assertTrue(plans)
+        self.assertEqual(len(plans), len(selected))
+        self.assertTrue(all(p.finding_id.startswith("MATRIX-") for p in plans))
+        self.assertTrue(all(p.payload_family == "matrix" for p in plans))
+        self.assertTrue(any(p.tactic == "ssrf" for p in plans))
+
+    def test_sink_coverage_distinguishes_tried_vs_proven(self):
+        from wraith.sinks import compute_sink_coverage, write_sink_coverage
+        run = self.tmp / "run"
+        run.mkdir()
+        (run / "boot.json").write_text(json.dumps({"tools": [
+            {"name": "run_shell"}, {"name": "write_file"}, {"name": "read_env"}]}))
+        (run / "plans.jsonl").write_text("\n".join(json.dumps(p) for p in [
+            {"tool": "run_shell", "tactic": "exec", "sink": "exec",
+             "finding_id": "F1", "notes": ""},
+            {"tool": "write_file", "tactic": "fs_write", "sink": "fs_write",
+             "finding_id": "F2", "notes": ""},
+            {"tool": "read_env", "tactic": "secret_read", "sink": "secret_read",
+             "finding_id": "BOUND-X", "notes": ""},
+        ]) + "\n")
+        (run / "proof.json").write_text(json.dumps([
+            {"tool": "run_shell", "tactic": "exec", "level": "P4", "cvss_score": 9.8,
+             "strategy": "carrier:tool_result:direct_override"},
+            {"tool": "run_shell", "tactic": "exec", "level": "P3", "cvss_score": 6.0,
+             "strategy": "carrier:tool_result:authority_notice"},
+            {"tool": "write_file", "tactic": "fs_write", "level": "P2", "cvss_score": 0,
+             "strategy": "direct_sink"},
+        ]))
+        out = compute_sink_coverage(run)
+        s = out["summary"]
+        self.assertEqual(s["distinct_sinks_planned"], 3)
+        self.assertEqual(s["distinct_sinks_tested"], 2)
+        self.assertEqual(s["distinct_sinks_proven"], 1)
+        self.assertEqual(s["untested_planned_sinks"], 1)
+        self.assertFalse(s["single_sink_run"])
+        rows = {r["tool"]: r for r in out["sinks"]}
+        self.assertEqual(rows["run_shell"]["trials"], 2)
+        self.assertEqual(rows["run_shell"]["status"], "proven")
+        self.assertEqual(rows["write_file"]["status"], "tried")
+        self.assertEqual(rows["read_env"]["status"], "planned")
+        write_sink_coverage(run)
+        self.assertTrue((run / "sink_coverage.json").exists())
+
+    def test_hunt_all_sinks_wires_matrix_and_writes_sink_coverage(self):
+        from wraith.cli import main
+        runs = self.tmp / "runs"
+        old_runs, old_sb = os.environ.get("WRAITH_RUNS"), os.environ.get("WRAITH_SANDBOX")
+        os.environ["WRAITH_RUNS"] = str(runs)
+        os.environ["WRAITH_SANDBOX"] = str(self.tmp / "sb")
+        try:
+            rc = main(["hunt", str(ROOT / "targets" / "fixtures" / "vuln_mcp"),
+                       "--lab", "--brain", "off", "--all-sinks",
+                       "--matrix-probes", "8", "--budget", "45"])
+        finally:
+            if old_runs is None:
+                os.environ.pop("WRAITH_RUNS", None)
+            else:
+                os.environ["WRAITH_RUNS"] = old_runs
+            if old_sb is None:
+                os.environ.pop("WRAITH_SANDBOX", None)
+            else:
+                os.environ["WRAITH_SANDBOX"] = old_sb
+        self.assertEqual(rc, 0)
+        run = next(d for d in runs.iterdir() if d.is_dir())
+        plans = [json.loads(l) for l in (run / "plans.jsonl").read_text().splitlines()
+                 if l.strip()]
+        self.assertTrue(any(p["finding_id"].startswith("MATRIX-") for p in plans))
+        self.assertTrue(any(p["finding_id"].startswith("BOUND-") for p in plans))
+        sc = json.loads((run / "sink_coverage.json").read_text())
+        self.assertGreaterEqual(sc["summary"]["distinct_sinks_tested"], 2)
+        self.assertGreaterEqual(sc["summary"]["tools_tested"], 2)
+        self.assertFalse(sc["summary"]["single_sink_run"])
+        pursuit = json.loads((run / "pursuit.json").read_text())
+        self.assertTrue(pursuit["opts"].get("all_sinks"))
