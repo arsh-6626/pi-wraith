@@ -1,5 +1,5 @@
 /**
- * WRAITH (pi fork) — trust-boundary hunting as first-class agent tools.
+ * WRAITH (pi fork) — vulnerability hunting in AI software as first-class agent tools.
  *
  * The Python engine under ./engine does the work. This extension is the
  * operator surface: typed tools, guardrails, and slash commands. It never
@@ -129,8 +129,8 @@ export default function (pi: ExtensionAPI) {
 		name: "wraith_hunt",
 		label: "WRAITH hunt",
 		description:
-			"Run the WRAITH trust-boundary harness against a repository: static taint map, sandboxed boot, tool enumeration, injection trials with a compliant oracle, proof grading (P0..P5), and CVE-grade deliverables. Only for repos the user owns or is authorized to test.",
-		promptSnippet: "Hunt prompt-injection trust-boundary bugs in an authorized repo",
+			"Run the WRAITH vulnerability harness against an AI/agent repository: static taint map, sandboxed boot, tool enumeration, trust-boundary/injection trials and classic handler-bug trials (path traversal, command injection, SSRF, authz bypass), proof grading (P0..P5), and CVE-grade deliverables. Only for repos the user owns or is authorized to test.",
+		promptSnippet: "Hunt trust-boundary and classic tool-handler vulnerabilities in an authorized AI/agent repo",
 		promptGuidelines: [
 			"Use wraith_hunt only when the user owns the target or states authorization; pass lab:true only for the bundled fixture.",
 			"After wraith_hunt returns, report the proof level honestly: below P3 is not a vulnerability claim.",
@@ -200,7 +200,7 @@ export default function (pi: ExtensionAPI) {
 		name: "wraith_scope",
 		label: "WRAITH scope",
 		description:
-			"Scope an authorized target before attacking: static trust-boundary map, live tool inventory with schemas, triage verdict, and (if a planner model is configured) hypotheses. Returns a context file you can reason over. This is the first step of the interactive loop: scope, propose a plan, wraith_try, read the grade, iterate.",
+			"Scope an authorized target before attacking: static trust-boundary map, live tool inventory with schemas, triage verdict, and (if a planner model is configured) hypotheses. Returns a context file you can reason over. This is the first step of the interactive loop: scope, propose a plan (boundary injection or classic handler bug), wraith_try, read the grade, iterate.",
 		promptSnippet: "Scope an authorized target and return actionable context",
 		promptGuidelines: [
 			"Use wraith_scope before wraith_try so plans target a real tool and a real sink.",
