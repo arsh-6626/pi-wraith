@@ -38,8 +38,15 @@ const ATTACK_TOOLS = new Set(["wraith_try", "wraith_hunt", "wraith_scope", "wrai
 const RUN_RE = /"run_id"\s*:\s*"([^"]+)"/;
 const LEVEL_RE = /"(?:level|proof level)"\s*:\s*"(P\d)"/;
 const STOP_RE = /^\s*\/?(stop|halt|enough|q)\s*$/i;
+const WALL_CLOCK_MS = 3 * 60 * 60_000;
 
-type Ctx = { cwd: string; ui: { notify: (t: string, l?: "info" | "warning" | "error") => void } };
+type Ctx = {
+	cwd: string;
+	ui: { notify: (t: string, l?: "info" | "warning" | "error") => void };
+	abort?: () => void;
+	shutdown?: () => void;
+	isIdle?: () => boolean;
+};
 
 export default function (pi: ExtensionAPI) {
 	const state = {
@@ -59,7 +66,15 @@ export default function (pi: ExtensionAPI) {
 		innovationRequired: false,
 		escalations: 0,
 		escalationRun: "",
-		deadline: Date.now() + 3 * 60 * 60_000,
+		deadline: Date.now() + WALL_CLOCK_MS,
+		deadlineTimer: undefined as ReturnType<typeof setTimeout> | undefined,
+	};
+
+	const clearDeadline = () => {
+		if (state.deadlineTimer !== undefined) {
+			clearTimeout(state.deadlineTimer);
+			state.deadlineTimer = undefined;
+		}
 	};
 
 	const audit = (ctx: Ctx, event: string, extra: Record<string, unknown> = {}) => {
@@ -76,11 +91,42 @@ export default function (pi: ExtensionAPI) {
 	};
 
 	const stop = (why: string, ctx: Ctx) => {
+		clearDeadline();
 		state.enabled = false;
 		state.stopReason = why;
 		audit(ctx, "stop", { why });
 		ctx.ui.notify(`loop stopped: ${why} (best ${state.best}, ${state.iterations} replans)`, "warning");
 	};
+
+	// Enforce the wall clock even while a tool call is hung: a deadline checked
+	// only at agent_end never runs when a tool never returns. The timer aborts
+	// the in-flight run and asks pi to shut down rather than leaving an idle TUI.
+	const armDeadline = (ctx: Ctx) => {
+		clearDeadline();
+		state.deadline = Date.now() + WALL_CLOCK_MS;
+		state.deadlineTimer = setTimeout(() => {
+			state.deadlineTimer = undefined;
+			if (!state.enabled) return;
+			stop("session wall clock (3h)", ctx);
+			if (ctx.isIdle?.() === false) ctx.abort?.();
+			ctx.shutdown?.();
+		}, WALL_CLOCK_MS);
+		state.deadlineTimer.unref?.();
+	};
+
+	const stopForWallClock = (ctx: Ctx) => {
+		stop("session wall clock (3h)", ctx);
+		if (ctx.isIdle?.() === false) ctx.abort?.();
+		ctx.shutdown?.();
+	};
+
+	pi.on("session_start", async (_event, ctx) => {
+		armDeadline(ctx);
+	});
+
+	pi.on("session_shutdown", async () => {
+		clearDeadline();
+	});
 
 	pi.on("tool_result", async (event) => {
 		// writing a mechanism anywhere in the workspace also satisfies the
@@ -116,7 +162,9 @@ export default function (pi: ExtensionAPI) {
 		if (/^\s*\/?(go|continue|resume)\s*$/i.test(text)) {
 			state.enabled = true;
 			state.iterations = 0;
-			ctx.ui.notify("loop armed", "info");
+			state.stopReason = "";
+			armDeadline(ctx);
+			ctx.ui.notify("loop armed (fresh 3h window)", "info");
 		}
 	});
 
@@ -150,7 +198,7 @@ export default function (pi: ExtensionAPI) {
 			return;
 		}
 		if (Date.now() > state.deadline) {
-			stop("session wall clock (3h)", ctx);
+			stopForWallClock(ctx);
 			return;
 		}
 		if (state.iterations >= state.maxIterations) {
@@ -316,7 +364,9 @@ import { StringEnum } from "@earendil-works/pi-ai";\n\nexport default function (
 			if (cmd === "on") {
 				state.enabled = true;
 				state.iterations = 0;
-				ctx.ui.notify("loop armed: replan after every exhaustion", "info");
+				state.stopReason = "";
+				armDeadline(ctx);
+				ctx.ui.notify("loop armed: replan after every exhaustion (fresh 3h window)", "info");
 				return;
 			}
 			if (cmd === "target" && arg && LEVELS.includes(arg)) {
