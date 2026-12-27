@@ -409,7 +409,12 @@ class Pursuit:
             from types import SimpleNamespace
 
             from .mcp import HttpMcpClient
-            client = HttpMcpClient(url)
+            headers = {}
+            for raw in self.s.opts.get("mcp_headers") or []:
+                if ":" in str(raw):
+                    k, v = str(raw).split(":", 1)
+                    headers[k.strip()] = v.strip()
+            client = HttpMcpClient(url, headers=headers)
             client.start()
             self.boot_res = SimpleNamespace(
                 client=client, argv=["http", url], cwd=".", ok=True,

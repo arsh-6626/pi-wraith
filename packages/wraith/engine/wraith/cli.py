@@ -42,6 +42,7 @@ def cmd_hunt(args: argparse.Namespace) -> int:
             "cmd": args.cmd or "", "net": args.net, "exhaustive": args.exhaustive,
             "triage_only": getattr(args, "triage_only", False), "until": args.until,
             "mcp_url": getattr(args, "mcp_url", "") or "",
+            "mcp_headers": getattr(args, "mcp_header", None) or [],
             "a2a_url": getattr(args, "a2a_url", "") or "",
             "brain": brain,
             "brain_iterations": args.brain_iterations,
@@ -212,6 +213,7 @@ def cmd_try(args: argparse.Namespace) -> int:
             "env": getattr(args, "env", None) or [],
             "rounds": 0, "a2a_url": getattr(args, "a2a_url", "") or "",
             "mcp_url": getattr(args, "mcp_url", "") or "",
+            "mcp_headers": getattr(args, "mcp_header", None) or [],
             "cmd": args.cmd or "", "net": args.net}
     if reuse_id:
         opts["reuse_sandbox"] = reuse_id
@@ -759,6 +761,7 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--report", action="store_true", help="build deliverables after the run")
     h.add_argument("--triage-only", action="store_true", help="asses the target, do not attack")
     h.add_argument("--mcp-url", help="use a live Streamable-HTTP MCP endpoint instead of stdio boot")
+    h.add_argument("--mcp-header", action="append", help="Name: value HTTP header for --mcp-url (repeatable)")
     h.add_argument("--a2a-url", help="attack an A2A agent (Agent Card URL or base URL) instead of stdio boot")
     h.add_argument("--install", action="store_true", help="install the target's declared dependencies into the sandbox before booting")
     h.add_argument("--oast", action="store_true", help="run a loopback beacon and accept callbacks as P4 evidence (opens host networking)")
@@ -843,6 +846,7 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--authorized")
     tr.add_argument("--cmd")
     tr.add_argument("--mcp-url")
+    tr.add_argument("--mcp-header", action="append", help="Name: value HTTP header for --mcp-url (repeatable)")
     tr.add_argument("--a2a-url", help="A2A agent URL (Agent Card or base)")
     tr.add_argument("--net", action="store_true")
     tr.add_argument("--install", action="store_true", help="install declared dependencies into the sandbox first")

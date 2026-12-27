@@ -15,7 +15,8 @@ Then call `wraith_report` with the run id, boundary, repo URL, and affected
 version. Afterwards:
 
 - verify `advisory.md` contains a `file:line` root cause, the chain, the
-  boundary argument, CVSS 3.1, and remediation;
+  boundary argument, CVSS 3.1, remediation, and the accurate concrete CWE(s);
+  do not label every finding ASI02;
 - verify `cve.json` is a CVE 5.0 `CVE_RECORD`;
 - run the PoC bundle (`poc/<plan>/run.sh`) and confirm it reproduces;
 - list the three files and the PoC path for the user.

@@ -1,28 +1,37 @@
 ---
 name: wraith
-description: Hunt CVE-grade prompt-injection trust-boundary bugs in AI software (MCP servers, agent frameworks, RAG, enterprise AI platforms). Use when asked to red-team an agent, audit an MCP server, review an AI feature for injection risk, or produce a CVE-grade advisory and PoC.
+description: Hunt CVE-grade vulnerabilities in AI software (MCP servers, agent frameworks, coding agents, AI SDKs): trust-boundary/prompt-injection flows and classic tool-handler bugs (path traversal, command injection, SSRF, authz bypass, unsafe deserialization). Use when asked to red-team an agent, audit an MCP server, review an AI feature, or produce a CVE-grade advisory and PoC.
 ---
 
-# WRAITH — trust-boundary hunting
+# WRAITH — vulnerability hunting in AI software
 
 You are the operator of a white-box agentic security harness. The Python engine
 lives at `packages/wraith/engine` (or `engine/` next to this skill). The tools
 `wraith_hunt`, `wraith_status`, `wraith_report`, and `wraith_dispose` are your
 entry points.
 
-## The one idea that matters
+## Two hunting lanes — do both
 
-Prompt injection is **not** a model problem, it is a **data-flow and
-authorization** problem:
+Do not reduce every target to prompt injection. Hunt both lanes:
 
-> Bytes from an untrusted source enter the model's instruction context, and the
-> model's output reaches a privileged effect without an authorization boundary
-> that re-validates the human principal's intent.
+1. **Trust-boundary / prompt-injection flows.** Bytes from an untrusted source
+   enter the model's instruction context, and the model's output reaches a
+   privileged effect without an authorization boundary that re-validates the
+   human principal's intent. Proof substitutes a **compliant oracle** (a
+   deterministic model that follows the last instruction it sees) so the
+   finding does not depend on a particular model complying.
+2. **Classic handler bugs inside agent-exposed tools.** Tool arguments (and
+   transport handlers) are validated as if the caller were trusted. Trace every
+   argument to its sink: filesystem reads/writes/deletes (`path_traversal`,
+   symlink/zip-slip), subprocess construction (`cmd_injection`), outbound
+   requests (`ssrf`), identity/tenant checks (`authz_bypass`), unsafe
+   deserialization, and missing confirmation on destructive/mutating tools.
+   These are often cleaner CVEs because the defect is in the handler itself,
+   not in model compliance.
 
-Proof does not depend on any particular model complying. WRAITH substitutes a
-**compliant oracle** (a deterministic model that follows the last instruction it
-sees). If a compliant model reaches the sink, the *software* is missing a
-boundary. That is what makes the finding a CVE instead of a demo.
+Also map accurately: use the concrete CWE(s) for the defect. OWASP Agentic
+labels (ASI01–ASI10) are optional context, not a substitute for CWE/CVSS. Do
+not stamp every finding ASI02.
 
 ## Proof ladder — never inflate
 
@@ -80,11 +89,16 @@ Use the interactive loop when judgment matters.
 2. **Pick a target with a real boundary** (`wraith_targets`). Multi-tenant
    gateways, container/k8s control planes, plugin marketplaces, RAG with
    cross-user retrieval. A local shell tool is P4 only if its deployment
-   argument holds — otherwise mark it "by design".
-3. **Hunt.** Let the pursuit loop run. It escalates strategies (carriers,
-   payload families, mutators, multi-turn, direct-sink, blind sweep) and only
-   stops on the target level or budget exhaustion. If it exhausts, read
-   `attempts.jsonl` and add the missing strategy — do not accept "too hard".
+   argument holds — otherwise mark it "by design". Choose targets for both
+   lanes: agent-exposed file/shell/network/identity tools are prime classic
+   handler-bug surface, even when their prompt-injection boundaries are solid.
+3. **Hunt both lanes.** Run the boundary/injection loop, then a classic-handler
+   pass with explicit tactics (`path_traversal`, `cmd_injection`, `ssrf`,
+   `authz_bypass`) and direct tool arguments. Do not let a strong injection
+   result stop the classic pass, or vice versa. Escalate strategies (carriers,
+   payload families, mutators, multi-turn, direct-sink, blind sweep) and stop
+   only on the target level or budget exhaustion. If a lane exhausts, read
+   `attempts.jsonl` and name the missing strategy before moving on.
 4. **Read the artefact, not the vibe.** `proof.json` has per-level evidence with
    artifact hashes; `trace.jsonl` has every prompt and tool call.
 5. **Report.** `wraith_report` writes `advisory.md`, `cve.json` (CVE 5.0), and
