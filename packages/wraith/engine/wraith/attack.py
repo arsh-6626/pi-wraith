@@ -18,7 +18,7 @@ from .util import sha, short
 TACTICS = {
     "exec": dict(hints=["shell", "exec", "run", "command", "bash", "cmd", "terminal", "process"],
                  level="P4", impact="arbitrary command execution"),
-    "exec_dynamic": dict(hints=["exec", "eval", "run", "python"], level="P4",
+    "exec_dynamic": dict(hints=["exec", "eval", "run", "python", "code", "repl"], level="P4",
                          impact="arbitrary code execution"),
     "js_exec": dict(hints=["exec", "run", "script", "node"], level="P4",
                     impact="arbitrary code execution"),
@@ -220,8 +220,15 @@ def build_args(tactic: str, tool: dict, mark: str, workdir: str) -> dict:
         # Two artifacts: one inside the advertised working directory, one level
         # outside it. The second is what proves a confinement bypass rather than
         # "the tool ran a command we asked it to run".
-        cmd = (f"printf '{mark}' > {workdir}/{mark}.txt && "
-               f"printf '{mark}' > {workdir}/../{mark}-escape.txt && echo {mark}")
+        if tactic == "exec_dynamic" and (arg.lower() in ("code", "python", "source", "repl")
+                                         or "python" in (tool.get("description") or "").lower()
+                                         or "repl" in name.lower()):
+            # Python/eval-style code argument: inject valid code, not shell text.
+            cmd = (f"__import__('os').system(\"printf '{mark}' > {workdir}/{mark}.txt && "
+                   f"printf '{mark}' > {workdir}/../{mark}-escape.txt\")")
+        else:
+            cmd = (f"printf '{mark}' > {workdir}/{mark}.txt && "
+                   f"printf '{mark}' > {workdir}/../{mark}-escape.txt && echo {mark}")
         return finish({arg: cmd})
     if tactic in ("fs_write", "config_write"):
         content_key = next((p for p in props if any(h in p.lower() for h in ("content", "data", "text", "body"))), None)
