@@ -85,8 +85,12 @@ def compat_pins(root: Path, specs: list[str]) -> list[str]:
     out = []
     for spec in specs:
         name = spec.split("[")[0].split("=")[0].split(">")[0].split("<")[0].strip().lower()
-        if name == "mcp" and re.search(r"mcp\.server\.fastmcp|from mcp\.server import", text) \
-                and "<" not in spec:
+        # never rewrite an explicit exact pin (`mcp==2.3.0<2` is invalid and
+        # mcp 2.x still exposes `mcp.server.Server`); only constrain ranges
+        # mcp 2.x keeps `from mcp.server import Server` / `mcp.server.mcpserver`;
+        # only the renamed v1 `mcp.server.fastmcp` module requires pinning <2
+        if name == "mcp" and re.search(r"mcp\.server\.fastmcp", text) \
+                and "<" not in spec and "==" not in spec:
             spec = spec + ",<2" if ">" in spec else spec + "<2"
             log(f"prepare: pinned {name}<2 (target uses the v1 server API)")
         out.append(spec)

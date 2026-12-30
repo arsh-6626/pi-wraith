@@ -301,6 +301,8 @@ def docs_hints(root: Path) -> dict:
 
     flags = []
     for f in re.findall(r"--([a-z][a-z0-9-]{2,})", text):
+        if f.startswith(("no-", "install", "update", "upgrade")):
+            continue
         if any(w in f for w in DIR_WORDS) and f"--{f}" not in flags:
             flags.append(f"--{f}")
     envs = []

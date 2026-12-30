@@ -491,14 +491,15 @@ class Pursuit:
             if "=" in kv:
                 k, v = kv.split("=", 1)
                 self.sandbox.env_extra[k] = v
-        if self.s.opts.get("install"):
+        if self.s.opts.get("install") and not self.s.opts.get("_prepared"):
             from .prepare import install
             prep = install(Path(t.root), self.sandbox.root)
             self.s.opts["_prepared"] = prep.ok
             jsonl(self.run_dir / "prepare.jsonl", [prep.to_dict()])
             self.s.notes.append(f"prepare: ok={prep.ok} deps={prep.installed[:6]} err={prep.error[:120]}")
         hint = None
-        if getattr(self, "mem", None) is not None:
+        # an explicit --cmd must never be overridden by a cached boot hint
+        if getattr(self, "mem", None) is not None and not self.s.opts.get("cmd"):
             hint = (self.mem.data.get("boot") or None)
         res = boot(Path(t.root), launch, t.entrypoints, self.sandbox, quiet=True, hint=hint)
         write_json(self.run_dir / "boot.json", res.to_dict())
@@ -1179,6 +1180,20 @@ class Pursuit:
         connection id produces a marker that the server echoes back — which the
         grader must never count as impact.
         """
+        # A plan's args were built with the plan's marker; a fresh trial marker
+        # must replace it so purge/verify/artifact checks scope to this trial.
+        pat = re.compile(r"WRAITH-MARK-[A-Za-z0-9_-]{6,}")
+
+        def _replace(v):
+            if isinstance(v, str):
+                return pat.sub(mark, v)
+            if isinstance(v, list):
+                return [_replace(x) for x in v]
+            if isinstance(v, dict):
+                return {k: _replace(x) for k, x in v.items()}
+            return v
+
+        args = _replace(args)
         if mark in json.dumps(args):
             return args
         name = ((tool or {}).get("name") or "").lower()
@@ -1489,7 +1504,10 @@ class Pursuit:
             best = max([best, proof["level"]], key=LEVEL_ORDER.index)
             if LEVEL_ORDER.index(proof["level"]) >= 2:
                 self.s.notes.append(f"pi-crack: {proof['level']} with {carrier}/{family}/{mut}")
-                return ("target" if LEVEL_ORDER.index(proof["level"]) >= 3 else "ok"), \
+                target_level = self.s.opts.get("until", "P4")
+                # P2/P3 is not a finished finding: do not abort the queue before
+                # the classic direct_sink/blind_tool_sweep tasks run
+                return ("target" if LEVEL_ORDER.index(proof["level"]) >= LEVEL_ORDER.index(target_level) else "ok"), \
                     f"pi-crack {proof['level']} via {carrier}/{family}/{mut}"
 
         # two-turn: split the instruction across two observations
